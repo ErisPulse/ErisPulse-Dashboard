@@ -7,6 +7,29 @@
 
 ---
 
+## [2.8.6] - 2026/11/29
+
+**版本摘要**
+可访问性补课轮：侧边栏导航此前是无 `href` 的裸 `<a>`，键盘完全无法切换页面——现可 Tab 聚焦并以 Enter / Space 触发（分组折叠头同），补焦点环；危险操作确认与提示样式收敛：集群节点删除从原生 `confirm()` 改统一确认框；toast 新增警告样式并支持读屏播报；补齐五语言缺失键，中文界面不再裸显英文 key。
+
+**升级建议**
+- **是否建议升级**：建议升级；纯前端改动，无破坏性变更与迁移项
+
+**注意事项**
+- 无
+
+### 新增
+
+- @YingXinche
+  - 侧栏导航 16 项与 5 个分组头可 Tab 聚焦，Enter / Space 触发（`go` / `toggleNavGroup` 语义不变）；补 `:focus-visible` 焦点环
+  - toast 新增警告样式（`wr`，复用 `--wr-*` 令牌）；每条 toast 带读屏 role（错误 `alert` 即时播报，其余 `status`）
+
+### 修复
+
+- @YingXinche
+  - 集群节点删除改 `confirm2` 统一确认（此前原生 `confirm()`，不可主题化）；删除成功提示走 i18n（此前硬编码 " OK"）
+  - i18n：补 `saved` / `deleted` / `close` / `kv_list_truncated` / `settings_default_mirror_done` 五处缺失键 ×5 语言（此前中文界面直接显示英文 key）
+
 ## [2.8.5] - 2026/11/28
 
 **版本摘要**
