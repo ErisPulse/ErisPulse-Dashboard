@@ -265,3 +265,17 @@ for (const ns of __namespaces) Object.assign(window, ns);
     });
   }
 })();
+
+// 侧栏键盘可达：导航项与分组头已可 Tab 聚焦，此处让 Enter/Space 触发点击
+(function () {
+  var nav = document.querySelector(".sidebar-nav");
+  if (!nav) return;
+  nav.addEventListener("keydown", function (e) {
+    if (e.key !== "Enter" && e.key !== " ") return;
+    var el = e.target;
+    if (el.classList && (el.classList.contains("nav-item") || el.classList.contains("nav-group-title"))) {
+      e.preventDefault();
+      el.click();
+    }
+  });
+})();

@@ -1057,3 +1057,9 @@
         font-size: 11px;
     }
 }
+
+.nav-item:focus-visible,
+.nav-group-title:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3.5px var(--accent-soft);
+}
