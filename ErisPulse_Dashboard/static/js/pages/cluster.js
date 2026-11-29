@@ -539,12 +539,12 @@ export async function submitEditNode() {
 }
 
 export async function removeClusterNode(nodeId) {
-  if (!confirm(t("node_remove_confirm"))) return;
+  if (!(await confirm2(t("node_remove_confirm"), ""))) return;
   var d = await api("/api/cluster/nodes/" + encodeURIComponent(nodeId), {
     method: "DELETE",
   });
   if (d && d.success) {
-    toast(t("node_delete") + " OK", "ok");
+    toast(t("node_delete_done"), "ok");
     if (currentNode === nodeId) switchNode("local");
     loadClusterPage();
   } else {
