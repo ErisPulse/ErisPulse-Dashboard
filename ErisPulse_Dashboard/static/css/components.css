@@ -54,6 +54,11 @@
     color: var(--er-c);
     border-color: var(--er-bd);
 }
+.toast-wr {
+    background: var(--wr-bg);
+    color: var(--wr-c);
+    border-color: var(--wr-bd);
+}
 .toast-undo {
     display: flex;
     align-items: center;
