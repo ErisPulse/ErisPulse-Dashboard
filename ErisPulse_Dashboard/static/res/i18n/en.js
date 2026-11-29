@@ -1540,5 +1540,11 @@
     sec_key_pages_hint: "Select pages this key may access (none selected = all pages, read-only)",
     sec_key_pages_no_api: "(no data APIs)",
     sec_key_pages_override_hint: "Mapping can be overridden per page in config key {k} (page id → API prefixes)",
+    saved: "Saved",
+    deleted: "Deleted",
+    close: "Close",
+    kv_list_truncated: "Too many entries, showing first 200 of {total}",
+    settings_default_mirror_done: "Default mirror updated. Restart to apply",
+    node_delete_done: "Node deleted",
   };
 })();

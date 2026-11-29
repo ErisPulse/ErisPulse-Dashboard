@@ -1540,5 +1540,11 @@
     sec_key_pages_hint: "勾选该密钥可访问的页面（全不勾 = 全部页面只读）",
     sec_key_pages_no_api: "（无数据接口）",
     sec_key_pages_override_hint: "映射可在配置项 {k} 中按页面调整（页面 id → API 前缀数组）",
+    saved: "已保存",
+    deleted: "已删除",
+    close: "关闭",
+    kv_list_truncated: "条目过多，仅显示前 200 项（共 {total} 项）",
+    settings_default_mirror_done: "默认镜像源已更新，重启后生效",
+    node_delete_done: "节点已删除",
   };
 })();

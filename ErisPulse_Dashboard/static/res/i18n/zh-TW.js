@@ -1540,5 +1540,11 @@
     expand: "展開",
     swap_percent: "交換記憶體使用率",
     view_details: "查看詳情",
+    saved: "已儲存",
+    deleted: "已刪除",
+    close: "關閉",
+    kv_list_truncated: "項目過多，僅顯示前 200 項（共 {total} 項）",
+    settings_default_mirror_done: "預設鏡像源已更新，重啟後生效",
+    node_delete_done: "節點已刪除",
   };
 })();
