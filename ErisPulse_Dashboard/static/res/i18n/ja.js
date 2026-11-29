@@ -1540,5 +1540,11 @@
     expand: "展開",
     swap_percent: "スワップメモリ使用率",
     view_details: "詳細を見る",
+    saved: "保存しました",
+    deleted: "削除しました",
+    close: "閉じる",
+    kv_list_truncated: "項目が多いため先頭 200 件のみ表示（全 {total} 件）",
+    settings_default_mirror_done: "既定ミラーを更新しました。再起動後に有効になります",
+    node_delete_done: "ノードを削除しました",
   };
 })();
