@@ -1,3 +1,4 @@
+import { friendlyError } from "../core/utils.js";
 import { openAccountWizard } from "../components/account-wizard.js";
 // ErisPulse Dashboard – pages/component-config
 
@@ -1157,7 +1158,7 @@ export async function saveAdapterConfigField(el) {
     }, 1200);
     toast(t("adapter_config_saved"), "ok");
   } else {
-    toast(t("save_failed") + ": " + (d?.error || t("unknown_error")), "er");
+    toast(t("save_failed") + ": " + (d?.error ? friendlyError(d.error) : t("unknown_error")), "er");
   }
 }
 
@@ -1187,7 +1188,7 @@ export async function saveModuleConfigField(el) {
     }, 1200);
     toast(t("module_config_saved"), "ok");
   } else {
-    toast(t("save_failed") + ": " + (d?.error || t("unknown_error")), "er");
+    toast(t("save_failed") + ": " + (d?.error ? friendlyError(d.error) : t("unknown_error")), "er");
   }
 }
 
@@ -1238,7 +1239,7 @@ export async function saveAdapterConfigAll(platform) {
     }
   } else {
     toast(
-      t("save_failed") + ": " + (result?.error || t("unknown_error")),
+      t("save_failed") + ": " + (result?.error ? friendlyError(result.error) : t("unknown_error")),
       "er",
     );
     if (result?.errors) toast(result.errors.join(", "), "er");
@@ -1542,7 +1543,7 @@ export async function saveAdapterAccount(platform, accountName) {
     }
   } else {
     toast(
-      t("save_failed") + ": " + (result?.error || t("unknown_error")),
+      t("save_failed") + ": " + (result?.error ? friendlyError(result.error) : t("unknown_error")),
       "er",
     );
     if (result?.errors) toast(result.errors.join(", "), "er");
@@ -1580,7 +1581,7 @@ async function _addAdapterAccountLegacy(platform) {
     loadAdapterConfigDetail(platform);
   } else {
     toast(
-      t("save_failed") + ": " + (result?.error || t("unknown_error")),
+      t("save_failed") + ": " + (result?.error ? friendlyError(result.error) : t("unknown_error")),
       "er",
     );
   }
@@ -1610,7 +1611,7 @@ export async function removeAdapterAccount(platform, accountName) {
     loadAdapterConfigDetail(platform);
   } else {
     toast(
-      t("save_failed") + ": " + (result?.error || t("unknown_error")),
+      t("save_failed") + ": " + (result?.error ? friendlyError(result.error) : t("unknown_error")),
       "er",
     );
   }
@@ -1812,7 +1813,7 @@ export async function saveModuleConfigAll(moduleName) {
     toast(t("module_config_saved"), "ok");
   } else {
     toast(
-      t("save_failed") + ": " + (result?.error || t("unknown_error")),
+      t("save_failed") + ": " + (result?.error ? friendlyError(result.error) : t("unknown_error")),
       "er",
     );
     if (result?.errors) toast(result.errors.join(", "), "er");
