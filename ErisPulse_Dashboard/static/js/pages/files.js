@@ -918,34 +918,54 @@ export async function fmNewFolder() {
   }
 }
 
+let _fmUploading = false;
+
 export function fmUpload() {
+  if (_fmUploading) return;
   document.getElementById("fmUploadInput").click();
 }
 
 export function fmUploadFolder() {
+  if (_fmUploading) return;
   document.getElementById("fmUploadFolderInput").click();
 }
 
 export async function fmDoUpload(input) {
   const files = input.files;
-  if (!files || files.length === 0) return;
+  if (!files || files.length === 0 || _fmUploading) return;
+  _fmUploading = true;
   const fd = new FormData();
   for (let i = 0; i < files.length; i++) {
     fd.append("files", files[i]);
   }
-  const d = await api(
-    "/api/files/upload?path=" + encodeURIComponent(_fmCurrentPath),
-    {
-      method: "POST",
-      body: fd,
-    },
-  );
+  // 进度胶囊：底部居中，随上传进度更新，完成即移除
+  const pill = document.createElement("div");
+  pill.className = "fm-upload-pill";
+  pill.textContent = t("fm_uploading").replace("{p}", "0");
+  document.body.appendChild(pill);
+  const d = await new Promise((resolve) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", "/api/files/upload?path=" + encodeURIComponent(_fmCurrentPath));
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable) {
+        const pct = Math.round((e.loaded / e.total) * 100);
+        pill.textContent = t("fm_uploading").replace("{p}", String(pct));
+      }
+    };
+    xhr.onload = () => {
+      try { resolve(JSON.parse(xhr.responseText)); } catch (_) { resolve(null); }
+    };
+    xhr.onerror = () => resolve(null);
+    xhr.send(fd);
+  });
+  pill.remove();
   if (d && d.success) {
     toast(t("upload_success") + " (" + d.count + ")", "ok");
     fmBrowse(_fmCurrentPath);
   } else {
-    toast(d?.error || t("upload_failed"), "er");
+    toast((d && d.error) || t("upload_failed"), "er");
   }
+  _fmUploading = false;
   input.value = "";
 }
 

@@ -131,6 +131,7 @@
     upload_btn: "ファイルを選択してインストール",
     uploading: "アップロード＆インストール中...",
     upload_failed: "アップロード失敗",
+    fm_uploading: "アップロード中 {p}%",
     restart: "フレームワーク再起動",
     restart_confirm: "フレームワークを再起動しますか？すべてのモジュールとアダプタが再読み込みされます。",
     restart_success: "フレームワークを再起動中...",

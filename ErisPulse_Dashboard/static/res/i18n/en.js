@@ -135,6 +135,7 @@
     upload_btn: "Select File & Install",
     uploading: "Uploading & Installing...",
     upload_failed: "Upload failed",
+    fm_uploading: "Uploading {p}%",
     restart: "Restart",
     restart_confirm: "Restart the framework? This will reload all modules and adapters.",
     restart_success: "Restarting framework...",

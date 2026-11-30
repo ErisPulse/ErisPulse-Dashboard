@@ -131,6 +131,7 @@
     upload_btn: "選擇檔案並安裝",
     uploading: "上傳安裝中...",
     upload_failed: "上傳失敗",
+    fm_uploading: "上傳中 {p}%",
     restart: "重啟框架",
     restart_confirm: "確定要重啟框架嗎？這將重新載入所有模組和適配器。",
     restart_success: "框架重啟中...",
