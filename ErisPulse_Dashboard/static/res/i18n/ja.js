@@ -1545,6 +1545,7 @@
     close: "閉じる",
     kv_list_truncated: "項目が多いため先頭 200 件のみ表示（全 {total} 件）",
     settings_default_mirror_done: "既定ミラーを更新しました。再起動後に有効になります",
+    bg_upload_failed: "背景画像のアップロードに失敗しました",
     node_delete_done: "ノードを削除しました",
   };
 })();
