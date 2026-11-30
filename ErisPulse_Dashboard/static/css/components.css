@@ -59,6 +59,11 @@
     color: var(--wr-c);
     border-color: var(--wr-bd);
 }
+
+/* 模态打开时锁定背景滚动 */
+body.modal-open {
+    overflow: hidden;
+}
 .toast-undo {
     display: flex;
     align-items: center;
