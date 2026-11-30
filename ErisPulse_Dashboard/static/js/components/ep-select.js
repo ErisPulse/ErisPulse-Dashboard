@@ -654,6 +654,10 @@ if (window.visualViewport) {
   window.visualViewport.addEventListener("scroll", function () {
     EP._repositionOpenMenus(false);
   });
+  // 页面滚动：展开中的下拉跟随触发器，不悬停在原地
+  window.addEventListener("scroll", function () {
+    EP._repositionOpenMenus(false);
+  }, { passive: true });
 }
 
 // 全局自动增强 —— body 级 MutationObserver（childList+subtree，防抖 50ms）
