@@ -1,3 +1,4 @@
+import { fmtTime } from "../core/utils.js";
 // ErisPulse Dashboard – pages/logs
 
 export function debounceLogs() {
@@ -388,7 +389,7 @@ export async function loadLifecycle() {
       const eventType = eventParts[0] || "";
       const eventName = eventParts.slice(1).join(".");
 
-      const time = new Date(event.timestamp * 1000).toLocaleTimeString();
+      const time = fmtTime(event.timestamp);
 
       const hasData = event.data && Object.keys(event.data).length > 0;
       const dataJson = hasData ? JSON.stringify(event.data, null, 2) : "";
