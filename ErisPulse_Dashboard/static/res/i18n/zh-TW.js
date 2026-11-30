@@ -1545,6 +1545,7 @@
     close: "關閉",
     kv_list_truncated: "項目過多，僅顯示前 200 項（共 {total} 項）",
     settings_default_mirror_done: "預設鏡像源已更新，重啟後生效",
+    bg_upload_failed: "背景圖上傳失敗",
     node_delete_done: "節點已刪除",
   };
 })();

@@ -326,6 +326,8 @@ export function applyBgImageFile(file) {
       if (url && getSetting("bg_image", "") === dataUrl) {
         setSetting("bg_image", url);
         applyBgImage(url);
+      } else {
+        toast(t("bg_upload_failed"), "er");
       }
       // 上传失败保持 dataUrl（仅本地；setSetting 内部失败静默，不炸配额）
     });

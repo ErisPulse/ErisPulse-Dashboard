@@ -1545,6 +1545,7 @@
     close: "Close",
     kv_list_truncated: "Too many entries, showing first 200 of {total}",
     settings_default_mirror_done: "Default mirror updated. Restart to apply",
+    bg_upload_failed: "Background upload failed",
     node_delete_done: "Node deleted",
   };
 })();

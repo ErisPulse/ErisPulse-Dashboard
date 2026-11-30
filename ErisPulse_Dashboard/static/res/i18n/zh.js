@@ -1545,6 +1545,7 @@
     close: "关闭",
     kv_list_truncated: "条目过多，仅显示前 200 项（共 {total} 项）",
     settings_default_mirror_done: "默认镜像源已更新，重启后生效",
+    bg_upload_failed: "背景图上传失败",
     node_delete_done: "节点已删除",
   };
 })();
