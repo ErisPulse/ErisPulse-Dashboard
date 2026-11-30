@@ -1,3 +1,4 @@
+import { fmtTime, friendlyError  } from "../core/utils.js";
 // ErisPulse Dashboard – pages/files
 // 资源管理器式文件管理：面包屑导航、列表/网格双视图、点选+Ctrl 多选、
 // 行内 ⋮ 菜单（移动端）、排序表头、全屏编辑模态窗
@@ -56,13 +57,7 @@ export function fmFormatSize(bytes) {
 }
 
 export function fmFormatTime(ts) {
-  if (!ts) return "--";
-  return new Date(ts * 1000).toLocaleString(getLocale(), {
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+  return fmtTime(ts, "datetime");
 }
 
 // 文件类型 → 分类图标（代码/配置/图片/视频/音频/压缩包/文档/日志/密钥），着色沿用扩展名色表
@@ -383,7 +378,7 @@ export async function fmBrowse(path) {
     : await api("/api/files/browse?" + params);
   if (!d) return;
   if (d.error) {
-    toast(d.error, "er");
+    toast(friendlyError(d.error), "er");
     return;
   }
 
@@ -552,7 +547,7 @@ export async function fmDeleteSelected() {
     fmClearSelection();
     fmBrowse(_fmCurrentPath);
   } else {
-    toast(d?.error || t("delete_failed"), "er");
+    toast(friendlyError(d?.error) || t("delete_failed"), "er");
   }
 }
 
@@ -725,7 +720,7 @@ export async function fmEditFile(path) {
     if (d.binary) toast(t("binary_file"), "er");
     else if (d.error === "File too large")
       toast(t("file_too_large") + " (" + fmFormatSize(d.size) + ")", "er");
-    else toast(d.error, "er");
+    else toast(friendlyError(d.error), "er");
     return;
   }
   _fmEditPath = path;
@@ -826,7 +821,7 @@ export async function fmSaveFile() {
     st.style.color = "var(--ok-c)";
     toast(t("file_saved"), "ok");
   } else {
-    toast(d?.error || t("file_save_failed"), "er");
+    toast(friendlyError(d?.error) || t("file_save_failed"), "er");
   }
 }
 
@@ -885,7 +880,7 @@ export async function fmNewFile() {
     toast(t("file_saved"), "ok");
     fmBrowse(_fmCurrentPath);
   } else {
-    toast(d?.error || t("file_save_failed"), "er");
+    toast(friendlyError(d?.error) || t("file_save_failed"), "er");
   }
 }
 
@@ -914,7 +909,7 @@ export async function fmNewFolder() {
     toast(t("action_completed"), "ok");
     fmBrowse(_fmCurrentPath);
   } else {
-    toast(d?.error || t("action_failed"), "er");
+    toast(friendlyError(d?.error) || t("action_failed"), "er");
   }
 }
 
@@ -980,7 +975,7 @@ export async function fmDelete(path) {
     toast(t("delete_success"), "ok");
     fmBrowse(_fmCurrentPath);
   } else {
-    toast(d?.error || t("delete_failed"), "er");
+    toast(friendlyError(d?.error) || t("delete_failed"), "er");
   }
 }
 
@@ -1012,7 +1007,7 @@ export async function fmRename(path) {
     toast(t("rename_success"), "ok");
     fmBrowse(_fmCurrentPath);
   } else {
-    toast(d?.error || t("rename_failed"), "er");
+    toast(friendlyError(d?.error) || t("rename_failed"), "er");
   }
 }
 
@@ -1040,7 +1035,7 @@ export async function fmChmod(path) {
     toast(t("action_completed"), "ok");
     fmBrowse(_fmCurrentPath);
   } else {
-    toast(d?.error || t("action_failed"), "er");
+    toast(friendlyError(d?.error) || t("action_failed"), "er");
   }
 }
 
@@ -1115,7 +1110,7 @@ export async function fmDecompress(path) {
     toast(t("action_completed"), "ok");
     fmBrowse(_fmCurrentPath);
   } else {
-    toast(d?.error || t("action_failed"), "er");
+    toast(friendlyError(d?.error) || t("action_failed"), "er");
   }
 }
 
