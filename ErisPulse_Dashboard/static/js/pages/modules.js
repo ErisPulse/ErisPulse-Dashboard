@@ -375,7 +375,7 @@ export function renderPluginRow(m, isAd) {
       "</div></div>";
   }
 
-  // 图标走公共回退链 moduleIcon（与商店同源）：索引 logo → 品牌 logo → 拥有者头像 → 分类图标 → 首字母
+  // 图标：moduleIcon 回退链
   var icoHtml = moduleIcon(m, { tile: "module-ico", initial: "module-ico-initial" });
   var html =
     '<div class="module-card' +

@@ -339,7 +339,7 @@ function _renderStoreSummary(n) {
 }
 
 /**
- * 卡片图标五级回退：索引 logo → 适配器品牌 logo → GitHub 拥有者头像 → 首字母。
+ * 图标回退：索引 logo / 适配器 logo / 分类图标 / 首字母。
  * 外链图带 onerror 自毁，露出下层占位（面板可能运行在访问不了 GitHub 的网络）。
  */
 /** 卡片图标：走公共回退链 moduleIcon（与模块管理页同源） */

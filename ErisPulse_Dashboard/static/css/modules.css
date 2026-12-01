@@ -99,7 +99,7 @@
     cursor: pointer;
 }
 
-/* 图标瓦片：适配器用品牌 logo，模块用立方体图标 */
+/* 图标瓦片 */
 .module-ico {
     width: 38px;
     height: 38px;
@@ -866,3 +866,7 @@
     z-index: 1;
 }
 .module-ico-initial-cat svg { width: 18px; height: 18px; opacity: .85; }
+
+
+module-ico:has(img) .module-ico-initial,
+module-ico:has(img) .module-ico-initial-cat { visibility: hidden; }
