@@ -375,25 +375,8 @@ export function renderPluginRow(m, isAd) {
       "</div></div>";
   }
 
-  // 图标三级回退：① 适配器品牌 logo（/api/adapter-logos）→ ② 模块元数据声明
-  // （m.logo_url 外链图片 / m.icon_svg 内联 SVG，见 docs/module-view-registration.md）→ ③ 首字母头像
-  // （accent-soft 底 + 主文字色，全 token 化，不做按名哈希随机彩色，保持家族一致性）
-  // adapterLogoImg() 在无品牌 logo 时返回的是占位空 span（真值字符串），不能用于判空
-  // 此处改用 getAdapterLogo() 取品牌 logo 地址判空，保证适配器条目与普通模块共用同一条回退链，
-  // 品牌 logo 加载失败时经 onerror 直降 ③ 首字母头像（与 logo_url 分支行为一致）
-  var brandLogo = isAd ? getAdapterLogo(m.name) : null;
-  let icoHtml = "";
-  if (brandLogo) {
-    icoHtml =
-      '<img src="' + esc(brandLogo) + '" alt="" loading="lazy" onerror="this.replaceWith(document.createRange().createContextualFragment(moduleIconFallback(\'' + _jsq(m.name) + '\')))">';
-  } else if (m.logo_url) {
-    icoHtml =
-      '<img src="' + esc(m.logo_url) + '" alt="" loading="lazy" onerror="this.replaceWith(document.createRange().createContextualFragment(moduleIconFallback(\'' + _jsq(m.name) + '\')))">';
-  } else if (m.icon_svg) {
-    icoHtml = String(m.icon_svg);
-  } else {
-    icoHtml = moduleIconFallback(m.name);
-  }
+  // 图标走公共回退链 moduleIcon（与商店同源）：索引 logo → 品牌 logo → 拥有者头像 → 分类图标 → 首字母
+  var icoHtml = moduleIcon(m, { tile: "module-ico", initial: "module-ico-initial" });
   var html =
     '<div class="module-card' +
     (isAd ? " is-adapter" : "") +

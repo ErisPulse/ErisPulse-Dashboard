@@ -1469,3 +1469,151 @@ html.store-selecting .store-grid {
 .pkg-ver-toggle:hover {
     background: var(--accent-soft);
 }
+
+/* ==================== 商店卡片改造（覆盖上方基础规则） ==================== */
+
+/* 图标瓦片叠层：占位首字母在底，外链图在上；图片 onerror 自毁即露出占位 */
+.store-ico { position: relative; overflow: hidden; }
+.store-ico img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    padding: 4px;
+    object-fit: contain;
+    border-radius: inherit;
+}
+
+/* 标签行：单行固定高度，多余折为 +N（卡片等高） */
+.store-card-tags {
+    flex-wrap: nowrap;
+    overflow: hidden;
+    height: 19px;
+    margin-top: 6px;
+}
+.store-card-tag { white-space: nowrap; flex-shrink: 0; }
+.store-card-tag-more { color: var(--tx-t); background: transparent; }
+
+/* 描述：三行等高 + 底部渐隐 */
+.store-card-desc {
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    min-height: calc(1.4em * 3);
+}
+
+/* 作者行：头像 + 名 */
+.store-card-author {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 8px;
+    font-size: 11px;
+    color: var(--tx-s);
+    min-height: 18px;
+    overflow: hidden;
+}
+.store-card-author span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.store-author-ava {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    background: var(--bg-s);
+}
+
+/* 推荐与新上架角标 */
+.chip-featured {
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
+    color: var(--accent);
+    border-color: color-mix(in srgb, var(--accent) 30%, transparent);
+}
+.chip-new {
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
+    color: var(--accent);
+    border-color: color-mix(in srgb, var(--accent) 30%, transparent);
+}
+.chip-new::before { content: ""; display: inline-block; width: 5px; height: 5px; border-radius: 50%; background: currentColor; margin-right: 4px; vertical-align: middle; }
+
+/* 结果计数摘要 */
+.store-summary {
+    font-size: 12px;
+    color: var(--tx-t);
+    margin: 0 0 10px;
+}
+
+/* 图标叠层（moduleIcon 输出）：占位在底，图片在上 */
+.store-ico-tile {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+}
+.store-ico-tile img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    padding: 4px;
+    object-fit: contain;
+    border-radius: inherit;
+    z-index: 1;
+}
+.store-ico-initial {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+}
+.store-ico-initial-cat svg { width: 20px; height: 20px; opacity: .85; }
+
+/* 作者行：头像与文字基线对齐（原 flex 居中在小字号下行高撑歪） */
+.store-card-author {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 18px;
+    line-height: 18px;
+    margin-top: 8px;
+}
+.store-card-author span { line-height: 18px; }
+.store-author-ava {
+    display: block;
+    width: 16px;
+    height: 16px;
+    flex: 0 0 16px;
+    border-radius: 50%;
+    vertical-align: middle;
+}
+
+/* 摘要行：计数 + 作者筛选 chip 同行 */
+.store-summary-row { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; min-height: 22px; }
+.store-summary-row .store-summary { margin: 0; }
+.store-author-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 10px 2px 8px;
+    border-radius: 999px;
+    border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+    background: color-mix(in srgb, var(--accent) 10%, transparent);
+    color: var(--accent);
+    font-size: 12px;
+    cursor: pointer;
+    font-family: inherit;
+}
+.store-author-chip[hidden] { display: none; }
+.store-author-chip-x { opacity: .7; font-size: 14px; line-height: 1; }
+
+/* 作者行可点：按作者筛选 */
+.store-card-author {
+    cursor: pointer;
+    border-radius: var(--radius-xs);
+    transition: color .15s ease;
+}
+.store-card-author:hover { color: var(--tx-p); }
+.store-card-author.is-active { color: var(--accent); }
+
+.store-card[data-type="adapter"] .store-type-chip { display: none; }
