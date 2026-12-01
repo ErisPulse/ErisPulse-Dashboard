@@ -1617,3 +1617,49 @@ html.store-selecting .store-grid {
 .store-card-author.is-active { color: var(--accent); }
 
 .store-card[data-type="adapter"] .store-type-chip { display: none; }
+
+
+store-ico-tile:has(img) .store-ico-initial,
+store-ico-tile:has(img) .store-ico-initial-cat { visibility: hidden; }
+
+/* 包管理行图标 */
+.pkg-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 16px;
+    margin-bottom: 8px;
+    border-radius: var(--radius-md, 12px);
+    background: color-mix(in srgb, var(--card-bg) 72%, transparent);
+    border: 1px solid var(--bd);
+}
+.pkg-ico {
+    position: relative;
+    width: 38px;
+    height: 38px;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-md, 10px);
+    background: var(--bg-s);
+    border: 1px solid color-mix(in srgb, var(--bd) 60%, transparent);
+    overflow: hidden;
+}
+.pkg-ico img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    padding: 3px;
+    object-fit: contain;
+    z-index: 1;
+}
+.pkg-ico-initial {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--tx-s);
+}

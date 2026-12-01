@@ -141,8 +141,8 @@ const _CATEGORY_ICONS = {
 
 /**
  * 模块图标统一回退链（商店与模块管理共用）：
- *   ① 索引 logo → ② 适配器品牌 logo → ③ 仓库拥有者 GitHub 头像 → ④ 分类线性图标 → ⑤ 首字母。
- * 外链图 onerror 自毁后露出下层占位（面板可能运行在访问不了 GitHub 的网络）。
+ *   ① 索引 logo → ② 适配器 logo → ③ 分类线性图标 → ④ 首字母。
+ * 图片加载成功后隐藏占位元素；加载失败时占位继续显示。
  * @param {object} m 条目：{ name, logo?, repository?, category?, type? }
  * @param {object} [cls] 类名覆盖：{ tile, initial, img }
  * @returns {string} HTML 片段
@@ -160,20 +160,12 @@ export function moduleIcon(m, cls) {
     catIcon = '<span class="' + initCls + ' ' + initCls + '-cat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + _CATEGORY_ICONS[cat] + "</svg></span>";
   }
   var src = "";
-  var onerr = "";
   if (m.logo) {
     src = m.logo;
   } else {
     var brand = isAd ? getAdapterLogo(name) : null;
     if (brand) {
       src = brand;
-    } else {
-      var repo = String(m.repository || "");
-      var owner = (repo.match(/^https?:\/\/github\.com\/([^/]+)\//i) || [])[1];
-      if (owner) {
-        src = "https://github.com/" + owner + ".png?size=96";
-        onerr = ' onerror="this.remove()"';
-      }
     }
   }
   // 占位链：分类图标优先于首字母；图片层在占位之上
@@ -182,7 +174,7 @@ export function moduleIcon(m, cls) {
   return (
     '<span class="' + tileCls + '">' +
     placeholder +
-    '<img src="' + esc(src) + '" alt="" loading="lazy" referrerpolicy="no-referrer"' + onerr + ">" +
+    '<img src="' + esc(src) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onload="this.parentElement.classList.add(&#39;has-img&#39;)">' +
     "</span>"
   );
 }
