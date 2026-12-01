@@ -750,7 +750,7 @@ export async function openPkgDetail(name, pkg, type) {
 
   const descText = d.description || d.summary || "";
   if (descText && typeof marked !== "undefined") {
-    document.getElementById("pkgDetailDesc").innerHTML = marked.parse(descText);
+    document.getElementById("pkgDetailDesc").innerHTML = window.DOMPurify ? DOMPurify.sanitize(marked.parse(descText)) : marked.parse(descText);
   } else if (descText) {
     const cleanDesc = descText.replace(/<[^>]*>/g, "").substring(0, 2000);
     document.getElementById("pkgDetailDesc").innerHTML =
