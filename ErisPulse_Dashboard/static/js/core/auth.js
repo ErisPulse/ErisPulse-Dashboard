@@ -20,12 +20,12 @@ export async function doLogin() {
   const inp = document.getElementById("loginInput");
   const btn = inp.closest(".login-card").querySelector(".btn-primary");
   btn.disabled = true;
-  btn.style.opacity = ".5";
+  btn.classList.add("btn-loading");
   const v = inp.value.trim();
   if (!v) {
     _loginLock = false;
     btn.disabled = false;
-    btn.style.opacity = "";
+    btn.classList.remove("btn-loading");
     return;
   }
   const d = await api("/api/auth", {
@@ -63,6 +63,7 @@ export async function doLogin() {
     inp.select();
   }
   btn.disabled = false;
+  btn.classList.remove("btn-loading");
   btn.style.opacity = "";
   _loginLock = false;
 }

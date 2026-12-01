@@ -369,3 +369,26 @@
         max-width: 88%;
     }
 }
+
+/* 窄屏：单列折叠后间距与字号收紧 */
+@media (max-width: 640px) {
+    .transcript-layout {
+        padding: 14px 12px;
+        gap: 12px;
+    }
+
+    .transcript-list-item {
+        padding: 10px 12px;
+    }
+
+    .transcript-detail {
+        padding: 12px;
+        font-size: 13px;
+    }
+
+    .transcript-detail pre,
+    .transcript-detail code {
+        font-size: 11px;
+    }
+}
+

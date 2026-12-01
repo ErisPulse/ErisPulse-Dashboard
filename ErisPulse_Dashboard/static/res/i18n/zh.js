@@ -142,6 +142,7 @@
     err_server: "服务端开小差了，请稍后重试",
     err_quota: "空间不足，请清理后再试",
     fm_uploading: "上传中 {p}%",
+    batch_up_to_date: "所选包均已是最新版本",
     restart: "重启框架",
     restart_confirm: "确定要重启框架吗？这将重新加载所有模块和适配器。",
     restart_success: "框架重启中...",

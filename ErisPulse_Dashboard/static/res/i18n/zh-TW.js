@@ -138,6 +138,7 @@
     err_server: "伺服器開小差了，請稍後重試",
     err_quota: "空間不足，請清理後再試",
     fm_uploading: "上傳中 {p}%",
+    batch_up_to_date: "所選套件均已是最新版本",
     restart: "重啟框架",
     restart_confirm: "確定要重啟框架嗎？這將重新載入所有模組和適配器。",
     restart_success: "框架重啟中...",

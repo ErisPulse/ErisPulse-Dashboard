@@ -553,6 +553,8 @@ export async function installPkg(pkg) {
   });
   if (d && d.success && d.task_id) {
     _installTaskIds.set(d.task_id, pkg);
+    var busyCard = document.querySelector('.store-card[data-package="' + esc(pkg) + '"]');
+    if (busyCard) busyCard.classList.add("is-busy");
     toast(t("installing"), "");
   } else {
     toast(t("install_failed"), "er");
@@ -981,8 +983,18 @@ export function toggleStoreSelectAll() {
 export async function batchInstall() {
   if (!authed) return showLogin();
   const checked = document.querySelectorAll(".store-card-check:checked");
-  const pkgs = Array.from(checked).map((c) => c.dataset.pkg);
-  if (!pkgs.length) return;
+  // 已安装且为最新版的包不重复安装
+  const pkgs = Array.from(checked)
+    .map((c) => c.dataset.pkg)
+    .filter(function (p) {
+      var it = _storeItems.find(function (x) { return x.package === p; });
+      var v = _storeInstalled[p.toLowerCase()] || "";
+      return !(v && it && cmpVer(it.version, v) <= 0);
+    });
+  if (!pkgs.length) {
+    toast(t("batch_up_to_date"), "wr");
+    return;
+  }
   const opts = await showInstallConfirm(pkgs.join(", "), true);
   if (!opts) return;
   const body = { packages: pkgs };
@@ -995,6 +1007,10 @@ export async function batchInstall() {
   });
   if (d && d.success && d.task_id) {
     _installTaskIds.set(d.task_id, pkgs.join(", "));
+    pkgs.forEach(function (p) {
+      var bc = document.querySelector('.store-card[data-package="' + esc(p) + '"]');
+      if (bc) bc.classList.add("is-busy");
+    });
     toast(t("installing"), "");
   } else {
     toast(t("install_failed"), "er");

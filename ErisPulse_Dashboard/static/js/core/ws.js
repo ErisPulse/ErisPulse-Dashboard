@@ -170,6 +170,7 @@ export function wsConnect() {
           }
         } else if (m.status === "error") {
           _installTaskIds.delete(m.task_id);
+          if (typeof renderStore === "function" && window._storeItems) renderStore();
           if (getFwUpdateIntent(m.task_id)) clearFwUpdateIntent();
           addOrUpdateTask(
             m.task_id,
