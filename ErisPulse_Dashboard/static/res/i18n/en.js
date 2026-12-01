@@ -142,6 +142,7 @@
     err_server: "Server hiccup, try again later",
     err_quota: "Not enough space, clean up and retry",
     fm_uploading: "Uploading {p}%",
+    batch_up_to_date: "Selected packages are all up to date",
     restart: "Restart",
     restart_confirm: "Restart the framework? This will reload all modules and adapters.",
     restart_success: "Restarting framework...",

@@ -1663,3 +1663,28 @@ store-ico-tile:has(img) .store-ico-initial-cat { visibility: hidden; }
     font-weight: 700;
     color: var(--tx-s);
 }
+
+/* 安装进行中：动作按钮禁用 + 转圈 */
+.store-card.is-busy .store-card-foot-actions .btn {
+    opacity: .55;
+    pointer-events: none;
+}
+.store-card.is-busy .store-card-foot-actions .btn-primary {
+    position: relative;
+    padding-left: 1.9rem;
+}
+.store-card.is-busy .store-card-foot-actions .btn-primary::before {
+    content: "";
+    position: absolute;
+    left: .8rem;
+    top: 50%;
+    width: 12px;
+    height: 12px;
+    margin-top: -6px;
+    border: 2px solid color-mix(in srgb, currentColor 35%, transparent);
+    border-top-color: currentColor;
+    border-radius: 50%;
+    animation: store-spin .8s linear infinite;
+}
+@keyframes store-spin { to { transform: rotate(360deg); } }
+
