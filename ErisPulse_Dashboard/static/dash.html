@@ -23,7 +23,7 @@
         </script>
         <link
             rel="stylesheet"
-            href="/Dashboard/static/res/vendor/codemirror/lib/codemirror.min.css?v=197"
+            href="/Dashboard/static/res/vendor/codemirror/lib/codemirror.min.css?v=199"
         />
         <link
             rel="stylesheet"
@@ -33,32 +33,32 @@
             rel="stylesheet"
             href="/Dashboard/static/res/vendor/codemirror/addon/hint/show-hint.min.css"
         />
-        <link rel="stylesheet" href="/Dashboard/static/css/base.css?v=197" />
-        <link rel="stylesheet" href="/Dashboard/static/css/layout.css?v=197" />
-        <link rel="stylesheet" href="/Dashboard/static/css/components.css?v=197" />
-        <link rel="stylesheet" href="/Dashboard/static/css/palette.css?v=197" />
-        <link rel="stylesheet" href="/Dashboard/static/css/ep-components.css?v=197" />
-        <link rel="stylesheet" href="/Dashboard/static/css/dashboard.css?v=197" />
-        <link rel="stylesheet" href="/Dashboard/static/css/events.css?v=197" />
-        <link rel="stylesheet" href="/Dashboard/static/css/transcript.css?v=197" />
-        <link rel="stylesheet" href="/Dashboard/static/css/bots.css?v=197" />
-        <link rel="stylesheet" href="/Dashboard/static/css/store.css?v=197" />
-        <link rel="stylesheet" href="/Dashboard/static/css/config.css?v=197" />
-        <link rel="stylesheet" href="/Dashboard/static/css/modules.css?v=197" />
-        <link rel="stylesheet" href="/Dashboard/static/css/logs.css?v=197" />
-        <link rel="stylesheet" href="/Dashboard/static/css/api-routes.css?v=197" />
-        <link rel="stylesheet" href="/Dashboard/static/css/permissions.css?v=197" />
-        <link rel="stylesheet" href="/Dashboard/static/css/files.css?v=197" />
-        <link rel="stylesheet" href="/Dashboard/static/css/framework.css?v=197" />
-        <link rel="stylesheet" href="/Dashboard/static/css/cluster.css?v=197" />
-        <link rel="stylesheet" href="/Dashboard/static/css/topology.css?v=197" />
-        <link rel="stylesheet" href="/Dashboard/static/css/ep-subnav.css?v=197" />
-        <link rel="stylesheet" href="/Dashboard/static/css/settings.css?v=197" />
-        <link rel="stylesheet" href="/Dashboard/static/css/login.css?v=197" />
-        <link rel="stylesheet" href="/Dashboard/static/css/overrides.css?v=197" />
-        <link rel="stylesheet" href="/Dashboard/static/css/style-cel.css?v=197" />
-                <script src="/Dashboard/static/res/vendor/marked/marked.min.js?v=197"></script>
-                                <script src="/Dashboard/static/res/vendor/purify.min.js?v=197"></script>
+        <link rel="stylesheet" href="/Dashboard/static/css/base.css?v=199" />
+        <link rel="stylesheet" href="/Dashboard/static/css/layout.css?v=199" />
+        <link rel="stylesheet" href="/Dashboard/static/css/components.css?v=199" />
+        <link rel="stylesheet" href="/Dashboard/static/css/palette.css?v=199" />
+        <link rel="stylesheet" href="/Dashboard/static/css/ep-components.css?v=199" />
+        <link rel="stylesheet" href="/Dashboard/static/css/dashboard.css?v=199" />
+        <link rel="stylesheet" href="/Dashboard/static/css/events.css?v=199" />
+        <link rel="stylesheet" href="/Dashboard/static/css/transcript.css?v=199" />
+        <link rel="stylesheet" href="/Dashboard/static/css/bots.css?v=199" />
+        <link rel="stylesheet" href="/Dashboard/static/css/store.css?v=199" />
+        <link rel="stylesheet" href="/Dashboard/static/css/config.css?v=199" />
+        <link rel="stylesheet" href="/Dashboard/static/css/modules.css?v=199" />
+        <link rel="stylesheet" href="/Dashboard/static/css/logs.css?v=199" />
+        <link rel="stylesheet" href="/Dashboard/static/css/api-routes.css?v=199" />
+        <link rel="stylesheet" href="/Dashboard/static/css/permissions.css?v=199" />
+        <link rel="stylesheet" href="/Dashboard/static/css/files.css?v=199" />
+        <link rel="stylesheet" href="/Dashboard/static/css/framework.css?v=199" />
+        <link rel="stylesheet" href="/Dashboard/static/css/cluster.css?v=199" />
+        <link rel="stylesheet" href="/Dashboard/static/css/topology.css?v=199" />
+        <link rel="stylesheet" href="/Dashboard/static/css/ep-subnav.css?v=199" />
+        <link rel="stylesheet" href="/Dashboard/static/css/settings.css?v=199" />
+        <link rel="stylesheet" href="/Dashboard/static/css/login.css?v=199" />
+        <link rel="stylesheet" href="/Dashboard/static/css/overrides.css?v=199" />
+        <link rel="stylesheet" href="/Dashboard/static/css/style-cel.css?v=199" />
+                <script src="/Dashboard/static/res/vendor/marked/marked.min.js?v=199"></script>
+                                <script src="/Dashboard/static/res/vendor/purify.min.js?v=199"></script>
     </head>
 
     <body>
@@ -2978,6 +2978,26 @@
                                 <span
                                     class="btn-label"
                                     data-i18n="expand_all"
+                                ></span>
+                            </button>
+                            <button
+                                class="btn btn-secondary btn-sm"
+                                onclick="exportRoutesMd()"
+                            >
+                                <svg
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="2"
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    style="width: 14px; height: 14px"
+                                >
+                                    <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" />
+                                </svg>
+                                <span
+                                    class="btn-label"
+                                    data-i18n="routes_export_btn"
                                 ></span>
                             </button>
                             <button
@@ -6159,6 +6179,72 @@
         </div>
         <div
             class="modal-overlay"
+            id="routeExportOverlay"
+            style="display: none"
+            onclick="if (event.target === this) closeRouteExport();"
+        >
+            <div
+                class="modal-box"
+                style="
+                    max-width: 420px;
+                    width: 92vw;
+                    display: flex;
+                    flex-direction: column;
+                "
+            >
+                <div
+                    style="
+                        font-size: 16px;
+                        font-weight: 600;
+                        margin-bottom: 14px;
+                    "
+                    data-i18n="routes_export_title"
+                ></div>
+                <div style="display: flex; gap: 8px; margin-bottom: 10px">
+                    <button
+                        class="btn btn-secondary btn-xs"
+                        onclick="exportRoutesSelectAll(true)"
+                        data-i18n="select_all"
+                    ></button>
+                    <button
+                        class="btn btn-secondary btn-xs"
+                        onclick="exportRoutesSelectAll(false)"
+                        data-i18n="clear"
+                    ></button>
+                </div>
+                <div
+                    id="routeExportList"
+                    style="
+                        max-height: 44vh;
+                        overflow: auto;
+                        display: flex;
+                        flex-direction: column;
+                        gap: 4px;
+                    "
+                ></div>
+                <div
+                    style="
+                        margin-top: 14px;
+                        display: flex;
+                        justify-content: flex-end;
+                        gap: 8px;
+                    "
+                >
+                    <button
+                        class="btn btn-secondary"
+                        onclick="closeRouteExport()"
+                        data-i18n="cancel"
+                    ></button>
+                    <button
+                        class="btn btn-primary"
+                        onclick="doExportRoutesMd()"
+                        data-i18n="routes_export_btn"
+                    ></button>
+                </div>
+            </div>
+        </div>
+        <div
+            class="modal-overlay"
             id="routeTestOverlay"
             style="display: none"
             onclick="if (event.target === this) closeRouteTest();"
@@ -6429,7 +6515,7 @@
                 </div>
             </div>
         </div>
-        <script src="/Dashboard/static/js/core/lazy-assets.js?v=197"></script>
-        <script type="module" src="/Dashboard/static/js/main.js?v=197"></script>
+        <script src="/Dashboard/static/js/core/lazy-assets.js?v=199"></script>
+        <script type="module" src="/Dashboard/static/js/main.js?v=199"></script>
     </body>
 </html>
