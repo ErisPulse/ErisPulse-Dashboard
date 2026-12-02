@@ -133,6 +133,9 @@ max_event_log = 500
 |------|-----|-------------|----------|
 | `Dashboard.title` | `str` | `"ErisPulse Dashboard"` | Заголовок панели |
 | `Dashboard.max_event_log` | `int` | `500` | Максимальное количество записей журнала событий |
+| `Dashboard.git_auto_check` | `bool` | `true` | Периодическая проверка обновлений пакетов из Git (меняется на странице пакетов) |
+| `Dashboard.git_auto_upgrade` | `bool` | `false` | Автоустановка обновлений |
+| `Dashboard.git_check_interval` | `int` | `6` | Интервал проверки (часы) |
 | `Dashboard.token` | `str` | Авто-генерация | Токен доступа |
 
 ## Лицензия

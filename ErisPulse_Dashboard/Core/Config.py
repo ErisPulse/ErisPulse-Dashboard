@@ -15,4 +15,8 @@ Dashboard 配置定义
 DASHBOARD_DEFAULT_CONFIG = {
     "max_event_log": 500,
     "log_retention_days": 14,
+    # Git 直装包的定期检查 / 自动升级（包管理页可改，保存即生效）
+    "git_auto_check": True,
+    "git_auto_upgrade": False,
+    "git_check_interval": 6,
 }

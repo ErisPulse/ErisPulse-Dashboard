@@ -14,7 +14,31 @@ from .Helpers import _CoreHelpers
 class PipOpsMixin:
     """pip 子进程运行器（安装 / 卸载 / 升级 / 离线包）。"""
 
-    @staticmethod
+    def _backfill_git_records(self, packages: list, lines: list) -> None:
+        """安装 / 升级成功后回填 git 直装记录（可在工作线程内调用）"""
+        pm = self._get_pkg_manager()
+        dists = self._parse_installed_dists(lines)
+        git_urls = [p for p in packages if p.startswith("git+")]
+        # pip / uv 先装依赖再装目标，末尾的发行名与传入的 git 地址顺序对应
+        own = dists[-len(git_urls):] if git_urls else []
+        for gp, dist in zip(git_urls, own):
+            # 取不到远端 commit 时置空，不停留在安装前登记的 pending
+            pm.update_git_version(gp, pm._fetch_git_head_sync(gp) or "")
+            pm.set_git_dist_name(gp, dist)
+
+    def _rollback_pending_git_records(self, packages: list) -> None:
+        """安装失败：回滚安装前预登记的 git 直装记录（仍为 pending 且无发行名）"""
+        pm = self._get_pkg_manager()
+        loop = getattr(self, "_loop", None)
+        if loop is None:
+            return
+        for gp in packages:
+            if not gp.startswith("git+"):
+                continue
+            info = pm.get_git_packages().get(gp.lower())
+            if info and info.get("installed_version") == "pending" and not info.get("dist_name"):
+                asyncio.run_coroutine_threadsafe(pm.remove_git_package(gp), loop)
+
     def _parse_installed_dists(lines) -> list:
         """
         从 pip 输出解析本次实际安装的发行名（"Successfully installed ..." 行）
@@ -28,10 +52,20 @@ class PipOpsMixin:
         names = []
         for line in lines or []:
             text = str(line).strip()
-            if not text.lower().startswith("successfully installed"):
+            low = text.lower()
+            if low.startswith("successfully installed"):
+                tokens = text[len("Successfully installed"):].split()
+            elif text[:1] in ("+", "~") and text[1:2] == " ":
+                # uv：「+ name==1.0 (from git+https://…)」
+                tokens = text[2:].split()[:1]
+            else:
                 continue
-            for token in text[len("Successfully installed"):].split():
-                name = token.rsplit("-", 1)[0].strip().lower().replace("_", "-")
+            for token in tokens:
+                if "==" in token:
+                    name = token.split("==", 1)[0]
+                else:
+                    name = token.rsplit("-", 1)[0]
+                name = name.strip().lower().replace("_", "-")
                 if name and name not in names:
                     names.append(name)
         return names
@@ -414,19 +448,12 @@ class PipOpsMixin:
                     }
                 )
                 # git 直装：回填发行名（pip 卸载需要）与最新 commit（更新比对基准）
-                pm = self._get_pkg_manager()
-                for gp in packages:
-                    if gp.startswith("git+"):
-                        latest = pm._fetch_git_head_sync(gp)
-                        if latest:
-                            pm.update_git_version(gp, latest)
-                        dists = self._parse_installed_dists(combined_lines)
-                        if dists:
-                            pm.set_git_dist_name(gp, dists[0])
+                self._backfill_git_records(packages, combined_lines)
                 self._dynamic_load_new_modules()
                 # 升级涉及本模块时不再自动重载：是否应用新版由用户在
                 # Dashboard 点击"重启应用"确认（前端 promptDashboardRefresh）
             else:
+                self._rollback_pending_git_records(packages)
                 self._install_tasks[task_id]["status"] = "error"
                 self._install_tasks[task_id]["error"] = "\n".join(combined_lines[-20:])
                 self._safe_broadcast(
@@ -442,6 +469,7 @@ class PipOpsMixin:
                     }
                 )
         except Exception as e:
+            self._rollback_pending_git_records(packages)
             self._install_tasks[task_id]["status"] = "error"
             self._install_tasks[task_id]["error"] = str(e)
             self._safe_broadcast(
@@ -703,15 +731,7 @@ class PipOpsMixin:
                 )
                 self._get_pkg_manager().invalidate_caches()
                 # git 直装：升级成功后刷新记录的 installed_version 为最新 commit
-                for gp in packages:
-                    if gp.startswith("git+"):
-                        pm = self._get_pkg_manager()
-                        latest = pm._fetch_git_head_sync(gp)
-                        if latest:
-                            pm.update_git_version(gp, latest)
-                        dists = self._parse_installed_dists(combined_lines)
-                        if dists:
-                            pm.set_git_dist_name(gp, dists[0])
+                self._backfill_git_records(packages, combined_lines)
                 # 从 pip 输出解析实际装上的发行名：git URL 等直装形式无法按传入名
                 # 匹配注册组件，须以实际发行名驱动升级后的热重载
                 installed_dists = self._parse_installed_dists(combined_lines)
@@ -723,6 +743,7 @@ class PipOpsMixin:
                     {"type": "module_changed", "data": {"action": "upgraded"}}
                 )
             else:
+                self._rollback_pending_git_records(packages)
                 self._install_tasks[task_id]["status"] = "error"
                 self._install_tasks[task_id]["error"] = "\n".join(combined_lines[-20:])
                 self._safe_broadcast(
@@ -738,6 +759,7 @@ class PipOpsMixin:
                     }
                 )
         except Exception as e:
+            self._rollback_pending_git_records(packages)
             self._install_tasks[task_id]["status"] = "error"
             self._install_tasks[task_id]["error"] = str(e)
             self._safe_broadcast(

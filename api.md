@@ -921,6 +921,45 @@
 
 ---
 
+### GET `/api/packages/git-auto`
+
+Git 直装包的自动更新设置。
+
+**响应：**
+
+```json
+{
+  "auto_check": true,
+  "auto_upgrade": false,
+  "interval": 6,
+  "last_check": 1764384000.0
+}
+```
+
+`last_check` 为上次自动检查的时间戳（秒），启动后尚未检查时为 `null`。
+
+---
+
+### POST `/api/packages/git-auto`
+
+保存自动更新设置，写入 `Dashboard.git_auto_check` / `git_auto_upgrade` / `git_check_interval`，保存即生效。
+
+**请求体：**（三字段均可选，只传需要修改的）
+
+```json
+{
+  "auto_check": true,
+  "auto_upgrade": false,
+  "interval": 12
+}
+```
+
+`interval` 为 1–720 的整数（小时）。`auto_upgrade` 依赖 `auto_check`，关闭自动检查后不会触发自动升级。
+
+**响应：** `success` 与保存后的完整设置（同 GET）。
+
+---
+
 ## 框架管理 API
 
 ### GET `/api/framework/versions`

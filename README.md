@@ -102,6 +102,9 @@ max_event_log = 500
 |-----|------|---------|-------------|
 | `Dashboard.title` | `str` | `"ErisPulse Dashboard"` | Panel title |
 | `Dashboard.max_event_log` | `int` | `500` | Max retained event log entries |
+| `Dashboard.git_auto_check` | `bool` | `true` | Periodically check Git-installed packages for updates (editable in Packages) |
+| `Dashboard.git_auto_upgrade` | `bool` | `false` | Upgrade automatically when updates are found |
+| `Dashboard.git_check_interval` | `int` | `6` | Check interval (hours) |
 | `Dashboard.token` | `str` | auto-generated | Access token |
 
 ## License

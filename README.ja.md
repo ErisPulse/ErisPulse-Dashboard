@@ -133,6 +133,9 @@ max_event_log = 500
 |----------|-----|-------------|------|
 | `Dashboard.title` | `str` | `"ErisPulse Dashboard"` | パネルタイトル |
 | `Dashboard.max_event_log` | `int` | `500` | 保持するイベントログの最大件数 |
+| `Dashboard.git_auto_check` | `bool` | `true` | Git 直入パッケージの更新を定期チェック（パッケージページで変更可） |
+| `Dashboard.git_auto_upgrade` | `bool` | `false` | 更新があれば自動アップグレード |
+| `Dashboard.git_check_interval` | `int` | `6` | チェック間隔（時間） |
 | `Dashboard.token` | `str` | 自動生成 | アクセストークン |
 
 ## ライセンス

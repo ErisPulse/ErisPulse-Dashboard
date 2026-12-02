@@ -102,6 +102,9 @@ max_event_log = 500
 |--------|------|--------|------|
 | `Dashboard.title` | `str` | `"ErisPulse Dashboard"` | 面板标题 |
 | `Dashboard.max_event_log` | `int` | `500` | 事件日志最大保留条数 |
+| `Dashboard.git_auto_check` | `bool` | `true` | Git 直装包定期检查更新（包管理页可改） |
+| `Dashboard.git_auto_upgrade` | `bool` | `false` | 检查到更新后自动升级 |
+| `Dashboard.git_check_interval` | `int` | `6` | 检查间隔（小时） |
 | `Dashboard.token` | `str` | 自动生成 | 访问 Token |
 
 ## 许可证
