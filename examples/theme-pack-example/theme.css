@@ -11,8 +11,9 @@ body {
   font-family: var(--tp-font-ui, sans-serif);
 }
 
-.stat-value {
-  font-size: var(--tp-dither, 26px);
+/* boolean 型配置由 theme.js 落为根属性，CSS 按属性分支 */
+html[data-tp-dither="1"] .stat-val {
+  font-size: 30px;
 }
 
 /* 文本型配置经 theme.js 应用（JS 入口点示例） */

@@ -741,8 +741,7 @@ select:focus,
     border-radius: var(--radius-2xl);
 }
 
-.theme-card,
-.style-card {
+.theme-card {
     border-radius: var(--radius-lg);
 }
 

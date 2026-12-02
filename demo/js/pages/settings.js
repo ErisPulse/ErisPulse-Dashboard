@@ -134,11 +134,6 @@ export function applySettingOled(on) {
 export function applySettingBgTile(on) {
   setSetting("bg_tile", on ? "1" : "0");
   var img = getSetting("bg_image", "");
-  // 当前背景来自图案库时，把选择记忆为图案来源的偏好，
-  // 避免下次点击图案被 applyBgPattern 强制改回平铺
-  if (img && typeof BG_PATTERNS !== "undefined" && (BG_PATTERNS || []).indexOf(img) !== -1) {
-    setSetting("bg_tile_pattern", on ? "1" : "0");
-  }
   if (img) applyBgImage(img);
   syncBgCardUI();
 }
@@ -207,7 +202,11 @@ export function syncBgCardUI() {
   var clearBtn = document.getElementById("bgClearBtn");
   // 纯色背景也可"清除"（清除后回到空态）
   if (clearBtn) clearBtn.style.display = has || bgColor ? "inline-flex" : "none";
-  syncBgPatternActive();
+  // 「我上传的背景」里当前生效的缩略图高亮
+  var curBg = getSetting("bg_image", "");
+  document.querySelectorAll("#bgUploadGrid .bg-thumb").forEach(function (b) {
+    b.classList.toggle("active", !!curBg && b.getAttribute("data-url") === curBg);
+  });
   updateOledHint();
 }
 
@@ -217,41 +216,6 @@ export function updateOledHint() {
   if (!hint) return;
   var show = !!getSetting("bg_image", "") && getOled();
   hint.style.display = show ? "block" : "none";
-}
-
-// 图案库缩略图（BG_PATTERNS 来自 state.js；小图 + 平铺 + 自动取色）
-export function renderBgPatternGrid() {
-  renderBgUploads();
-  var grid = document.getElementById("bgPatternGrid");
-  if (!grid) return;
-  grid.innerHTML = "";
-  if (!(BG_PATTERNS || []).length) {
-    // 空状态（内置图案目录缺失/为空）
-    var tip = document.createElement("div");
-    tip.className = "bg-pattern-empty";
-    tip.setAttribute("data-i18n", "settings_bg_pattern_empty");
-    grid.appendChild(tip);
-    return;
-  }
-  (BG_PATTERNS || []).forEach(function (url) {
-    var b = document.createElement("button");
-    b.type = "button";
-    b.className = "bg-pattern-thumb";
-    b.title = t("settings_bg_pattern");
-    // img 探测：文件缺失时隐藏坏档瓦片（bg_patterns 目录为 git 跟踪，正常必有）
-    var probe = new Image();
-    probe.onerror = function () {
-      b.style.display = "none";
-    };
-    probe.src = url;
-    b.style.backgroundImage = 'url("' + url + '")';
-    b.onclick = function () {
-      applyBgPattern(url);
-      syncBgCardUI();
-    };
-    grid.appendChild(b);
-  });
-  syncBgPatternActive();
 }
 
 // 我上传的背景：从 bg_upload 目录读取，支持设为背景与删除
@@ -274,7 +238,8 @@ export async function renderBgUploads() {
     wrap.className = "bg-upload-item";
     var b = document.createElement("button");
     b.type = "button";
-    b.className = "bg-pattern-thumb";
+    b.className = "bg-thumb";
+    b.setAttribute("data-url", f.url);
     b.style.backgroundImage = 'url("' + f.url + '")';
     b.onclick = function () {
       applyBgImage(f.url);
@@ -303,14 +268,6 @@ export async function renderBgUploads() {
     wrap.appendChild(b);
     wrap.appendChild(del);
     grid.appendChild(wrap);
-  });
-}
-
-export function syncBgPatternActive() {
-  var cur = getSetting("bg_image", "");
-  var tile = getSetting("bg_tile", "0") === "1";
-  document.querySelectorAll(".bg-pattern-thumb").forEach(function (b, i) {
-    b.classList.toggle("active", tile && (BG_PATTERNS || [])[i] === cur);
   });
 }
 
@@ -358,7 +315,7 @@ export async function resetSettingsGroup(group) {
       initFontSelector();
       break;
     case "advanced":
-      clearThemePack();
+      themepackClear();
       resetFullCustomTheme();
       localStorage.removeItem("ep_setting_custom_css");
       var cssEl = document.getElementById("epCustomCss");
@@ -583,16 +540,19 @@ export function syncSettingsSectionUI() {
   if (acuEl) {
     acuEl.checked = getSetting("auto_check_updates", "1") === "1";
   }
+  // 主题子界面：进入时刷新缩略图（iframe 仅在面板可见时渲染）
+  if (_themePaneActive()) renderThemeCards();
 }
 
 export async function loadSettings() {
+  _hookThemePackReady();
   _selectSettingsPane(getSetting("settings_section", "sec-appearance"), false);
   updateAboutCard();
   syncSettingsUI();
   initAccentSwatches();
   initCustomThemeEditor();
   initFontSelector();
-  renderBgPatternGrid();
+  renderBgUploads();
   syncBgCardUI();
   await loadGlobalAppearance();
 }
@@ -1156,12 +1116,6 @@ document.addEventListener(
 );;
 
 export function syncSettingsUI() {
-  // Style cards (eris 经典 / cel 赛璐璐 / kawaii 可爱极简)
-  var curStyle = getUiStyle();
-  document.querySelectorAll(".style-card").forEach(function(card) {
-    card.classList.toggle("active", card.dataset.style === curStyle);
-  });
-
   // Theme cards (Light / Dark / Auto)
   var curTheme = getTheme();
   document.querySelectorAll(".theme-card").forEach(function(card) {
@@ -1207,7 +1161,7 @@ export function syncSettingsUI() {
   syncBgCardUI();
   // 偏好设置回显
   _renderDefaultPagePicker();
-  // 主题包状态回显（主题选项区行 + 分类行按钮）
+  // 主题回显（外观行值 / 操作区 / 缩略图）
   syncThemePackUI();
   var dnEl = document.getElementById("settingsDensity");
   if (dnEl) dnEl.value = getDensity();
@@ -1849,14 +1803,18 @@ export async function applyBgImageUrl() {
   applyBgImage(url);
   toast(t("config_saved"), "ok");
 }
-// ── 主题包：zip 包上传（theme.json/theme.css/theme.js/assets，完整 JS/CSS 权限） ──
+// ── 主题：导入 zip 包或单个 .css 文件（清单与配置声明见 docs/theme-pack.md） ──
 export async function applyThemePackFile(input) {
   var f = input.files && input.files[0];
   if (!f) return;
   input.value = '';
   try {
     var buf = await f.arrayBuffer();
-    var pack = await themepackBuild(buf, f.name.replace(/.(zip|css)$/i, ''));
+    var pack = await themepackBuild(buf, f.name.replace(/\.(zip|css)$/i, ''));
+    var meta = pack.meta || {};
+    var who = '';
+    if (meta.author) who += t('theme_pack_author') + ': ' + meta.author;
+    if (meta.version) who += (who ? ' · ' : '') + 'v' + meta.version;
     var choice = await showModal(
       t('theme_pack_warn_title'),
       '<div class="settings-item-desc" style="margin-bottom:10px">' +
@@ -1864,8 +1822,7 @@ export async function applyThemePackFile(input) {
         '</div><div class="settings-item"><div><div class="settings-item-label">' +
         esc(pack.name) +
         '</div><div class="settings-item-desc">' +
-        esc((pack.meta && pack.meta.author ? t('theme_pack_author') + ': ' + pack.meta.author + ' · ' : '') +
-          (pack.js ? t('theme_pack_has_js') : t('theme_pack_css_only'))) +
+        esc((who ? who + ' · ' : '') + (pack.js ? t('theme_pack_has_js') : t('theme_pack_css_only'))) +
         '</div></div></div>',
       [
         { label: t('cancel'), value: 'cancel' },
@@ -1873,9 +1830,10 @@ export async function applyThemePackFile(input) {
       ],
     );
     if (choice !== 'apply') return;
+    // 先落盘再启用：启用时按存储记录里的配置值应用，旧主题的 remove() 钩子在应用前执行
+    themepackSave(buf, pack.name, null, meta);
     window._epActiveThemePack = pack;
-    themepackApply(pack);
-    themepackSave(buf, f.name);
+    setThemePackEnabled(true);
     syncThemePackUI();
     toast(t('theme_pack_done'), 'ok');
   } catch (e) {
@@ -1883,42 +1841,52 @@ export async function applyThemePackFile(input) {
   }
 }
 
-// 主题包配置表单：按 theme.json 的 config 声明渲染，保存即生效并持久化
-export function openThemePackConfig() {
-  var pack = window._epActiveThemePack;
-  var schema = pack && pack.config;
-  if (!schema) return;
-  var stored = null;
-  try { stored = JSON.parse(localStorage.getItem('ep_theme_pack') || 'null'); } catch (e) {}
+// 主题配置表单：按清单的 config 声明渲染为设置行，保存即生效并持久化
+export async function openThemePackConfig() {
+  if (!window._epActiveThemePack) await themepackRestore();
+  var schema = (window._epActiveThemePack && window._epActiveThemePack.config) || {};
+  if (!Object.keys(schema).length) return;
+  var stored = themepackStored();
   var values = (stored && stored.config) || {};
+  var row = function (title, control, block) {
+    return (
+      '<div class="set-row' + (block ? ' set-row--block' : ' set-row--wrap') + '"><span class="set-main"><span class="set-title">' +
+      title + '</span></span>' + (block ? '' : '<span class="set-end">') + control + (block ? '' : '</span>') + '</div>'
+    );
+  };
   var fields = '';
   Object.keys(schema).forEach(function (key) {
     var def = schema[key] || {};
     var val = values[key] !== undefined ? values[key] : def.default;
-    var label = '<div class="settings-item-label" style="margin:10px 0 4px">' + esc(def.label || key) + '</div>';
+    var ctl = ' data-k="' + esc(key) + '"';
+    var title = esc(def.label || key);
     if (def.type === 'boolean') {
-      fields += label + '<input type="checkbox" class="tp-cfg" data-k="' + esc(key) + '"' + (val ? ' checked' : '') + '/>';
+      fields += row(title, '<label class="switch"><input type="checkbox" class="tp-cfg"' + ctl + (val ? ' checked' : '') + '/><span class="switch-slider"></span></label>');
     } else if (def.type === 'color') {
-      fields += label + '<input type="color" class="tp-cfg" data-k="' + esc(key) + '" value="' + esc(String(val || '#000000')) + '" style="width:100%;height:32px"/>';
+      fields += row(title, '<input type="color" class="tp-cfg"' + ctl + ' value="' + esc(String(val || '#000000')) + '" style="width:44px;height:30px;padding:0;border:0;background:none;cursor:pointer"/>');
     } else if (def.type === 'select') {
       var opts = (def.options || []).map(function (o) {
         return '<option value="' + esc(o) + '"' + (o === val ? ' selected' : '') + '>' + esc(o) + '</option>';
       }).join('');
-      fields += label + '<select class="ep-input tp-cfg" data-k="' + esc(key) + '">' + opts + '</select>';
+      fields += row(title, '<select class="ep-input tp-cfg"' + ctl + ' style="width:auto;min-width:120px">' + opts + '</select>');
     } else if (def.type === 'number') {
-      fields += label + '<input type="number" class="ep-input tp-cfg" data-k="' + esc(key) + '" value="' + esc(String(val)) + '"' + (def.min !== undefined ? ' min="' + def.min + '"' : '') + (def.max !== undefined ? ' max="' + def.max + '"' : '') + '/>';
+      fields += row(
+        title,
+        '<span style="display:inline-flex;align-items:center;gap:6px"><input type="number" class="ep-input tp-cfg"' + ctl + ' value="' + esc(String(val)) + '"' +
+          (def.min !== undefined ? ' min="' + def.min + '"' : '') + (def.max !== undefined ? ' max="' + def.max + '"' : '') +
+          ' style="width:88px"/>' + (def.unit ? '<span style="font-size:12px;color:var(--tx-s)">' + esc(def.unit) + '</span>' : '') + '</span>',
+      );
     } else {
-      fields += label + '<input type="text" class="ep-input tp-cfg" data-k="' + esc(key) + '" value="' + esc(String(val)) + '"/>';
+      fields += row(title, '<input type="text" class="ep-input tp-cfg"' + ctl + ' value="' + esc(String(val)) + '" style="width:100%;margin-top:4px"/>', true);
     }
   });
-  var ov = document.getElementById('routeExportOverlay');
-  void ov;
+  closeThemePackConfig();
   var wrap = document.createElement('div');
   wrap.className = 'modal-overlay show';
   wrap.id = 'themePackConfigOverlay';
   wrap.innerHTML =
-    '<div class="modal-box" style="max-width:420px;width:92vw;max-height:80vh;overflow:auto">' +
-    '<div style="font-size:16px;font-weight:600;margin-bottom:12px">' + esc(t('theme_pack_config')) + '</div>' +
+    '<div class="modal-box">' +
+    '<div style="font-size:16px;font-weight:600;margin-bottom:8px">' + esc(t('theme_pack_config')) + '</div>' +
     fields +
     '<div style="margin-top:16px;display:flex;justify-content:flex-end;gap:8px">' +
     '<button class="btn btn-secondary" onclick="closeThemePackConfig()">' + esc(t('cancel')) + '</button>' +
@@ -1934,138 +1902,274 @@ export function closeThemePackConfig() {
 }
 
 export function saveThemePackConfig() {
+  var schema = (window._epActiveThemePack && window._epActiveThemePack.config) || {};
   var values = {};
   document.querySelectorAll('#themePackConfigOverlay .tp-cfg').forEach(function (el) {
     var k = el.getAttribute('data-k');
-    var def = (window._epActiveThemePack && window._epActiveThemePack.config) || {};
-    var defType = (def[k] || {}).type;
-    if (defType === 'boolean') values[k] = el.checked;
-    else if (defType === 'number') values[k] = parseFloat(el.value) || 0;
+    var type = (schema[k] || {}).type;
+    if (type === 'boolean') values[k] = el.checked;
+    else if (type === 'number') values[k] = parseFloat(el.value) || 0;
     else values[k] = el.value;
   });
   themepackConfigSave(values);
   closeThemePackConfig();
+  syncThemePackUI();
   toast(t('theme_pack_done'), 'ok');
 }
 
-export function clearThemePack() {
+export async function clearThemePack() {
+  var stored = themepackStored();
+  if (!(await confirm2(t('theme_pack_clear'), (stored && stored.name) || ''))) return;
   themepackClear();
   syncThemePackUI();
   toast(t('theme_pack_cleared'), 'ok');
 }
 
-// mini 仪表盘骨架：主题卡片缩略图渲染源（与真实界面同构的简化布局）
-function _miniDashDoc(themeAttr, packCss) {
-  var accent = "#3d3d46";
-  var railOn = "#3a3a42";
-  var css = packCss || "";
-  if (css) {
-    accent = "#4a8dff";
-    railOn = "#4a8dff";
-  }
+// ── 主题缩略图：与真实界面同构的 mini 仪表盘（.sidebar/.nav-item/.stat-card/.card），
+//    基础 token 取自当前页面，主题卡再叠加该主题的配置变量与样式 ──
+var _MINI_TOKENS = [
+  "--bg-p", "--bg-s", "--bg-t", "--tx-p", "--tx-s", "--tx-t", "--bd", "--bd-h",
+  "--accent", "--accent-h", "--accent-rgb", "--accent-fill", "--accent-fill-h",
+  "--ok-bg", "--ok-c", "--er-bg", "--er-c", "--wr-bg", "--wr-c", "--pr-bg", "--pr-c", "--sc-bg", "--sc-c",
+  "--sh", "--shadow-card", "--shadow-hover", "--shadow-soft", "--shadow-float",
+  "--radius-xs", "--radius-sm", "--radius-md", "--radius-lg", "--radius-xl", "--radius-2xl",
+  "--font-body",
+];
+// 缩略图按真实桌面尺寸渲染后整体缩放到容器宽度：主题包里的绝对 px 值与真实界面同比例生效
+var _MINI_W = 1200;
+var _MINI_BASE_CSS =
+  "html,body{height:100%;margin:0;background:var(--bg-p);color:var(--tx-p);font-family:var(--font-body);font-size:14px;overflow:hidden}" +
+  ".mini-stage{display:flex;width:" + _MINI_W + "px;height:720px;transform-origin:0 0}" +
+  ".sidebar{width:232px;flex:none;display:flex;flex-direction:column;gap:6px;padding:14px 12px;background:var(--bg-s);border-right:1px solid var(--bd)}" +
+  ".sidebar-header{padding:4px 8px 14px;font-size:16px;font-weight:700}" +
+  '.nav-item{display:flex;align-items:center;gap:10px;height:42px;padding:0 12px;border-radius:var(--radius-md);color:var(--tx-s)}' +
+  ".nav-ico{width:18px;height:18px;border-radius:5px;background:currentColor;opacity:.5;flex:none}" +
+  ".nav-item.active{background:var(--accent-soft);color:var(--accent);font-weight:600}" +
+  ".main{flex:1;min-width:0;display:flex;flex-direction:column}" +
+  ".topbar{height:58px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 24px;border-bottom:1px solid var(--bd)}" +
+  ".page-title{font-size:18px;font-weight:700}" +
+  ".top-actions{display:flex;align-items:center;gap:10px}" +
+  ".content{flex:1;min-height:0;padding:22px 24px;display:flex;flex-direction:column;gap:16px}" +
+  ".stats{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}" +
+  ".stat-card{display:flex;flex-direction:column;gap:6px;padding:16px 18px;background:var(--bg-t);border:1px solid var(--bd);border-radius:var(--radius-md);box-shadow:var(--shadow-card)}" +
+  ".stat-card-icon{width:28px;height:28px;border-radius:8px;background:var(--accent-soft)}" +
+  ".stat-label{font-size:13px;color:var(--tx-s)}" +
+  ".stat-val{font-size:26px;font-weight:700;line-height:1.1;letter-spacing:-0.01em}" +
+  ".grid2{flex:1;min-height:0;display:grid;grid-template-columns:1.3fr 1fr;gap:16px}" +
+  ".card{display:flex;flex-direction:column;min-height:0;overflow:hidden;background:var(--bg-t);border:1px solid var(--bd);border-radius:var(--radius-md);box-shadow:var(--shadow-card)}" +
+  ".card-header{display:flex;align-items:center;flex:none;height:50px;padding:0 18px;border-bottom:1px solid var(--bd);font-size:15px;font-weight:600}" +
+  ".card-body{padding:16px 18px;display:flex;flex-direction:column;gap:12px}" +
+  ".bar{height:12px;border-radius:6px;background:var(--bg-s)}" +
+  ".bar.acc{background:var(--accent)}" +
+  ".list-row{display:flex;align-items:center;gap:12px;height:44px;padding:0 12px;border:1px solid var(--bd);border-radius:var(--radius-sm)}" +
+  ".list-row i{width:10px;height:10px;border-radius:50%;background:var(--ok-c);flex:none}" +
+  ".list-row span{flex:1;height:8px;border-radius:4px;background:var(--tx-t);opacity:.4}" +
+  ".chip{display:inline-flex;align-items:center;height:28px;padding:0 12px;border-radius:var(--radius-sm);background:var(--accent-soft);color:var(--accent);font-size:13px;font-weight:600}" +
+  ".btn{display:inline-flex;align-items:center;justify-content:center;height:34px;padding:0 14px;border-radius:var(--radius-sm);background:var(--bg-s);color:var(--tx-p);font-size:13px;font-weight:600}" +
+  ".btn-primary{background:var(--accent-fill);color:#fff}";
+var _MINI_SCRIPT =
+  "(function(){var s=document.querySelector('.mini-stage');function f(){s.style.transform='scale('+(document.documentElement.clientWidth/" +
+  _MINI_W +
+  ")+')'}f();addEventListener('resize',f)})();";
+
+// 文案取当前界面语言；字典未就位时留空（以色块代替）
+function _miniLabel(key) {
+  var v = t(key);
+  return v === key ? "" : esc(v);
+}
+
+function _miniBody() {
+  var nav = "";
+  ["group_overview", "events_stream", "module_mgmt", "store"].forEach(function (k, i) {
+    nav +=
+      '<div class="nav-item' + (i === 0 ? " active" : "") + '"><span class="nav-ico"></span><span>' +
+      _miniLabel(k) +
+      "</span></div>";
+  });
+  var stats = "";
+  [["adapters", "12"], ["online_bots", "3"], ["total_events", "1,284"]].forEach(function (it) {
+    stats +=
+      '<div class="stat-card"><div class="stat-card-icon"></div><div class="stat-label">' +
+      _miniLabel(it[0]) +
+      '</div><div class="stat-val">' +
+      it[1] +
+      "</div></div>";
+  });
+  var rows = "";
+  [82, 56, 91].forEach(function (w) {
+    rows += '<div class="list-row"><i></i><span style="width:' + w + '%"></span></div>';
+  });
   return (
-    '<html style="height:100%"><head><style>' +
-    "html,body{height:100%;margin:0;background:#0f0f11;color:#eaeaf0;font-family:sans-serif;overflow:hidden}" +
-    '.wrap{display:flex;height:100%}' +
-    '.rail{width:14px;background:#17171b;padding-top:8px;display:flex;flex-direction:column;gap:6px;align-items:center}' +
-    ".rail i{width:8px;height:8px;border-radius:3px;background:" +
-    railOn +
-    ";display:block}" +
-    '.main{flex:1;padding:8px}' +
-    '.tt{height:7px;width:34%;background:#2a2a30;border-radius:4px;margin-bottom:8px}' +
-    '.cards{display:grid;grid-template-columns:1fr 1fr;gap:6px}' +
-    '.c{background:#1b1b1f;border-radius:9px;padding:7px}' +
-    ".c b{display:block;height:5px;width:45%;background:#2a2a30;border-radius:3px;margin-bottom:6px}" +
-    ".c i{display:block;height:11px;width:60%;background:#3d3d46;border-radius:4px}" +
-    ".c i.hl{background:" +
-    accent +
-    "}" +
-    css +
-    "</style></head><body data-theme=\"" +
-    themeAttr +
-    "\"><div class=\"wrap\"><div class=\"rail\"><i></i><i></i><i></i><i></i></div>" +
-    '<div class="main"><div class="tt"></div><div class="cards">' +
-    '<div class="c"><b></b><i class="hl"></i></div><div class="c"><b></b><i></i></div>' +
-    '<div class="c"><b></b><i></i></div><div class="c"><b></b><i></i></div>' +
-    "</div></div></div></body></html>"
+    '<aside class="sidebar"><div class="sidebar-header">ErisPulse</div>' +
+    nav +
+    "</aside>" +
+    '<main class="main"><div class="topbar"><div class="page-title">' +
+    _miniLabel("dashboard") +
+    '</div><div class="top-actions"><span class="chip">' +
+    _miniLabel("online_bots") +
+    '</span><span class="btn btn-primary"></span></div></div>' +
+    '<div class="content"><div class="stats">' +
+    stats +
+    "</div>" +
+    '<div class="grid2"><div class="card"><div class="card-header">' +
+    _miniLabel("last_24h_trend") +
+    '</div><div class="card-body"><div class="bar" style="width:82%"></div><div class="bar acc" style="width:56%"></div><div class="bar" style="width:91%"></div><div class="bar" style="width:44%"></div></div></div>' +
+    '<div class="card"><div class="card-header">' +
+    _miniLabel("adapters") +
+    '</div><div class="card-body">' +
+    rows +
+    "</div></div></div></div></main>"
   );
 }
 
-// 主题卡片网格：经典（内置）+ 已导入主题包；卡片为 mini 仪表盘实时渲染缩略图（一一对应）
+// 基础 token 取自当前页面：读取时临时停用主题包注入，经典卡与主题卡共用同一底座
+function _miniTokenCss() {
+  var layers = [document.getElementById("epThemePackVars"), document.getElementById("epThemePack")];
+  var was = layers.map(function (el) { return el ? el.disabled : false; });
+  layers.forEach(function (el) { if (el) el.disabled = true; });
+  var cs = getComputedStyle(document.documentElement);
+  var css = "";
+  _MINI_TOKENS.forEach(function (k) {
+    var v = cs.getPropertyValue(k).trim();
+    if (v) css += k + ":" + v + ";";
+  });
+  layers.forEach(function (el, i) { if (el) el.disabled = was[i]; });
+  // 派生 token 沿用 base.css 的公式，主题包改强调色后自动跟随
+  return ":root{" + css + "--accent-soft:color-mix(in srgb,var(--accent),14%,transparent)}";
+}
+
+function _miniDashDoc(pack) {
+  var attrs = "";
+  Array.prototype.forEach.call(document.documentElement.attributes, function (a) {
+    if (/^data-/.test(a.name)) attrs += " " + a.name + '="' + esc(a.value) + '"';
+  });
+  var css = _miniTokenCss();
+  if (pack) {
+    var stored = themepackStored();
+    css += themepackConfigVars(pack.config, (stored && stored.config) || {}) + (pack.css || "");
+  }
+  return (
+    '<!doctype html><html' + attrs + '><head><meta charset="utf-8"><style>' +
+    (_MINI_BASE_CSS + css).replace(/<\/style/gi, "<\\/style") +
+    '</style></head><body><div class="mini-stage">' +
+    _miniBody() +
+    "</div><script>" +
+    _MINI_SCRIPT +
+    "</script></body></html>"
+  );
+}
+
+function _themeShot(pack) {
+  var f = document.createElement("iframe");
+  f.className = "theme-shot";
+  f.setAttribute("tabindex", "-1");
+  f.setAttribute("aria-hidden", "true");
+  f.setAttribute("title", "");
+  f.setAttribute("srcdoc", _miniDashDoc(pack));
+  return f;
+}
+
+function _themePaneActive() {
+  return !!document.querySelector('.settings-pane.active[data-pane="sub-advanced"]');
+}
+
+// 主题卡片网格 + 大预览：经典与已导入主题各一张卡，缩略图按各自样式实时渲染；内容未变时跳过
+var _themeRenderSig = "";
+
 export function renderThemeCards() {
   var grid = document.getElementById("themeCardGrid");
   if (!grid) return;
-  grid.innerHTML = "";
-  var pack = null;
-  var enabled = true;
-  var packCss = "";
-  try {
-    pack = JSON.parse(localStorage.getItem("ep_theme_pack") || "null");
-    enabled = localStorage.getItem("ep_theme_pack_enabled") !== "0";
-    var activePack = window._epActiveThemePack;
-    packCss = (activePack && activePack.css) || "";
-  } catch (e) {}
-  var themeAttr = document.documentElement.getAttribute("data-theme") || "dark";
+  var stored = themepackStored();
+  var pack = window._epActiveThemePack;
+  var hasPack = !!(stored && stored.name);
+  var activeId = hasPack && isThemePackEnabled() ? "pack" : "builtin";
+  var meta = (pack && pack.meta) || (stored && stored.meta) || {};
+  var cards = [
+    { id: "builtin", name: t("settings_style_classic"), sub: "ErisPulse · " + t("theme_pack_builtin"), desc: "" },
+  ];
+  if (hasPack) {
+    cards.push({
+      id: "pack",
+      name: stored.name,
+      sub: [meta.author, meta.version ? "v" + meta.version : ""].filter(Boolean).join(" · "),
+      desc: meta.description || "",
+    });
+  }
+  var docs = { builtin: _miniDashDoc(null), pack: hasPack ? _miniDashDoc(pack) : "" };
+  var sig = JSON.stringify([activeId, cards, docs]);
+  if (sig === _themeRenderSig) return;
+  _themeRenderSig = sig;
 
-  function makeCard(opts) {
+  grid.innerHTML = "";
+  cards.forEach(function (c) {
     var card = document.createElement("button");
     card.type = "button";
-    card.className = "style-card theme-card-grid-item" + (opts.active ? " active" : "");
-    card.style.cssText = "padding:0;overflow:hidden";
-    card.onclick = function () { selectThemeSelection(opts.id); };
-    var frame = document.createElement("iframe");
-    frame.setAttribute("title", opts.label);
-    frame.style.cssText = "width:100%;height:96px;border:0;display:block;pointer-events:none";
-    frame.setAttribute("loading", "lazy");
-    frame.setAttribute("srcdoc", _miniDashDoc(themeAttr, opts.id === "pack" ? packCss : ""));
-    card.appendChild(frame);
-    var lbl = document.createElement("div");
-    lbl.className = "style-card-label-sm";
-    lbl.style.cssText = "padding:5px 8px;font-size:11.5px;color:var(--tx-s);text-align:left;border-top:1px solid var(--bd)";
-    lbl.textContent = opts.label;
-    card.appendChild(lbl);
-    return card;
-  }
+    card.className = "theme-pick-card" + (c.id === activeId ? " active" : "");
+    card.title = c.name;
+    card.onclick = function () { selectThemeSelection(c.id); };
+    card.appendChild(_themeShot(c.id === "pack" ? pack : null));
+    var metaBox = document.createElement("div");
+    metaBox.className = "theme-pick-meta";
+    metaBox.innerHTML = '<div class="theme-pick-name"></div><div class="theme-pick-sub"></div>';
+    metaBox.children[0].textContent = c.name;
+    metaBox.children[1].textContent = c.sub;
+    card.appendChild(metaBox);
+    grid.appendChild(card);
+  });
 
-  grid.appendChild(
-    makeCard({ id: "builtin", label: t("settings_style_classic"), active: !enabled })
-  );
-  if (pack && pack.name) {
-    grid.appendChild(makeCard({ id: "pack", label: pack.name, active: enabled }));
+  // 大预览 = 当前生效的主题
+  var act = activeId === "pack" ? cards[1] : cards[0];
+  var shot = document.getElementById("themePreviewShot");
+  if (shot) shot.setAttribute("srcdoc", docs[activeId]);
+  var nameEl = document.getElementById("themePreviewName");
+  if (nameEl) nameEl.textContent = act.name;
+  var subEl = document.getElementById("themePreviewSub");
+  if (subEl) subEl.textContent = act.sub;
+  var descEl = document.getElementById("themePreviewDesc");
+  if (descEl) {
+    descEl.textContent = act.desc;
+    descEl.style.display = act.desc ? "" : "none";
   }
-  // 外观列表行的副标题回显
-  var rowVal = document.getElementById("themeRowValue");
-  if (rowVal)
-    rowVal.textContent = enabled && pack && pack.name ? pack.name : t("settings_style_classic");
 }
 
-// 主题选择：经典 / 已导入主题包
+// 主题选择：经典 = 停用主题包注入（包与配置保留）；主题 = 启用
 export function selectThemeSelection(id) {
-  if (id === "builtin") {
-    setThemePackEnabled(false);
+  setThemePackEnabled(id === "pack");
+  if (id !== "pack") {
     localStorage.setItem("ep_ui_style", "eris");
     applyUiStyle("eris");
-  } else {
-    setThemePackEnabled(true);
   }
-  renderThemeCards();
   syncThemePackUI();
 }
 
+// 开机解包完成后刷新（配置行与缩略图依赖运行时包对象）
+var _themeReadyHooked = false;
+function _hookThemePackReady() {
+  if (_themeReadyHooked) return;
+  _themeReadyHooked = true;
+  window.addEventListener("ep-themepack-ready", function () { syncThemePackUI(); });
+}
+
 export function syncThemePackUI() {
-  var el = document.getElementById('themePackActive');
-  var pack = null;
-  try { pack = JSON.parse(localStorage.getItem('ep_theme_pack') || 'null'); } catch (e) {}
-  if (el) el.textContent = pack && pack.name ? pack.name : t('theme_pack_none');
-  // 主题选项区：已导入的主题包显示为可选主题（清除即卸载）
-  var row = document.getElementById('uiThemePackRow');
-  if (row) row.style.display = pack && pack.name ? '' : 'none';
-  var nameEl = document.getElementById('uiThemePackName');
-  if (nameEl) nameEl.textContent = pack && pack.name ? pack.name : '';
-  // 有配置声明的包显示「配置」按钮
-  var cfgBtn = document.getElementById('themePackConfigBtn');
-  if (cfgBtn) cfgBtn.style.display = pack && pack.name ? '' : 'none';
-  if (typeof renderThemeCards === 'function') renderThemeCards();
+  var stored = themepackStored();
+  var hasPack = !!(stored && stored.name);
+  var enabled = hasPack && isThemePackEnabled();
+  var rowVal = document.getElementById("themeRowValue");
+  if (rowVal) rowVal.textContent = enabled ? stored.name : t("settings_style_classic");
+  // 有配置声明的主题显示「主题配置」行，副标题列出可调项
+  var schema = (window._epActiveThemePack && window._epActiveThemePack.config) || {};
+  var keys = Object.keys(schema);
+  var cfgRow = document.getElementById("themePackConfigRow");
+  if (cfgRow) cfgRow.style.display = hasPack && keys.length ? "" : "none";
+  var cfgSub = document.getElementById("themePackConfigSub");
+  if (cfgSub)
+    cfgSub.textContent = keys
+      .map(function (k) { return (schema[k] || {}).label || k; })
+      .join(" · ");
+  var clearBtn = document.getElementById("themePackClearBtn");
+  if (clearBtn) clearBtn.style.display = hasPack ? "inline-flex" : "none";
+  // 缩略图只在主题子界面可见时渲染
+  if (_themePaneActive()) renderThemeCards();
 }
 
 // ── 主题变量编辑器模态：打开时按已存主题重建表单，Esc/遮罩点击关闭 ──

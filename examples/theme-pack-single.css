@@ -1,0 +1,72 @@
+/*
+{
+  "name": "墨绿纸面",
+  "author": "ErisPulse",
+  "version": "1.0.0",
+  "description": "单文件主题示例：仅靠 design token 换肤",
+  "config": {
+    "radius": { "type": "number", "default": 12, "min": 0, "max": 20, "unit": "px", "label": "卡片圆角" }
+  }
+}
+*/
+
+/* ── 暗色（默认） ── */
+:root,
+html[data-theme="dark"],
+html[data-theme="auto"] {
+    --bg-p: #0f1f17;
+    --bg-s: #16291f;
+    --bg-t: #1b3327;
+    --bd: #24402f;
+    --bd-h: #2f5340;
+    --tx-p: #e6f2ea;
+    --tx-s: #a3b8ad;
+    --tx-t: #6f8a7b;
+    --accent: #4ade80;
+    --accent-h: #86efac;
+    --accent-rgb: 74, 222, 128;
+    --accent-fill: #22a85c;
+    --accent-fill-h: #1c9450;
+}
+
+/* ── 浅色 ── */
+html[data-theme="light"] {
+    --bg-p: #eef5ef;
+    --bg-s: #dfeade;
+    --bg-t: #ffffff;
+    --bd: #cfe0d0;
+    --bd-h: #b7cdb9;
+    --tx-p: #12271a;
+    --tx-s: #4a6353;
+    --tx-t: #7d9486;
+    --accent: #16a34a;
+    --accent-h: #15803d;
+    --accent-rgb: 22, 163, 74;
+    --accent-fill: #16a34a;
+    --accent-fill-h: #15803d;
+}
+
+/* auto：跟随系统（浅色时覆写） */
+@media (prefers-color-scheme: light) {
+    html[data-theme="auto"] {
+        --bg-p: #eef5ef;
+        --bg-s: #dfeade;
+        --bg-t: #ffffff;
+        --bd: #cfe0d0;
+        --bd-h: #b7cdb9;
+        --tx-p: #12271a;
+        --tx-s: #4a6353;
+        --tx-t: #7d9486;
+        --accent: #16a34a;
+        --accent-h: #15803d;
+        --accent-rgb: 22, 163, 74;
+        --accent-fill: #16a34a;
+        --accent-fill-h: #15803d;
+    }
+}
+
+/* ── 圆角消费包配置 --tp-radius ── */
+:root {
+    --radius-md: var(--tp-radius, 12px);
+    --radius-lg: calc(var(--tp-radius, 12px) + 4px);
+}

@@ -36,6 +36,8 @@ window.ErisPulseThemePack = window.ErisPulseThemePack || {};
     } else {
       document.documentElement.style.removeProperty("--font-body");
     }
+    // boolean 型配置：落为根属性供 CSS 分支（CSS 变量无法按 true/false 分支）
+    document.documentElement.setAttribute("data-tp-dither", cfg.dither ? "1" : "0");
     renderTag(cfg.greeting || "");
   };
 
@@ -50,10 +52,13 @@ window.ErisPulseThemePack = window.ErisPulseThemePack || {};
       }
     }
     if ("greeting" in config) renderTag(config.greeting || "");
+    if ("dither" in config)
+      document.documentElement.setAttribute("data-tp-dither", config.dither ? "1" : "0");
   };
 
   window.ErisPulseThemePack.remove = function () {
     document.documentElement.style.removeProperty("--font-body");
+    document.documentElement.removeAttribute("data-tp-dither");
     removeTag();
   };
 })();

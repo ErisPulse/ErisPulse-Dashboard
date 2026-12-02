@@ -607,7 +607,7 @@ button.set-row:hover .set-chevron {
     white-space: nowrap;
 }
 
-/* 卡内小节标题（如「界面风格」「图案库」）：11px 大写宽字距。
+/* 卡内小节标题（如「选择主题」「我上传的背景」）：11px 大写宽字距。
    裸排在卡片之间的标题（API 密钥/登录防护等）直接压在壁纸上难以辨认，
    统一给一层与卡片同语言的半透明胶囊承托 */
 .settings-subhead {
@@ -639,12 +639,6 @@ button.set-row:hover .set-chevron {
     font-size: 11.5px;
     line-height: 1.5;
     color: var(--tx-t);
-}
-
-/* 双列选择器（皮肤卡等两选项场景）：瓦片上限 200px，禁止拉伸为横幅 */
-.theme-selector.theme-selector--two {
-    grid-template-columns: repeat(auto-fill, minmax(150px, 200px));
-    justify-content: center;
 }
 
 /* ── 分段选择器（透感三档等互斥选项）：胶囊式分段控件 ──
@@ -694,7 +688,7 @@ button.set-row:hover .set-chevron {
 
 /* ── 开关（.switch）全站统一审计补充 ──
    视觉规格（轨道 40×22 / 旋钮 16 / 选中 accent / 0.18s 过渡）由 components.css 全局定义，
-   此处仅补齐触屏 ≥44px 命中区与键盘焦点环，不改变视觉尺寸（cel 方轨样式不受影响） */
+   此处仅补齐触屏 ≥44px 命中区与键盘焦点环，不改变视觉尺寸 */
 @media (pointer: coarse) {
     .switch::after {
         content: "";
@@ -824,16 +818,16 @@ button.set-row:hover .set-chevron {
     border-radius: var(--radius-sm);
 }
 
-/* 图案库：小图平铺缩略图（瓦片上限 72px，随容器自适应列数） */
-.bg-pattern-block {
+/* 「我上传的背景」缩略图：瓦片 72×48，随容器自适应列数 */
+.bg-thumb-block {
     margin-top: 4px;
 }
-.bg-pattern-grid {
+.bg-thumb-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(56px, 72px));
     gap: 8px;
 }
-.bg-pattern-thumb {
+.bg-thumb {
     height: 48px;
     border: 1px solid var(--bd);
     border-radius: var(--radius-sm);
@@ -844,10 +838,10 @@ button.set-row:hover .set-chevron {
     padding: 0;
     transition: border-color 0.15s ease;
 }
-.bg-pattern-thumb:hover {
+.bg-thumb:hover {
     border-color: var(--tx-t);
 }
-.bg-pattern-thumb.active {
+.bg-thumb.active {
     border-color: var(--accent);
     box-shadow: 0 0 0 1px var(--accent);
 }
@@ -1545,156 +1539,6 @@ button.set-row:hover .set-chevron {
     z-index: 1;
 }
 
-.style-selector {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
-    margin: 4px 0;
-}
-
-.style-card {
-    position: relative;
-    border: 2px solid var(--bd);
-    border-radius: var(--radius-lg);
-    padding: 14px 12px;
-    cursor: pointer;
-    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
-    background: var(--bg-t);
-    text-align: center;
-    user-select: none;
-}
-
-.style-card:active {
-    transform: none;
-}
-
-.style-card:hover {
-    
-    transform: none;
-}
-
-.style-card.active {
-    border-color: var(--accent-fill);
-    box-shadow: 0 0 0 1px var(--accent-fill);
-    background: color-mix(in srgb, var(--accent) 6%, var(--bg-t));
-}
-
-.style-card.active::after {
-    content: "";
-    position: absolute;
-    top: 5px;
-    right: 8px;
-    width: 20px;
-    height: 20px;
-    border-radius: 50%;
-    background: var(--accent-fill);
-    z-index: 2;
-    box-shadow: none;
-}
-
-.style-card.active::before {
-    content: "";
-    position: absolute;
-    top: 9.5px;
-    right: 12px;
-    width: 6px;
-    height: 10px;
-    border: solid white;
-    border-width: 0 2.5px 2.5px 0;
-    transform: rotate(45deg);
-    z-index: 3;
-}
-
-.style-card-preview {
-    width: 100%;
-    height: 48px;
-    border-radius: var(--radius-sm);
-    margin-bottom: 8px;
-    border: 1px solid var(--bd);
-    overflow: hidden;
-    display: flex;
-}
-
-.style-card-preview .scp-sidebar {
-    width: 24%;
-    height: 100%;
-    flex-shrink: 0;
-}
-
-.style-card-preview .scp-body {
-    flex: 1;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 4px;
-    padding: 4px;
-}
-
-.style-card-preview .scp-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-}
-
-.style-card-preview .scp-bar {
-    height: 4px;
-    border-radius: 2px;
-    width: 40%;
-}
-
-.style-card-label {
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--tx-p);
-    letter-spacing: -0.01em;
-}
-
-.style-card[data-style="eris"] .style-card-preview {
-    background: #f6f7f9;
-}
-.style-card[data-style="eris"] .scp-sidebar {
-    background: #eef0f3;
-    border-right: 1px solid #e5e8ec;
-}
-.style-card[data-style="eris"] .scp-body { background: #ffffff; }
-.style-card[data-style="eris"] .scp-dot { background: #3b6fe0; }
-.style-card[data-style="eris"] .scp-bar { background: #3b6fe0; opacity: 0.5; }
-
-/* 经典风格卡实际使用 theme-card-preview/tcp-* 部件：补着色 */
-.style-card[data-style="eris"] .theme-card-preview {
-    background: #f6f7f9;
-    border: 1px solid #e5e8ec;
-}
-.style-card[data-style="eris"] .tcp-header {
-    background: #ffffff;
-    border-bottom: 1px solid #e5e8ec;
-}
-.style-card[data-style="eris"] .tcp-dot { background: #3a94d0; }
-.style-card[data-style="eris"] .tcp-sidebar {
-    background: #eef0f3;
-    border-right: 1px solid #e5e8ec;
-}
-.style-card[data-style="eris"] .tcp-body { background: #f6f7f9; }
-.style-card[data-style="eris"] .tcp-card {
-    background: #ffffff;
-    border: 1px solid #e2e6ec;
-}
-.style-card[data-style="eris"] .tcp-card-sm {
-    background: #ffffff;
-    border: 1px solid #e2e6ec;
-}
-
-.style-card[data-style="classic"] .style-card-preview {
-    background: #f6f7f9;
-}
-.style-card[data-style="classic"] .scp-sidebar {
-    background: #eef0f3;
-    border-right: 1px solid #e5e8ec;
-}
-.style-card[data-style="classic"] .scp-body { background: #ffffff; }
-.style-card[data-style="classic"] .scp-dot { background: #3b6fe0; }
-.style-card[data-style="classic"] .scp-bar { background: #3b6fe0; opacity: 0.5; }
-
 .settings-input {
     width: 100%;
     padding: 8px 12px;
@@ -2082,6 +1926,13 @@ button.set-row:hover .set-chevron {
     }
 }
 
+/* 子面板头（返回 + 标题）：单栏堆叠时紧随顶部卡片之后，与上一张卡片留出间距 */
+@media (max-width: 959px) {
+    .settings-pane-head {
+        margin-top: 18px;
+    }
+}
+
 /* ── 动效克制：reduced-motion 下按压缩放与 chevron 微移退化为纯色反馈 ── */
 @media (prefers-reduced-motion: reduce) {
     button.set-row:active,
@@ -2109,7 +1960,7 @@ button.set-row:hover .set-chevron {
     }
 }
 
-/* 我上传的背景：缩略图 + 删除角标（格宽与图案库一致） */
+/* 我上传的背景：缩略图 + 删除角标 */
 .bg-upload-item {
     position: relative;
     width: 72px;
@@ -2117,7 +1968,7 @@ button.set-row:hover .set-chevron {
     margin: 0;
 }
 
-.bg-upload-item .bg-pattern-thumb {
+.bg-upload-item .bg-thumb {
     width: 72px;
 }
 
@@ -2137,11 +1988,129 @@ button.set-row:hover .set-chevron {
     padding: 0;
 }
 
-/* 主题卡片网格：mini 仪表盘缩略图卡片 */
-.theme-card-grid-item {
-    width: 150px;
-    text-align: left;
-    padding: 0;
+/* ════════════════ 主题（与背景卡同构：预览 + 操作列 + 卡片网格） ════════════════ */
+.theme-preview {
+    background: var(--bg-p);
+}
+
+/* 缩略图 iframe：按各自样式实时渲染的 mini 仪表盘 */
+.theme-shot {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    background: var(--bg-p);
+    pointer-events: none;
+}
+.theme-preview-meta {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: 22px 12px 9px;
+    color: #fff;
+    background: linear-gradient(180deg, rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.62));
+    pointer-events: none;
+}
+.theme-preview-name {
+    font-size: 14px;
+    font-weight: 600;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+    white-space: nowrap;
     overflow: hidden;
+    text-overflow: ellipsis;
+}
+.theme-preview-sub {
+    margin-top: 1px;
+    font-size: 11.5px;
+    opacity: 0.88;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.theme-preview-desc {
+    margin-top: 3px;
+    font-size: 11.5px;
+    line-height: 1.4;
+    opacity: 0.82;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+/* 主题卡片：缩略图 + 名称 / 元信息；选中态描边 + 角标 */
+.theme-pick-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 12px;
+}
+.theme-pick-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    width: 100%;
+    padding: 0;
+    border: 2px solid var(--bd);
+    border-radius: var(--radius-lg);
+    background: var(--bg-t);
+    text-align: left;
+    cursor: pointer;
+    overflow: hidden;
+    user-select: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.theme-pick-card:hover {
+    border-color: var(--bd-h);
+}
+.theme-pick-card.active {
+    border-color: var(--accent-fill);
+    box-shadow: 0 0 0 1px var(--accent-fill);
+}
+.theme-pick-card.active::after {
+    content: "";
+    position: absolute;
+    top: 7px;
+    right: 7px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--accent-fill);
+    z-index: 2;
+}
+.theme-pick-card.active::before {
+    content: "";
+    position: absolute;
+    top: 7px;
+    right: 7px;
+    width: 20px;
+    height: 20px;
+    z-index: 3;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5.5 12.5l4.2 4.2L18.5 8'/%3E%3C/svg%3E") center / 13px no-repeat;
+}
+.theme-pick-card .theme-shot {
+    height: 96px;
+    flex: none;
+}
+.theme-pick-meta {
+    padding: 7px 10px 8px;
+    border-top: 1px solid var(--bd);
+}
+.theme-pick-name {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--tx-p);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.theme-pick-sub {
+    margin-top: 1px;
+    font-size: 11px;
+    color: var(--tx-s);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 

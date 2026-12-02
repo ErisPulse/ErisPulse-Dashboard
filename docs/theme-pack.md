@@ -8,24 +8,46 @@
 
 | 层级 | 来源 | 说明 |
 |---|---|---|
-| 内置风格 | `data-ui-style="eris"` | 设置 › 外观 › 界面风格；唯一内置风格（基础底座） |
+| 内置风格 | `data-ui-style="eris"` | 设置 › 外观 › 主题 ›「经典」；唯一内置风格（基础底座） |
 | **主题包** | 用户导入的 `.zip` / `.css` | 叠加在内置风格之上，可整体换肤或微调 |
 | 强调色 / 背景图 / 字体 | 设置 › 外观 | 内联覆盖（`ep_setting_*`） |
 | 自定义 CSS | 设置 › 外观 › 自定义 CSS | 单用户就地微调，最高优先级 |
 
 主题包**不替换**内置风格，而是后置覆盖——未命中选择器的规则完全继承当前风格。
 
-## 2. 包结构（zip 形态）
+## 2. 包结构
+
+### zip 形态
 
 ```
 theme-pack.zip
-├── theme.json        必需 · 清单与配置声明
+├── theme.json        可选 · 清单与配置声明（缺省时读 theme.css 顶部注释）
 ├── theme.css         必需 · 样式覆盖
 ├── theme.js          可选 · JS 入口脚本
-└── assets/           可选 · 图片 / 字体等资源（打包内引用自动转 blob URL）
+└── assets/           可选 · 图片 / 字体等资源（包内引用自动转 blob URL）
 ```
 
-单文件 `.css` 形态兼容：等价于「无 theme.json / 无 theme.js / 无 assets」的包。
+整个目录压缩（条目带一级目录前缀）同样可导入。
+
+### 单文件 css 形态
+
+一个 `.css` 文件即一个主题（无 theme.js / assets），清单写在文件顶部注释里，字段与
+theme.json 相同：
+
+```css
+/*
+{
+  "name": "墨绿纸面",
+  "author": "you",
+  "version": "1.0.0",
+  "description": "墨绿纸面风覆盖层",
+  "config": { "radius": { "type": "number", "default": 12, "min": 0, "max": 20, "unit": "px", "label": "卡片圆角" } }
+}
+*/
+:root { … }
+```
+
+清单须位于首条规则之前。名称取值顺序：theme.json > 顶部注释 > 文件名。
 
 ## 3. theme.json 清单
 
@@ -62,7 +84,7 @@ theme-pack.zip
 2. **JS**：`theme.js` 入口点收到的 `ctx.config` 为当前配置值对象（number 为数字、
    boolean 为布尔，不带 unit）。
 
-用户在 设置 › 外观 › 主题包分类 ›「配置」中修改，保存即生效（CSS 变量即时更新，
+用户在 设置 › 外观 › 主题 ›「主题配置」中修改，保存即生效（CSS 变量即时更新，
 JS 收到 `onConfigChange`），并持久化到本机（`ep_theme_pack.config`）。
 
 ## 4. theme.js 入口点
@@ -92,12 +114,14 @@ window.ErisPulseThemePack = {
 
 ## 5. 加载机制
 
-1. 导入：`FileReader` 读入 → 解包校验 → 确认对话框（显示名称 / 作者 / 是否含 JS）
-   → `localStorage["ep_theme_pack"] = { name, zip(base64), config(当前值) }`。
+1. 导入：读入文件 → 解包校验 → 确认对话框（显示名称 / 作者 / 版本 / 是否含 JS）
+   → `localStorage["ep_theme_pack"] = { name, meta, zip(包体字节 base64), config(当前值) }`。
 2. 应用：`#epThemePackVars`（配置变量层）→ `#epThemePack`（theme.css）注入
    `<head>` 末尾；theme.js 注入 `<body>` 并调用 `apply(ctx)`。
-3. 开机：`main.js` 启动序列 `applyThemePack()` 在风格应用后执行，配置一并恢复。
-4. 切换内置风格时主题包继续生效；清除主题包时先调用 `remove()` 再移除注入。
+3. 开机：`main.js` 启动序列 `themepackRestore()` 解包并挂到 `window._epActiveThemePack`
+   （配置表单与缩略图依赖它），启用状态下注入，配置一并恢复。
+4. 选择「经典」= 停用主题包（移除注入，包与配置保留，可再启用）；
+   「清除主题」= 调用 `remove()` 后删除本机存储。
 
 ## 6. 编写指南
 
@@ -118,6 +142,9 @@ window.ErisPulseThemePack = {
 常用 Token（完整列表见 `css/base.css`）：`--bg-p / --bg-s / --bg-t`、
 `--tx-p / --tx-s / --tx-t`、`--bd / --bd-h`、`--accent(-fill/-h/-rgb)`、
 `--ok / --er / --wr / --pr / --sc` 三件套、`--radius-*`、`--ease`、`--shadow-*`。
+
+内置颜色 token 块为零特指度，`:root` 写法即可同时覆写明暗两档；背景图模式下表面的
+半透明值由这些实色 token 调和而来，无需额外处理。
 
 ### 6.2 消费包配置
 
@@ -155,11 +182,12 @@ ErisPulseThemePack.remove = function () {
 
 ### 6.4 官方示例
 
-`examples/` 目录提供三个按本规范打包的主题包，可直接导入或作为编写模板：
+`examples/` 目录提供可直接导入或作为编写模板的主题包（目录压缩为 zip 导入）：
 
 - `theme-pack-example/` —— 完整规范示例（config 声明 + JS 入口点 + assets 引用）
 - `theme-pack-cel/` —— 赛璐璐动画风（原内置风格转为主题包）
 - `theme-pack-md3/` —— Material 表面风
+- `theme-pack-single.css` —— 单文件形态（顶部注释内嵌清单）
 
 ## 7. 与其他外观机制的关系
 
