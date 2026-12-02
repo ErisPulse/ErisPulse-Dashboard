@@ -1,0 +1,27 @@
+/* 主题包示例：消费 theme.json config 注入的 --tp-* 变量。
+   每个 config 项自动成为根级变量（number 类型拼接 unit）。 */
+
+:root {
+  --accent: var(--tp-accent, #7c6cf0);
+  --radius-lg: var(--tp-radius, 18px);
+  --radius-2xl: calc(var(--tp-radius, 18px) + 8px);
+}
+
+body {
+  font-family: var(--tp-font-ui, sans-serif);
+}
+
+.stat-value {
+  font-size: var(--tp-dither, 26px);
+}
+
+/* 文本型配置经 theme.js 应用（JS 入口点示例） */
+.ep-tagline {
+  position: fixed;
+  right: 14px;
+  bottom: 12px;
+  z-index: 9;
+  font-size: 11px;
+  color: var(--tx-s);
+  pointer-events: none;
+}

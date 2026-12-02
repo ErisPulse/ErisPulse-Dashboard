@@ -1,0 +1,16 @@
+{
+  "name": "Material 表面",
+  "author": "ErisPulse",
+  "version": "1.0.0",
+  "description": "Material 3 表面风覆盖层：表面亮度阶分层、大圆角、胶囊分段、大数字排版",
+  "config": {
+    "radius": {
+      "type": "number",
+      "default": 18,
+      "min": 8,
+      "max": 28,
+      "unit": "px",
+      "label": "卡片圆角"
+    }
+  }
+}

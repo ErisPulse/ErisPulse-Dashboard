@@ -1,0 +1,211 @@
+/* Material 3 表面风主题包：表面亮度阶分层、大圆角、胶囊分段、大数字排版 */
+
+/* ── 暗色（默认） ── */
+:root,
+html[data-theme="dark"],
+html[data-theme="auto"] {
+    --bg-p: #0f0f11;
+    --bg-s: #242429;
+    --bg-t: #1b1b1f;
+    --bd: transparent;
+    --bd-h: rgba(255, 255, 255, 0.14);
+    --tx-p: #eaeaf0;
+    --tx-s: #9a9aa3;
+    --tx-t: #6b6b73;
+    --accent: #4a8dff;
+    --accent-h: #6aa2ff;
+    --accent-rgb: 74, 141, 255;
+    --accent-fill: var(--accent);
+    --accent-fill-h: #6aa2ff;
+    --accent-soft: color-mix(in srgb, var(--accent) 16%, transparent);
+    --sh: rgba(0, 0, 0, 0.4);
+    --modal: rgba(0, 0, 0, 0.55);
+    --focus-ring: color-mix(in srgb, var(--accent) 32%, transparent);
+}
+
+html[data-oled="on"] {
+    --bg-p: #000000;
+    --bg-s: #1c1c20;
+    --bg-t: #141417;
+}
+
+/* ── 浅色 ── */
+html[data-theme="light"] {
+    --bg-p: #f4f4f8;
+    --bg-s: #e9e9ee;
+    --bg-t: #ffffff;
+    --bd: rgba(0, 0, 0, 0.06);
+    --bd-h: rgba(0, 0, 0, 0.14);
+    --tx-p: #1a1a20;
+    --tx-s: #5d5d66;
+    --tx-t: #8f8f98;
+    --accent: #3a7bff;
+    --accent-h: #2f6cf0;
+    --accent-rgb: 58, 123, 255;
+    --accent-fill: var(--accent);
+    --accent-fill-h: #2f6cf0;
+    --accent-soft: color-mix(in srgb, var(--accent) 16%, transparent);
+    --sh: rgba(0, 0, 0, 0.08);
+    --modal: rgba(0, 0, 0, 0.35);
+    --focus-ring: color-mix(in srgb, var(--accent) 30%, transparent);
+}
+
+/* auto：跟随系统（prefers-color-scheme 覆写暗色值） */
+@media (prefers-color-scheme: dark) {
+    html[data-theme="auto"] {
+        --bg-p: #0f0f11;
+        --bg-s: #242429;
+        --bg-t: #1b1b1f;
+        --bd: transparent;
+        --bd-h: rgba(255, 255, 255, 0.14);
+        --tx-p: #eaeaf0;
+        --tx-s: #9a9aa3;
+        --tx-t: #6b6b73;
+        --accent: #4a8dff;
+        --accent-h: #6aa2ff;
+        --accent-rgb: 74, 141, 255;
+        --accent-fill: var(--accent);
+        --accent-fill-h: #6aa2ff;
+        --accent-soft: color-mix(in srgb, var(--accent) 16%, transparent);
+        --sh: rgba(0, 0, 0, 0.4);
+        --modal: rgba(0, 0, 0, 0.55);
+        --focus-ring: color-mix(in srgb, var(--accent) 32%, transparent);
+    }
+}
+
+/* ── 形状阶梯：大圆角 / 胶囊（圆角消费包配置 --tp-radius） ── */
+:root {
+    --radius-xs: 8px;
+    --radius-sm: 10px;
+    --radius-md: 14px;
+    --radius-lg: var(--tp-radius, 18px);
+    --radius-xl: calc(var(--tp-radius, 18px) + 6px);
+    --radius-2xl: calc(var(--tp-radius, 18px) + 8px);
+    --radius-panel: calc(var(--tp-radius, 18px) + 6px);
+}
+
+/* 卡片：去描边，hover 提亮表面 */
+.card,
+.module-card,
+.store-card,
+.stat-card {
+    border-color: transparent;
+}
+
+.module-card:hover,
+.store-card:hover,
+.list-row:hover {
+    background: var(--bg-s);
+    border-color: transparent;
+}
+
+/* ── 分段选择器：M3 胶囊 ── */
+.settings-seg,
+.pkg-tabs,
+.view-toggle {
+    background: var(--bg-s);
+    border-radius: 999px;
+    padding: 4px;
+    border: none;
+    gap: 4px;
+}
+
+.settings-seg button,
+.pkg-tab,
+.view-btn {
+    border-radius: 999px;
+    background: transparent;
+    border: none;
+    color: var(--tx-p);
+}
+
+.settings-seg button.active,
+.settings-seg button[data-style].active,
+.pkg-tab.active,
+.view-btn.active {
+    background: var(--accent);
+    color: #ffffff;
+    font-weight: 600;
+}
+
+/* chip 徽标：全胶囊 */
+.chip {
+    border-radius: 999px;
+}
+
+/* 开关 / 输入 / 按钮圆角提升 */
+.btn {
+    border-radius: 999px;
+}
+
+.btn-primary {
+    background: var(--accent);
+    border-color: transparent;
+}
+
+.btn-secondary {
+    background: var(--bg-s);
+    border-color: transparent;
+}
+
+.btn-secondary:hover {
+    background: var(--bg-t);
+}
+
+.ep-input,
+textarea,
+select {
+    border-radius: 12px;
+    background: var(--bg-s);
+    border-color: transparent;
+}
+
+.modal-box {
+    border-radius: var(--radius-2xl);
+    border-color: transparent;
+    background: var(--bg-t);
+}
+
+.modal-overlay {
+    background: var(--modal);
+}
+
+/* ── 大数字排版 ── */
+.stat-card .stat-num,
+.stat-value {
+    font-size: 30px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+}
+
+/* ── 页面切换转场：M3 emphasized（淡入 + 缩放 + 上移） ── */
+.page.active {
+    animation: flPageIn 0.26s cubic-bezier(0.2, 0, 0, 1);
+}
+
+@keyframes flPageIn {
+    from {
+        opacity: 0;
+        transform: translateY(8px) scale(0.985);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+html[data-anim="off"] .page.active {
+    animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .page.active {
+        animation: none;
+    }
+}
+
+/* ── 侧栏导航选中态：实心胶囊 ── */
+.nav-item.active {
+    background: var(--accent-soft);
+    border-radius: 999px;
+}

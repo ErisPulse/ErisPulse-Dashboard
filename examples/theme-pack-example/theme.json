@@ -1,0 +1,13 @@
+{
+  "name": "示例主题包",
+  "author": "ErisPulse",
+  "version": "1.0.0",
+  "description": "演示 config 声明、CSS 变量消费与 JS 入口点的完整规范示例",
+  "config": {
+    "accent": { "type": "color", "default": "#7c6cf0", "label": "强调色" },
+    "radius": { "type": "number", "default": 18, "min": 4, "max": 28, "unit": "px", "label": "卡片圆角" },
+    "dither": { "type": "boolean", "default": false, "label": "大数字放大" },
+    "font":   { "type": "select", "default": "ui", "options": ["ui", "serif", "mono"], "label": "字体族" },
+    "greeting": { "type": "text", "default": "", "label": "侧栏角标文本" }
+  }
+}
