@@ -33,6 +33,11 @@
 - [拓扑 API](#拓扑-api)
 - [视图 API](#视图-api)
 - [集群管理 API](#集群管理-api)
+- [外观与自定义](#外观与自定义)
+- [诊断与能力](#诊断与能力)
+- [会话收件箱 API](#会话收件箱-api)
+- [存储表管理](#存储表管理)
+- [模块影子配置](#模块影子配置)
 - [WebSocket](#websocket)
 
 ---
@@ -356,6 +361,36 @@
 
 ---
 
+### 适配器对外连接信息
+
+- `GET /api/adapter/{platform}/connection`
+
+返回适配器对外连接信息（Webhook 地址等）。旧 SDK 无此 API 时返回 `{"supported": false}`。
+
+响应：`{"supported": true, "connection": {...}}`
+
+### 适配器单状态
+
+- `GET /api/status/{name}`
+
+返回单个适配器的运行状态，用于状态徽标轮询。`name` 为适配器平台名。
+
+### 主人候选列表
+
+- `GET /api/master/candidates`
+
+返回最近消息发送者候选（运行期收集 + 收件箱历史合并去重），供主人配置快速选人。
+
+响应：`[{"user": ..., "platform": ..., "user_id": ..., "nickname": ...}]`
+
+### 扩展区列表
+
+- `GET /api/dashboard/sections?target=xx&platform=yy`
+
+返回模块注册的扩展区分区列表。`target` 为宿主区域标识，`platform` 可选。
+
+响应：`{"success": true, "sections": [...]}`
+
 ## 模块 API
 
 ### GET `/api/modules`
@@ -564,6 +599,21 @@
 
 ---
 
+### 删除配置键
+
+- `POST /api/config/delete`
+
+真删除配置键（SDK delConfig，2.9.0-dev.2+）。旧 SDK 返回不支持。
+
+请求：`{"path": "Dashboard.xxx"}`　响应：`{"success": true, "deleted": "Dashboard.xxx"}`
+
+### 模块配置读取与保存
+
+- `GET /api/module/{name}/config`
+- `PUT /api/module/{name}/config`
+
+读取/保存指定模块的配置段。`name` 为模块名。GET 返回当前配置对象；PUT 请求体为完整配置段。
+
 ## 存储 API
 
 ### GET `/api/storage`
@@ -724,6 +774,14 @@
 **响应：** 包详情对象
 
 ---
+
+### 上传安装
+
+- `POST /api/store/upload`（上传离线包文件）
+- `POST /api/store/upload/install`（第二阶段：确认后启动 pip 安装）
+
+上传离线包（whl/tar.gz）后返回暂存引用；用户点击「开始安装」后才真正启动安装，
+响应：`{"success": true, "task_id": "..."}`，安装进度经 WebSocket `install_progress` 推送。
 
 ## 包管理 API
 
@@ -924,6 +982,21 @@
 
 ---
 
+### 多密钥管理
+
+- `GET /api/security/keys`：列出全部访问密钥（主令牌 + 附加密钥，含角色与页面白名单）
+- `POST /api/security/keys`：新增密钥
+- `PUT /api/security/keys/{id}`：修改密钥（启用状态 / 角色 / 页面白名单）
+- `DELETE /api/security/keys/{id}`：删除密钥
+- `POST /api/security/keys/{id}/regenerate`：重新生成密钥值（仅显示一次）
+- `GET /api/security/pages`：返回可用于页面白名单的全部页面标识
+- `POST /api/security/token/regenerate`：重新生成主访问令牌；旧令牌立即失效，全部会话需重新登录。
+
+### 框架语言同步
+
+- `GET /api/i18n/language`：读取框架 i18n 语言
+- `POST /api/i18n/language`：将 Dashboard 前端语言同步到框架 i18n。请求：`{"language": "zh|en|ja|ru"}`
+
 ## 事件构建器 API
 
 ### POST `/api/builder/validate`
@@ -1080,6 +1153,12 @@
 
 ---
 
+### 导出运行日志
+
+- `GET /api/logs/export`
+
+导出框架内存日志为可下载文件（text/plain 附件）。
+
 ## 生命周期 API
 
 ### GET `/api/lifecycle`
@@ -1132,6 +1211,12 @@
 ```
 
 ---
+
+### 健康检查
+
+- `GET /api/health`
+
+轻量探活端点：返回进程存活与基础运行指标，供外部监控探针使用。
 
 ## 路由信息 API
 
@@ -1607,6 +1692,12 @@
 
 ---
 
+### 远程拉取文件
+
+- `POST /api/files/fetch`
+
+从远端 URL 拉取文件存入指定目录（用于直接下载安装包/资源）。请求：`{"url": ..., "dir": ..., "name": ...}`
+
 ## 命令管理 API
 
 ### GET `/api/commands`
@@ -1672,6 +1763,22 @@
 ```
 
 ---
+
+### 命令设置更新
+
+- `PUT /api/commands/settings`
+
+更新命令系统设置（前缀 / 忽略自身等）。请求体为设置对象，保存后即热生效。
+
+### 主人配置
+
+- `GET /api/master`：读取主人配置（全局列表与平台字典互斥）
+- `PUT /api/master`：保存主人配置；保存时全局 ID 合并进各平台条目
+
+### 命令执行与确认
+
+- `POST /api/exec`：以框架身份执行命令，返回执行输出
+- `POST /api/confirm`：危险命令二次确认（配合 exec 返回的确认令牌）
 
 ## 作用域 API
 
@@ -2127,6 +2234,55 @@ Ping 测试节点连通性。
 ```
 
 ---
+
+### 节点代理
+
+- `ANY /api/cluster/proxy/{node_id}/{path:path}`
+
+将任意请求转发至指定集群节点执行（聚合页面的数据来源）。远端节点未授权时返回
+`{"error": "remote_unauthorized"}`，前端据此提示重新配置节点凭据。
+
+## 外观与自定义
+
+- `GET /api/appearance`：读取外观配置（背景图 / 字体 / 强调色等）
+- `PUT /api/appearance`：保存外观配置，保存后经 WebSocket 广播 `appearance_changed`
+- `POST /api/appearance/upload`：上传背景图（仅图片文件，最大 5MB），响应 `{"success": true, "url": ...}`
+- `POST /api/fonts/upload`：上传自定义字体（ttf/otf/woff/woff2），响应 `{"success": true, "url": ..., "name": ...}`
+- `POST /api/fonts/delete`：删除已上传字体（仅限 fonts_upload 目录内）
+
+## 诊断与能力
+
+- `GET /api/health`：进程存活与基础指标（探针用）
+- `GET /api/capabilities`：SDK 能力探测表，前端按能力显隐功能入口
+- `GET /api/diagnostics`：诊断快照（框架信息 + 运行状态 + SDK dump_state + 近期审计）
+- `GET /api/connections`：连接注册表面板数据（`{"supported": true, "connections": [...], "stats": {...}}`；旧 SDK 返回 `supported=false`）
+- `POST /api/connections/close`：关闭指定连接（管理面操作，记审计）
+
+## 会话收件箱 API
+
+- `GET /api/transcript?session=...`：查询单会话近期消息（时间升序，含 role / text / ts / sender / meta）
+- `GET /api/transcript/info`：能力探测与配置段（enabled / max_per_session / ttl_hours）
+- `GET /api/transcript/retention`：当前生效的保留策略
+- `PUT /api/transcript/retention`：更新保留策略
+- `GET /api/transcript/sessions`：收件箱会话列表
+- `GET /api/transcript/trace`：按事件追溯消息链路
+- `POST /api/transcript/clear`：清空指定会话收件箱（记审计）
+
+## 存储表管理
+
+- `GET /api/storage/tables`：列出存储全部表 `[{"name": ..., "rows": ..., "builtin": ...}]`（后端方言探测后直查系统表）
+- `GET /api/storage/table?name=...&page=...&size=...`：分页读取表数据 `{"columns": [...], "rows": [...], "total": ..., "page": ..., "size": ...}`
+- `POST /api/storage/table/clear`：清空表数据（DELETE 全表，不 DropTable；危险操作，记审计）
+
+## 模块影子配置
+
+影子（shadow）机制：将新版模块代码在独立前缀下加载运行，对比行为无误后再正式切换。
+
+- `POST /api/modules/{name}/shadow`：影子操作，`action=start`（source 为新版代码路径）/ `promote` / `dismiss`
+- `GET /api/modules/{name}/shadow/diff`：影子与线上行为对比；未绑定影子时 `active=false`（亦作为状态查询）
+- `POST /api/modules/{name}/shadow/upload`：上传新版代码并绑定影子
+- `GET /api/modules/{name}/commands`：模块已注册命令清单（SDK 命令总览按模块过滤）
+- `GET /api/ownership`：资源归属审计——各 owner 在册资源计数（只读）+ 孤儿扫描
 
 ## WebSocket
 
