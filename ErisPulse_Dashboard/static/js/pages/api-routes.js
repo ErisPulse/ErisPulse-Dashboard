@@ -521,9 +521,6 @@ export async function sendRouteTest() {
   var rtBtn = document.querySelector('[onclick*="sendRouteTest"]');
   if (rtBtn && rtBtn.dataset.testing === "1") return;
   if (rtBtn) { rtBtn.dataset.testing = "1"; rtBtn.disabled = true; rtBtn.style.opacity = ".55"; }
-  var rtBtn = document.querySelector('[onclick*="sendRouteTest"]');
-  if (rtBtn && rtBtn.dataset.testing === "1") return;
-  if (rtBtn) { rtBtn.dataset.testing = "1"; rtBtn.disabled = true; rtBtn.style.opacity = ".55"; }
   document.getElementById("rtResponse").textContent = t("loading");
   document.getElementById("rtResponseStatus").style.display = "none";
   try {
