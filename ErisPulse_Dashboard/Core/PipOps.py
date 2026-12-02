@@ -413,6 +413,16 @@ class PipOpsMixin:
                         "output": combined_lines,
                     }
                 )
+                # git 直装：回填发行名（pip 卸载需要）与最新 commit（更新比对基准）
+                pm = self._get_pkg_manager()
+                for gp in packages:
+                    if gp.startswith("git+"):
+                        latest = pm._fetch_git_head_sync(gp)
+                        if latest:
+                            pm.update_git_version(gp, latest)
+                        dists = self._parse_installed_dists(combined_lines)
+                        if dists:
+                            pm.set_git_dist_name(gp, dists[0])
                 self._dynamic_load_new_modules()
                 # 升级涉及本模块时不再自动重载：是否应用新版由用户在
                 # Dashboard 点击"重启应用"确认（前端 promptDashboardRefresh）
@@ -695,9 +705,13 @@ class PipOpsMixin:
                 # git 直装：升级成功后刷新记录的 installed_version 为最新 commit
                 for gp in packages:
                     if gp.startswith("git+"):
-                        latest = self._get_pkg_manager()._fetch_git_head_sync(gp)
+                        pm = self._get_pkg_manager()
+                        latest = pm._fetch_git_head_sync(gp)
                         if latest:
-                            self._get_pkg_manager().update_git_version(gp, latest)
+                            pm.update_git_version(gp, latest)
+                        dists = self._parse_installed_dists(combined_lines)
+                        if dists:
+                            pm.set_git_dist_name(gp, dists[0])
                 # 从 pip 输出解析实际装上的发行名：git URL 等直装形式无法按传入名
                 # 匹配注册组件，须以实际发行名驱动升级后的热重载
                 installed_dists = self._parse_installed_dists(combined_lines)

@@ -252,6 +252,21 @@ class DashboardPackageManager:
     def is_git_package(self, package_name: str) -> bool:
         return package_name.lower() in self._git_packages
 
+    def set_git_dist_name(self, git_url: str, dist_name: str) -> None:
+        """安装/升级后回填 pip 发行名（卸载时需要真实发行名）"""
+        info = self._git_packages.get(git_url.lower())
+        if not info:
+            return
+        info["dist_name"] = dist_name
+        loop = getattr(self, "_loop_ref", None)
+        if loop is not None:
+            try:
+                asyncio.run_coroutine_threadsafe(
+                    self._save_git_packages(), loop
+                )
+            except Exception:
+                pass
+
     def update_git_version(self, git_url: str, version: str) -> None:
         """升级完成后刷新记录的 installed_version（可在工作线程内调用）"""
         info = self._git_packages.get(git_url.lower())
