@@ -1954,6 +1954,55 @@ export function clearThemePack() {
   toast(t('theme_pack_cleared'), 'ok');
 }
 
+// 主题卡片网格：经典（内置）+ 已导入主题包，点选即切换应用
+export function renderThemeCards() {
+  var grid = document.getElementById("themeCardGrid");
+  if (!grid) return;
+  var pack = null;
+  var enabled = true;
+  try {
+    pack = JSON.parse(localStorage.getItem("ep_theme_pack") || "null");
+    enabled = localStorage.getItem("ep_theme_pack_enabled") !== "0";
+  } catch (e) {}
+  var cur = getUiStyle();
+  var html = "";
+  // 经典（内置底座）：选择经典 = 停用主题包注入
+  html +=
+    '<button type="button" class="style-card theme-card-grid-item' +
+    (!enabled && cur === "eris" ? " active" : "") +
+    '" onclick="selectThemeSelection(\'builtin\')">' +
+    '<div class="style-card-preview" style="font-family:inherit">Aa</div>' +
+    '<div class="style-card-label-sm">' + esc(t("settings_style_classic")) + "</div></button>";
+  if (pack && pack.name) {
+    var meta = "";
+    var active = enabled;
+    html +=
+      '<button type="button" class="style-card theme-card-grid-item' +
+      (active ? " active" : "") +
+      '" onclick="selectThemeSelection(\'pack\')">' +
+      '<div class="style-card-preview" style="font-family:inherit">' + esc(pack.name.slice(0, 2)) + "</div>" +
+      '<div class="style-card-label-sm">' + esc(pack.name) + "</div></button>";
+  }
+  grid.innerHTML = html;
+  // 外观列表行的副标题回显
+  var rowVal = document.getElementById("themeRowValue");
+  if (rowVal)
+    rowVal.textContent = enabled && pack && pack.name ? pack.name : t("settings_style_classic");
+}
+
+// 主题选择：经典 / 已导入主题包
+export function selectThemeSelection(id) {
+  if (id === "builtin") {
+    setThemePackEnabled(false);
+    localStorage.setItem("ep_ui_style", "eris");
+    applyUiStyle("eris");
+  } else {
+    setThemePackEnabled(true);
+  }
+  renderThemeCards();
+  syncThemePackUI();
+}
+
 export function syncThemePackUI() {
   var el = document.getElementById('themePackActive');
   var pack = null;
@@ -1967,6 +2016,7 @@ export function syncThemePackUI() {
   // 有配置声明的包显示「配置」按钮
   var cfgBtn = document.getElementById('themePackConfigBtn');
   if (cfgBtn) cfgBtn.style.display = pack && pack.name ? '' : 'none';
+  if (typeof renderThemeCards === 'function') renderThemeCards();
 }
 
 // ── 主题变量编辑器模态：打开时按已存主题重建表单，Esc/遮罩点击关闭 ──

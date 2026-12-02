@@ -7,6 +7,7 @@ var TP_STYLE_ID = "epThemePack";
 var TP_SCRIPT_ID = "epThemePackScript";
 var TP_VARS_ID = "epThemePackVars";
 var TP_STORE_KEY = "ep_theme_pack";
+var TP_ENABLED_KEY = "ep_theme_pack_enabled";
 var TP_ASSET_PREFIX = "assets/";
 
 function _tpB64FromBytes(bytes) {
@@ -238,13 +239,37 @@ export function themepackSave(buffer, name, configValues) {
 
 export function themepackClear() {
   localStorage.removeItem(TP_STORE_KEY);
+  localStorage.removeItem(TP_ENABLED_KEY);
   themepackRemove();
+}
+
+// 主题启用 / 停用：停用仅移除注入，包数据与配置保留，可再次启用
+export function isThemePackEnabled() {
+  try {
+    return localStorage.getItem(TP_ENABLED_KEY) !== "0";
+  } catch (e) {
+    return true;
+  }
+}
+
+export function setThemePackEnabled(on) {
+  try {
+    localStorage.setItem(TP_ENABLED_KEY, on ? "1" : "0");
+  } catch (e) {}
+  if (on) {
+    themepackRestore();
+  } else {
+    themepackRemove();
+  }
 }
 
 // 开机恢复：解包持久化的 zip 并应用（含保存的配置值）
 export async function themepackRestore() {
   var raw = localStorage.getItem(TP_STORE_KEY);
   if (!raw) return;
+  try {
+    if (localStorage.getItem(TP_ENABLED_KEY) === "0") return;
+  } catch (e) {}
   try {
     var stored = JSON.parse(raw);
     var pack = await themepackBuild(_tpBytesFromB64(stored.zip).buffer, stored.name);
