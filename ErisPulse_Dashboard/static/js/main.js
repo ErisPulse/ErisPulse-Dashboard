@@ -97,14 +97,15 @@ const __namespaces = [
 for (const ns of __namespaces) Object.assign(window, ns);
 
 // ── 启动语句──
-(function () {
+(async function () {
   applyTheme(getTheme());
   applyUiStyle(getUiStyle());
   applyOled(getOled());
   applyFont(getFont());
   // 触屏/VNC 拖拽滚动（默认开启，ep_touch_scroll: on/off）
   if (typeof initDragScroll === "function") initDragScroll();
-  applyI18n();
+  await applyI18n();
+  splashStage("splash_stage_auth", "正在连接服务…");
   applyCustomTheme();
   // 用户主题包（上传的自定义 CSS 皮肤）
   themepackRestore();
@@ -145,11 +146,32 @@ for (const ns of __namespaces) Object.assign(window, ns);
   var splashEl = document.getElementById("splash");
   var _splashReady = false;
   var _splashDismissed = false;
-  // 保底时长与 splash 文字编排（dots 于 0.85s+0.4s 完成）对齐，此后即可揭示
+  // 保底时长与 splash 入场编排（流光条于 0.6s+0.4s 完成）对齐，此后即可揭示
   setTimeout(function () { _splashReady = true; if (_splashDismissed) dismissSplash(); }, 1200);
+  // 兜底：鉴权往返被后端阻塞时 splash 不无限转，2.5s 后揭幕露出登录层
+  setTimeout(function () { if (!_splashDismissed) dismissSplash(); }, 2500);
+  // 启动阶段文案：字典就位用译文，否则回退中文
+  function splashStage(key, fallback) {
+    var el = document.getElementById("splashStage");
+    if (!el) return;
+    el.setAttribute("data-i18n", key);
+    var lang = localStorage.getItem("ep_lang") || "";
+    if (!lang) {
+      var nav = (navigator.language || "en").toLowerCase();
+      lang =
+        nav.indexOf("zh") === 0
+          ? nav.indexOf("tw") > 0 || nav.indexOf("hk") > 0 ? "zh-TW" : "zh"
+          : nav.indexOf("ja") === 0 ? "ja"
+          : nav.indexOf("ru") === 0 ? "ru"
+          : "en";
+    }
+    var d = window.__EP_I18N__ && window.__EP_I18N__[lang];
+    el.textContent = (d && d[key]) || fallback;
+  }
   function dismissSplash() {
     _splashDismissed = true;
     if (!_splashReady || !splashEl) return;
+    splashStage("splash_stage_ready", "准备界面…");
     splashEl.classList.add("hide");
     // 与 overrides.css 的 splashBubblePop 0.45s 对齐：动画播完再移除节点
     setTimeout(function () { if (splashEl) splashEl.remove(); }, 600);
@@ -184,6 +206,8 @@ for (const ns of __namespaces) Object.assign(window, ns);
     };
     let ctl = new AbortController();
     let timer = setTimeout(() => ctl.abort(), 8000);
+    // 鉴权往返期间先揭幕（下方 .app 未 authed 时露出登录层，不与 splash 叠转）
+    dismissSplash();
     authStatus(ctl.signal)
       .then((r) => {
         clearTimeout(timer);

@@ -297,7 +297,7 @@ export async function resetSettingsGroup(group) {
       localStorage.removeItem("ep_oled");
       applySettingOled(false);
       localStorage.removeItem("ep_anim_style");
-      applySettingAnimStyle("subtle");
+      applySettingAnimStyle("mix");
       break;
     case "font":
       localStorage.removeItem("ep_font");
@@ -913,7 +913,12 @@ export function applySettingEditorFontSize(v) {
 // CodeMirror 实例分散在文件管理器 / 配置源码两处且每次打开重建：
 // 在工厂与 setOption 两层注入用户偏好
 (function _patchCodeMirrorEditorPrefs() {
-  if (typeof CodeMirror === "undefined" || CodeMirror.__epEditorPrefs) return;
+  if (typeof CodeMirror === "undefined") {
+    // CodeMirror 按需加载：挂回调，由加载器在就位后触发，不主动拉取
+    window._epPatchEditorPrefs = _patchCodeMirrorEditorPrefs;
+    return;
+  }
+  if (CodeMirror.__epEditorPrefs) return;
   CodeMirror.__epEditorPrefs = true;
   var _fromTextArea = CodeMirror.fromTextArea;
   CodeMirror.fromTextArea = function () {
@@ -1441,7 +1446,7 @@ export function applySettingNodeSelector(show) {
 }
 
 export function getAnimStyle() {
-  return localStorage.getItem("ep_anim_style") || "subtle";
+  return localStorage.getItem("ep_anim_style") || "mix";
 }
 
 export function applyAnimStyle(style) {

@@ -92,8 +92,9 @@ class TestDashHtmlAssetVersion:
         assert len(versions) == 1, f"缓存版本不一致: {sorted(versions)}"
 
     def test_i18n_script_tags_present_for_all_locales(self):
-        html = (ROOT / "ErisPulse_Dashboard" / "static" / "dash.html").read_text(
+        # 字典已改按需加载：语言映射表在 lazy-assets.js，不再于 dash.html 同步引入
+        lazy = (ROOT / "ErisPulse_Dashboard" / "static" / "js" / "core" / "lazy-assets.js").read_text(
             encoding="utf-8"
         )
         for lang in LANGS:
-            assert f'res/i18n/{lang}.js' in html, f"dash.html 缺少 {lang}.js 引用"
+            assert f"res/i18n/{lang}.js" in lazy, f"lazy-assets.js 缺少 {lang}.js 映射"
