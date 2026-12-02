@@ -78,18 +78,13 @@ window.ACCENT_PRESETS = [
 // 内置背景图案库（res/bg_patterns，git 跟踪目录；appearance.js 读取）
 // bg_upload/ 为用户上传目录（gitignore），内置图案不依赖它
 window.BG_PATTERNS = [
-  "bg_3d6e2854f17344af90657cf84b6749e2.png",
-  "bg_4611839d3c9a4da9b5398a2add4b1563.png",
-  "bg_6fe3bf5c643e4cb5baa4f0e9914b3af8.png",
-  "bg_7a8ad507b69f4af3a521dd922baa2a7a.png",
-  "bg_7dee06aa2b964b15acbf977c00915534.png",
-  "bg_94fe543f882340dfafa96b2774036c4d.png",
-  "bg_975562470ad74e23bea465704fb3b581.png",
-  "bg_d0e134ca59e940348f47259c9c50858a.png",
-  "bg_92a54f52e84d4d76809c05c716848aa7.gif",
-  "bg_f0344a55d2d64e6fbdd7e35d874f3770.gif",
-  "bg_54ce22286de24255ba895d17d2a1bb69.jpg",
-].map(function (n) { return "res/bg_patterns/" + n; });
+  "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2248%22%20height%3D%2248%22%3E%3Ccircle%20cx%3D%2210%22%20cy%3D%2210%22%20r%3D%222%22%20fill%3D%22rgba(128%2C140%2C160%2C0.28)%22%2F%3E%3Ccircle%20cx%3D%2234%22%20cy%3D%2222%22%20r%3D%221.5%22%20fill%3D%22rgba(128%2C140%2C160%2C0.28)%22%2F%3E%3Ccircle%20cx%3D%2222%22%20cy%3D%2238%22%20r%3D%222%22%20fill%3D%22rgba(128%2C140%2C160%2C0.28)%22%2F%3E%3C%2Fsvg%3E",
+  "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2248%22%20height%3D%2248%22%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%222.5%22%20fill%3D%22rgba(128%2C140%2C160%2C0.28)%22%2F%3E%3Ccircle%20cx%3D%2236%22%20cy%3D%2212%22%20r%3D%222.5%22%20fill%3D%22rgba(128%2C140%2C160%2C0.28)%22%2F%3E%3Ccircle%20cx%3D%2224%22%20cy%3D%2224%22%20r%3D%222.5%22%20fill%3D%22rgba(128%2C140%2C160%2C0.28)%22%2F%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2236%22%20r%3D%222.5%22%20fill%3D%22rgba(128%2C140%2C160%2C0.28)%22%2F%3E%3Ccircle%20cx%3D%2236%22%20cy%3D%2236%22%20r%3D%222.5%22%20fill%3D%22rgba(128%2C140%2C160%2C0.28)%22%2F%3E%3C%2Fsvg%3E",
+  "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2248%22%20height%3D%2248%22%3E%3Cpath%20d%3D%22M24%200v48M0%2024h48%22%20stroke%3D%22rgba(128%2C140%2C160%2C0.22)%22%20stroke-width%3D%221%22%2F%3E%3Ccircle%20cx%3D%2224%22%20cy%3D%2224%22%20r%3D%221.2%22%20fill%3D%22rgba(128%2C140%2C160%2C0.28)%22%2F%3E%3C%2Fsvg%3E",
+  "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2248%22%20height%3D%2248%22%3E%3Cpath%20d%3D%22M-6%2018L18%20-6M-6%2042L42%20-6M18%2054L54%2018%22%20stroke%3D%22rgba(128%2C140%2C160%2C0.20)%22%20stroke-width%3D%222%22%2F%3E%3C%2Fsvg%3E",
+  "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2248%22%20height%3D%2248%22%3E%3Cpath%20d%3D%22M14%208v12M8%2014h12%22%20stroke%3D%22rgba(128%2C140%2C160%2C0.28)%22%20stroke-width%3D%221.4%22%2F%3E%3Cpath%20d%3D%22M36%2030v12M30%2036h12%22%20stroke%3D%22rgba(128%2C140%2C160%2C0.28)%22%20stroke-width%3D%221.4%22%2F%3E%3C%2Fsvg%3E",
+  "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2248%22%20height%3D%2248%22%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2214%22%20r%3D%226%22%20stroke%3D%22rgba(128%2C140%2C160%2C0.26)%22%20fill%3D%22none%22%20stroke-width%3D%221.4%22%2F%3E%3Ccircle%20cx%3D%2236%22%20cy%3D%2234%22%20r%3D%225%22%20stroke%3D%22rgba(128%2C140%2C160%2C0.26)%22%20fill%3D%22none%22%20stroke-width%3D%221.4%22%2F%3E%3C%2Fsvg%3E",
+];
 // 透感档位（ep_setting_bg_trans）：soft 轻 / standard 标准（默认，无附加类） / strong 强
 window.BG_TRANS_LEVELS = ["soft", "standard", "strong"];
 // ══════════ 时间显示格式（ep_setting_time_format："24" 默认 / "12" 12 小时制） ══════════

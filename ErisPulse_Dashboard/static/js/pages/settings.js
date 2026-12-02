@@ -1954,36 +1954,85 @@ export function clearThemePack() {
   toast(t('theme_pack_cleared'), 'ok');
 }
 
-// 主题卡片网格：经典（内置）+ 已导入主题包，点选即切换应用
+// mini 仪表盘骨架：主题卡片缩略图渲染源（与真实界面同构的简化布局）
+function _miniDashDoc(themeAttr, packCss) {
+  var accent = "#3d3d46";
+  var railOn = "#3a3a42";
+  var css = packCss || "";
+  if (css) {
+    accent = "#4a8dff";
+    railOn = "#4a8dff";
+  }
+  return (
+    '<html style="height:100%"><head><style>' +
+    "html,body{height:100%;margin:0;background:#0f0f11;color:#eaeaf0;font-family:sans-serif;overflow:hidden}" +
+    '.wrap{display:flex;height:100%}' +
+    '.rail{width:14px;background:#17171b;padding-top:8px;display:flex;flex-direction:column;gap:6px;align-items:center}' +
+    ".rail i{width:8px;height:8px;border-radius:3px;background:" +
+    railOn +
+    ";display:block}" +
+    '.main{flex:1;padding:8px}' +
+    '.tt{height:7px;width:34%;background:#2a2a30;border-radius:4px;margin-bottom:8px}' +
+    '.cards{display:grid;grid-template-columns:1fr 1fr;gap:6px}' +
+    '.c{background:#1b1b1f;border-radius:9px;padding:7px}' +
+    ".c b{display:block;height:5px;width:45%;background:#2a2a30;border-radius:3px;margin-bottom:6px}" +
+    ".c i{display:block;height:11px;width:60%;background:#3d3d46;border-radius:4px}" +
+    ".c i.hl{background:" +
+    accent +
+    "}" +
+    css +
+    "</style></head><body data-theme=\"" +
+    themeAttr +
+    "\"><div class=\"wrap\"><div class=\"rail\"><i></i><i></i><i></i><i></i></div>" +
+    '<div class="main"><div class="tt"></div><div class="cards">' +
+    '<div class="c"><b></b><i class="hl"></i></div><div class="c"><b></b><i></i></div>' +
+    '<div class="c"><b></b><i></i></div><div class="c"><b></b><i></i></div>' +
+    "</div></div></div></body></html>"
+  );
+}
+
+// 主题卡片网格：经典（内置）+ 已导入主题包；卡片为 mini 仪表盘实时渲染缩略图（一一对应）
 export function renderThemeCards() {
   var grid = document.getElementById("themeCardGrid");
   if (!grid) return;
+  grid.innerHTML = "";
   var pack = null;
   var enabled = true;
+  var packCss = "";
   try {
     pack = JSON.parse(localStorage.getItem("ep_theme_pack") || "null");
     enabled = localStorage.getItem("ep_theme_pack_enabled") !== "0";
+    var activePack = window._epActiveThemePack;
+    packCss = (activePack && activePack.css) || "";
   } catch (e) {}
-  var cur = getUiStyle();
-  var html = "";
-  // 经典（内置底座）：选择经典 = 停用主题包注入
-  html +=
-    '<button type="button" class="style-card theme-card-grid-item' +
-    (!enabled && cur === "eris" ? " active" : "") +
-    '" onclick="selectThemeSelection(\'builtin\')">' +
-    '<div class="style-card-preview" style="font-family:inherit">Aa</div>' +
-    '<div class="style-card-label-sm">' + esc(t("settings_style_classic")) + "</div></button>";
-  if (pack && pack.name) {
-    var meta = "";
-    var active = enabled;
-    html +=
-      '<button type="button" class="style-card theme-card-grid-item' +
-      (active ? " active" : "") +
-      '" onclick="selectThemeSelection(\'pack\')">' +
-      '<div class="style-card-preview" style="font-family:inherit">' + esc(pack.name.slice(0, 2)) + "</div>" +
-      '<div class="style-card-label-sm">' + esc(pack.name) + "</div></button>";
+  var themeAttr = document.documentElement.getAttribute("data-theme") || "dark";
+
+  function makeCard(opts) {
+    var card = document.createElement("button");
+    card.type = "button";
+    card.className = "style-card theme-card-grid-item" + (opts.active ? " active" : "");
+    card.style.cssText = "padding:0;overflow:hidden";
+    card.onclick = function () { selectThemeSelection(opts.id); };
+    var frame = document.createElement("iframe");
+    frame.setAttribute("title", opts.label);
+    frame.style.cssText = "width:100%;height:96px;border:0;display:block;pointer-events:none";
+    frame.setAttribute("loading", "lazy");
+    frame.setAttribute("srcdoc", _miniDashDoc(themeAttr, opts.id === "pack" ? packCss : ""));
+    card.appendChild(frame);
+    var lbl = document.createElement("div");
+    lbl.className = "style-card-label-sm";
+    lbl.style.cssText = "padding:5px 8px;font-size:11.5px;color:var(--tx-s);text-align:left;border-top:1px solid var(--bd)";
+    lbl.textContent = opts.label;
+    card.appendChild(lbl);
+    return card;
   }
-  grid.innerHTML = html;
+
+  grid.appendChild(
+    makeCard({ id: "builtin", label: t("settings_style_classic"), active: !enabled })
+  );
+  if (pack && pack.name) {
+    grid.appendChild(makeCard({ id: "pack", label: pack.name, active: enabled }));
+  }
   // 外观列表行的副标题回显
   var rowVal = document.getElementById("themeRowValue");
   if (rowVal)
