@@ -390,7 +390,7 @@ class ApiObservabilityMixin:
                 storage_error = str(e)
         if storage_ok is None:
             try:
-                s.storage.get("__ep_dashboard_health_probe__")
+                await s.storage.aget("__ep_dashboard_health_probe__")
                 storage_ok = True
             except Exception as e:
                 storage_ok = False
@@ -652,7 +652,7 @@ class ApiObservabilityMixin:
 
     async def _api_audit_clear(self, request: Request) -> JSONResponse:
         self._audit_log.clear()
-        self._persist_audit()
+        await self._flush_audit()
         self._add_audit_log("audit_clear", "", request)
         return JSONResponse({"success": True})
 

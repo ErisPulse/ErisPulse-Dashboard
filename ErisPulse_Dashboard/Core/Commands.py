@@ -10,18 +10,18 @@ class CommandsMixin:
 
     # ════════════════ 命令系统中间件 ════════════════
 
-    def _load_command_rules(self):
+    async def _load_command_rules(self):
         try:
-            rules = self.storage.get("__ep_command_rules__")
+            rules = await self.storage.aget("__ep_command_rules__")
             if isinstance(rules, dict):
                 self._command_rules = rules
         except Exception:
             pass
         self._sync_command_aliases()
 
-    def _save_command_rules(self):
+    async def _save_command_rules(self):
         try:
-            self.storage.set("__ep_command_rules__", self._command_rules)
+            await self.storage.aset("__ep_command_rules__", self._command_rules)
         except Exception:
             pass
 

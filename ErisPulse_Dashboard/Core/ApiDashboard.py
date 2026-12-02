@@ -88,8 +88,9 @@ class ApiDashboardMixin:
     async def _api_events_clear(self, request: Request) -> JSONResponse:
         self._event_log.clear()
         self._total_event_count = 0
-        self._persist_events()
+        await self._persist_events()
         self._add_audit_log("clear_events", "", request)
+        await self._flush_audit()
         return JSONResponse({"success": True})
 
     async def _api_config(self, request: Request) -> JSONResponse:
@@ -383,10 +384,10 @@ class ApiDashboardMixin:
     # ════════════════ 存储 ════════════════
 
     async def _api_storage(self, request: Request) -> JSONResponse:
-        keys = self.storage.get_all_keys()
+        keys = await self.storage.aget_all_keys()
         data = {}
         for k in keys[:200]:
-            data[k] = self.storage.get(k)
+            data[k] = await self.storage.aget(k)
         return JSONResponse({"keys": keys, "data": data, "total": len(keys)})
 
     async def _api_storage_set(self, request: Request) -> JSONResponse:
@@ -394,7 +395,7 @@ class ApiDashboardMixin:
         key, value = body.get("key", ""), body.get("value")
         if not key:
             return JSONResponse({"error": "key is required"}, status_code=400)
-        self.storage.set(key, value)
+        await self.storage.aset(key, value)
         self._add_audit_log("storage_set", key, request)
         return JSONResponse({"success": True})
 
@@ -403,6 +404,6 @@ class ApiDashboardMixin:
         key = body.get("key", "")
         if not key:
             return JSONResponse({"error": "key is required"}, status_code=400)
-        self.storage.delete(key)
+        await self.storage.adelete(key)
         self._add_audit_log("storage_delete", key, request)
         return JSONResponse({"success": True})

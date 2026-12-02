@@ -33,24 +33,24 @@ class DashboardPackageManager:
         self._adapter_finder = AdapterFinder()
         self._storage = storage
         self._git_packages: dict[str, dict] = {}
-        self._load_git_packages()
         self._uv_command: Optional[List[str]] = None
         self._uv_checked: bool = False
         self.no_uv: bool = False
 
-    def _load_git_packages(self):
+    async def async_load(self):
+        """从存储恢复 git 包记录；在事件循环内调用一次"""
         if self._storage:
             try:
-                data = self._storage.get("__ep_git_packages__")
+                data = await self._storage.aget("__ep_git_packages__")
                 if isinstance(data, dict):
                     self._git_packages = data
             except Exception:
                 self._git_packages = {}
 
-    def _save_git_packages(self):
+    async def _save_git_packages(self):
         if self._storage:
             try:
-                self._storage.set("__ep_git_packages__", self._git_packages)
+                await self._storage.aset("__ep_git_packages__", self._git_packages)
             except Exception:
                 pass
 
@@ -231,7 +231,7 @@ class DashboardPackageManager:
             for parent in (directory, os.path.dirname(directory))
         )
 
-    def register_git_package(
+    async def register_git_package(
         self, package_name: str, git_url: str, installed_version: str = ""
     ):
         self._git_packages[package_name.lower()] = {
@@ -240,11 +240,11 @@ class DashboardPackageManager:
             "installed_version": installed_version,
             "installed_at": time.time(),
         }
-        self._save_git_packages()
+        await self._save_git_packages()
 
-    def remove_git_package(self, package_name: str):
+    async def remove_git_package(self, package_name: str):
         self._git_packages.pop(package_name.lower(), None)
-        self._save_git_packages()
+        await self._save_git_packages()
 
     def get_git_packages(self) -> dict:
         return dict(self._git_packages)

@@ -18,11 +18,31 @@ class RoutesMixin:
 
         static_dir = Path(__file__).parent.parent / "static"
 
+        # 静态文件内存缓存：(mtime, size) → 字节。命中免读盘，
+        # 文件变更自动失效；事件循环内不再做同步文件 IO
+        _file_cache: dict[str, tuple[float, int, bytes]] = {}
+
+        def _read_cached(file_path: Path) -> bytes:
+            key = str(file_path)
+            try:
+                st = file_path.stat()
+            except OSError:
+                _file_cache.pop(key, None)
+                raise
+            hit = _file_cache.get(key)
+            if hit and hit[0] == st.st_mtime and hit[1] == st.st_size:
+                return hit[2]
+            data = file_path.read_bytes()
+            _file_cache[key] = (st.st_mtime, st.st_size, data)
+            if len(_file_cache) > 256:
+                _file_cache.clear()
+            return data
+
         # 根路径 - HTML（入口文档不缓存
         async def _html(request: Request) -> HTMLResponse:
             html_path = static_dir / "dash.html"
             return HTMLResponse(
-                html_path.read_text(encoding="utf-8"),
+                _read_cached(html_path).decode("utf-8"),
                 headers={"Cache-Control": "no-cache"},
             )
 
@@ -32,7 +52,7 @@ class RoutesMixin:
 
             css_path = static_dir / "dash.css"
             return Response(
-                content=css_path.read_text(encoding="utf-8"), media_type="text/css"
+                content=_read_cached(css_path).decode("utf-8"), media_type="text/css"
             )
 
         async def _js(request: Request):
@@ -41,7 +61,7 @@ class RoutesMixin:
             js_path = static_dir / "dash.js"
             if js_path.exists():
                 return Response(
-                    content=js_path.read_text(encoding="utf-8"),
+                    content=_read_cached(js_path).decode("utf-8"),
                     media_type="application/javascript",
                 )
             return JSONResponse({"error": "File not found"}, status_code=404)
@@ -88,7 +108,7 @@ class RoutesMixin:
                     return Response(status_code=304)
                 ct, _ = _mimetypes.guess_type(str(file_path))
                 return Response(
-                    content=file_path.read_bytes(),
+                    content=_read_cached(file_path),
                     media_type=ct or "application/octet-stream",
                     headers=_static_headers(request, file_path),
                 )
@@ -113,7 +133,7 @@ class RoutesMixin:
                         return Response(status_code=304)
                     ct, _ = _mimetypes.guess_type(str(file_path))
                     return Response(
-                        content=file_path.read_bytes(),
+                        content=_read_cached(file_path),
                         media_type=ct or "application/octet-stream",
                         headers=_static_headers(request, file_path),
                     )

@@ -47,6 +47,7 @@ class MainBase:
             lvl: deque(maxlen=self._max_per_level) for lvl in self._log_levels
         }
         self._logs_dirty = False
+        self._audit_dirty = False
         self._log_retention_days = int(
             self._load_config().get("log_retention_days", 14)
         )
@@ -78,17 +79,19 @@ class MainBase:
     async def on_load(self, event: dict) -> bool:
         self._loop = asyncio.get_running_loop()
         self._register_i18n()
-        self._restore_persisted_data()
-        self._restore_registrations()
+        await self._restore_persisted_data()
+        await self._restore_registrations()
         self._purge_old_logs()
-        self._restore_audit_data()
-        self._load_command_rules()
+        await self._restore_audit_data()
+        await self._load_command_rules()
         self._setup_event_interceptors()
         self._setup_command_middleware()
         self._setup_log_streaming()
         asyncio.create_task(self._events_flush_loop())
         self._cluster = ClusterManager(self.storage, self.logger.get_child("Cluster"))
+        await self._cluster._load_nodes()
         asyncio.create_task(self._cluster.start_heartbeat())
+        await self._get_pkg_manager().async_load()
         # 注册框架 WebUI 主页入口（旧 SDK 无此 API 时跳过）
         home_entry = getattr(self.sdk.router, "register_home_entry", None)
         if home_entry is not None:

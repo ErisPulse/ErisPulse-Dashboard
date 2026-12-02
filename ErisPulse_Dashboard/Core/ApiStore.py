@@ -209,7 +209,7 @@ class ApiStoreMixin:
         # Detect git+ URLs and register for tracking
         git_urls = [p for p in packages if p.startswith("git+")]
         for git_url in git_urls:
-            self._get_pkg_manager().register_git_package(
+            await self._get_pkg_manager().register_git_package(
                 package_name=git_url,
                 git_url=git_url,
                 installed_version="pending",

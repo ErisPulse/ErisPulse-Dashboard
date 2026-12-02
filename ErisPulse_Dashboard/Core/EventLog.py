@@ -251,24 +251,27 @@ class EventLogMixin:
         for ws in dead:
             self._ws_clients.remove(ws)
 
-    def _persist_events(self):
+    async def _persist_events(self):
+        snapshot = self._event_log[-self._max_log :]
+        total = int(self._total_event_count)
+        self._events_dirty = False
         try:
-            self.storage.set("__ep_events__", self._event_log[-self._max_log :])
+            await self.storage.aset("__ep_events__", snapshot)
             # 真实总数单独持久化：环形缓冲被 _max_log 截断，
             # 不能用 len(缓冲) 当总数（重启后会封顶在 500）
-            self.storage.set("__ep_event_total__", int(self._total_event_count))
-            self._events_dirty = False
+            await self.storage.aset("__ep_event_total__", total)
         except Exception:
-            pass
+            self._events_dirty = True
 
-    def _persist_logs(self):
+    async def _persist_logs(self):
+        snapshot = {
+            lvl: list(deq) for lvl, deq in self._log_by_level.items() if deq
+        }
+        self._logs_dirty = False
         try:
-            self.storage.set("__ep_logs__", {
-                lvl: list(deq) for lvl, deq in self._log_by_level.items() if deq
-            })
-            self._logs_dirty = False
+            await self.storage.aset("__ep_logs__", snapshot)
         except Exception:
-            pass
+            self._logs_dirty = True
 
     def _purge_old_logs(self):
         """按保留天数清理过期日志（解析失败的时间戳保留，不误删）"""
@@ -300,18 +303,19 @@ class EventLogMixin:
         while True:
             await asyncio.sleep(5)
             if self._events_dirty:
-                self._persist_events()
+                await self._persist_events()
             if self._logs_dirty:
                 self._purge_old_logs()
-                self._persist_logs()
+                await self._persist_logs()
+            await self._flush_audit()
 
-    def _restore_persisted_data(self):
+    async def _restore_persisted_data(self):
         try:
-            events = self.storage.get("__ep_events__")
+            events = await self.storage.aget("__ep_events__")
             if isinstance(events, list):
                 self._event_log = events[-self._max_log :]
                 # 优先读单独持久化的真实总数；旧数据无该键时回退 len(缓冲)
-                total = self.storage.get("__ep_event_total__")
+                total = await self.storage.aget("__ep_event_total__")
                 if isinstance(total, int) and total >= 0:
                     self._total_event_count = max(
                         self._total_event_count, total, len(events)
@@ -323,7 +327,7 @@ class EventLogMixin:
         except Exception:
             pass
         try:
-            logs = self.storage.get("__ep_logs__")
+            logs = await self.storage.aget("__ep_logs__")
             if isinstance(logs, dict):
                 for lvl, entries in logs.items():
                     if not isinstance(entries, list):
@@ -364,17 +368,22 @@ class EventLogMixin:
         self._audit_log.append(entry)
         if len(self._audit_log) > self._max_audit_log:
             self._audit_log = self._audit_log[-self._max_audit_log :]
-        self._persist_audit()
+        self._audit_dirty = True
 
-    def _persist_audit(self):
+    async def _flush_audit(self):
+        """审计日志落盘；由 flush loop 定期调用，重启类操作前显式调用"""
+        if not getattr(self, "_audit_dirty", False):
+            return
+        snapshot = self._audit_log[-self._max_audit_log :]
+        self._audit_dirty = False
         try:
-            self.storage.set("__ep_audit__", self._audit_log[-self._max_audit_log :])
+            await self.storage.aset("__ep_audit__", snapshot)
         except Exception:
-            pass
+            self._audit_dirty = True
 
-    def _restore_audit_data(self):
+    async def _restore_audit_data(self):
         try:
-            logs = self.storage.get("__ep_audit__")
+            logs = await self.storage.aget("__ep_audit__")
             if isinstance(logs, list):
                 self._audit_log = logs[-self._max_audit_log :]
         except Exception:

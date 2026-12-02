@@ -30,6 +30,7 @@ class ApiFrameworkMixin:
                 await self.sdk.restart()
 
         self._add_audit_log("restart_framework", "", request)
+        await self._flush_audit()
         asyncio.create_task(_delayed_restart())
         supervised = None
         is_sup = getattr(self.sdk, "is_supervised", None)
