@@ -137,10 +137,10 @@
     object-fit: contain;
 }
 
-/* 兜底首字母头像：accent-soft 底 + 主文字色，全部 token 化（不按模块名哈希取色） */
+/* 兜底首字母头像：中性底 + 次级文字色，全部 token 化（不按模块名哈希取色） */
 .module-ico:has(.module-ico-initial) {
-    background: var(--accent-soft);
-    border-color: color-mix(in srgb, var(--accent) 25%, transparent);
+    background: var(--bg-s);
+    border-color: color-mix(in srgb, var(--bd) 60%, transparent);
 }
 
 .module-ico-initial {
