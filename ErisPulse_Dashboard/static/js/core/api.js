@@ -74,6 +74,11 @@ export async function fetchAdapterLogos() {
   if (d && d.logos) _adapterLogos = d.logos;
 }
 
+/** 登录后的全局预加载：适配器 logo 与商店索引 */
+export async function preloadModuleAssets() {
+  await Promise.all([fetchAdapterLogos(), ensureStoreIndex()]);
+}
+
 export function getAdapterLogo(name) {
   if (!name) return null;
   var low = name.toLowerCase(),
@@ -130,6 +135,7 @@ export function _botAvatarFallback(el) {
 
 // 分类线性图标（索引 category 编号 → 内联 SVG），与官网市场的占位图标同一套语义
 const _CATEGORY_ICONS = {
+  0: '<path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/>',
   1: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-2.4z"/>',
   2: '<rect x="2" y="7" width="20" height="10" rx="4"/><path d="M7 11v3M5.5 12.5h3M15.5 11.5h.01M18 13.5h.01"/>',
   3: '<path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h10M18 18h2"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="16" cy="18" r="2"/>',
@@ -139,42 +145,120 @@ const _CATEGORY_ICONS = {
   7: '<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>',
 };
 
-/**
- * 模块图标统一回退链（商店与模块管理共用）：
- *   ① 索引 logo → ② 适配器 logo → ③ 分类线性图标 → ④ 首字母。
- * 图片加载成功后隐藏占位元素；加载失败时占位继续显示。
- * @param {object} m 条目：{ name, logo?, repository?, category?, type? }
- * @param {object} [cls] 类名覆盖：{ tile, initial, img }
- * @returns {string} HTML 片段
- */
+/** 模块图标占位：索引 category 对应的线性图标；适配器无分类时用插头 */
 export function moduleIcon(m, cls) {
   m = m || {};
-  var name = String(m.name || "?");
+  var name = String(m.name || "");
   var tileCls = (cls && cls.tile) || "module-ico";
   var initCls = (cls && cls.initial) || "module-ico-initial";
   var isAd = m.type === "adapter" || /adapter$/i.test(name);
-  var initial = '<span class="' + initCls + '">' + String(name.trim().charAt(0) || "?").toUpperCase() + "</span>";
-  var catIcon = "";
   var cat = parseInt(m.category, 10);
-  if (_CATEGORY_ICONS[cat]) {
-    catIcon = '<span class="' + initCls + ' ' + initCls + '-cat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + _CATEGORY_ICONS[cat] + "</svg></span>";
-  }
-  var src = "";
-  if (m.logo) {
-    src = m.logo;
-  } else {
-    var brand = isAd ? getAdapterLogo(name) : null;
-    if (brand) {
-      src = brand;
-    }
-  }
-  // 占位链：分类图标优先于首字母；图片层在占位之上
-  var placeholder = catIcon || initial;
+  var glyph = _CATEGORY_ICONS[cat] || (isAd ? _CATEGORY_ICONS[6] : _CATEGORY_ICONS[0]);
+  var placeholder = '<span class="' + initCls + ' ' + initCls + '-cat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + glyph + '</svg></span>';
+  var lg = m.logo;
+  if (lg && _sharedLogoUrls && _sharedLogoUrls[lg]) lg = "";
+  var src = lg || (isAd ? getAdapterLogo(name) : "") || "";
   if (!src) return '<span class="' + tileCls + '">' + placeholder + "</span>";
   return (
     '<span class="' + tileCls + '">' +
     placeholder +
-    '<img src="' + esc(src) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onload="this.parentElement.classList.add(&#39;has-img&#39;)">' +
+    '<img src="' + esc(src) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">' +
     "</span>"
   );
+}
+
+
+// 商店索引（packages.json）的全局单例：模块图标在商店/模块管理/组件配置/包管理各页共用同一份数据
+var _storeIndex = null;
+var _sharedLogoUrls = null;
+
+// 被 2+ 个条目共用的 logo 是类目默认占位图：回退链跳过它，让专属 logo / 分类图标接管
+function _markSharedLogos(pk) {
+  if (!pk) { _sharedLogoUrls = null; return; }
+  var seen = {};
+  var groups = [pk.modules || {}, pk.adapters || {}];
+  for (var g = 0; g < groups.length; g++) {
+    for (var k in groups[g]) {
+      var lg = groups[g][k] && groups[g][k].logo;
+      if (lg) seen[lg] = (seen[lg] || 0) + 1;
+    }
+  }
+  _sharedLogoUrls = {};
+  for (var u in seen) if (seen[u] > 1) _sharedLogoUrls[u] = true;
+}
+var _storeIndexPromise = null;
+var _storeIndexCacheKey = "__ep_store_v2__";
+var _storeIndexTtl = 4 * 3600 * 1000;
+
+/**
+ * 取商店索引（内存优先，其次 localStorage，最后请求远端）；并发调用共用同一个请求
+ * @returns {Promise<object|null>} { modules: {...}, adapters: {...} }
+ */
+export async function ensureStoreIndex() {
+  if (_storeIndex) return _storeIndex;
+  if (_storeIndexPromise) return _storeIndexPromise;
+  _storeIndexPromise = (async function () {
+    try {
+      var c = JSON.parse(localStorage.getItem(_storeIndexCacheKey) || "null");
+      if (c && c.packages && Date.now() - c.ts < _storeIndexTtl) {
+        _storeIndex = c.packages;
+        _markSharedLogos(_storeIndex);
+        return _storeIndex;
+      }
+    } catch (e) {}
+    var resp = await api("/api/store/remote");
+    if (resp && resp.packages) {
+      _storeIndex = resp.packages;
+      _markSharedLogos(_storeIndex);
+      try {
+        localStorage.setItem(_storeIndexCacheKey, JSON.stringify({ ts: Date.now(), packages: _storeIndex }));
+      } catch (e) {}
+    }
+    return _storeIndex;
+  })();
+  return _storeIndexPromise;
+}
+
+/** 当前已加载的商店索引（未加载时为 null，不触发请求） */
+export function getStoreIndex() {
+  return _storeIndex;
+}
+
+/** 用新数据覆盖内存中的索引（store 页强制刷新后同步） */
+export function setStoreIndex(pk) {
+  _storeIndex = pk || null;
+  _markSharedLogos(_storeIndex);
+}
+
+/**
+ * 按模块名查商店索引条目（大小写不敏感；模块名与 PyPI 包名都可命中）
+ * @param {string} name 模块名
+ * @returns {object|null} 条目，附带 name 与 type
+ */
+export function storeItemByName(name) {
+  if (!_storeIndex || !name) return null;
+  var low = String(name).toLowerCase();
+  var kinds = ["modules", "adapters"];
+  for (var i = 0; i < kinds.length; i++) {
+    var g = _storeIndex[kinds[i]] || {};
+    for (var k in g) {
+      var it = g[k];
+      if (k.toLowerCase() === low || String((it && it.package) || "").toLowerCase() === low) {
+        return Object.assign({}, it, { name: k, type: kinds[i] === "adapters" ? "adapter" : "module" });
+      }
+    }
+  }
+  return null;
+}
+
+/**
+ * 模块图标（按名）：合并商店索引条目后走 moduleIcon；索引未命中时仅凭名称回退
+ * @param {string} name 模块名
+ * @param {object} [extra] 附加字段（type 等）
+ * @param {object} [cls] 类名覆盖
+ * @returns {string} HTML
+ */
+export function moduleIconByName(name, extra, cls) {
+  var meta = storeItemByName(name) || {};
+  return moduleIcon(Object.assign({}, meta, extra || {}, { name: name }), cls);
 }

@@ -3,6 +3,7 @@
 let _modulesLoaded = false;
 
 export async function loadModules() {
+  ensureStoreIndex();
   const d = await api("/api/modules");
   if (!d) return;
   // 骨架只在本次会话首次进页显示（含请求失败的情形，不留永久占位）
@@ -376,7 +377,7 @@ export function renderPluginRow(m, isAd) {
   }
 
   // 图标：moduleIcon 回退链
-  var icoHtml = moduleIcon(m, { tile: "module-ico", initial: "module-ico-initial" });
+  var icoHtml = moduleIconByName(m.name, { type: m.type }, { tile: "module-ico", initial: "module-ico-initial" });
   var html =
     '<div class="module-card' +
     (isAd ? " is-adapter" : "") +

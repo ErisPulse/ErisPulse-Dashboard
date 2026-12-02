@@ -1620,7 +1620,7 @@ html.store-selecting .store-grid {
 
 
 store-ico-tile:has(img) .store-ico-initial,
-store-ico-tile:has(img) .store-ico-initial-cat { visibility: hidden; }
+.store-ico-tile:has(img) .store-ico-initial-cat { visibility: hidden; }
 
 /* 包管理行图标 */
 .pkg-row {
@@ -1630,7 +1630,7 @@ store-ico-tile:has(img) .store-ico-initial-cat { visibility: hidden; }
     padding: 12px 16px;
     margin-bottom: 8px;
     border-radius: var(--radius-md, 12px);
-    background: color-mix(in srgb, var(--card-bg) 72%, transparent);
+    background: var(--bg-t);
     border: 1px solid var(--bd);
 }
 .pkg-ico {
@@ -1688,3 +1688,32 @@ store-ico-tile:has(img) .store-ico-initial-cat { visibility: hidden; }
 }
 @keyframes store-spin { to { transform: rotate(360deg); } }
 
+/* 包管理行图标瓦片 */
+.pkg-ico-tile {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+}
+.pkg-ico-tile img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    padding: 3px;
+    object-fit: contain;
+}
+.pkg-ico-initial {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--tx-s);
+}
+.pkg-ico-initial-cat svg { width: 18px; height: 18px; opacity: .85; }
+.pkg-ico-tile:has(img) .pkg-ico-initial,
+.pkg-ico-tile:has(img) .pkg-ico-initial-cat { visibility: hidden; }
