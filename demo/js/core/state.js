@@ -53,6 +53,7 @@ window._storeTimer = undefined;
 window._epAutoTimer = null;
 window._selectedStoreTags = new Set();
 window._selectedStoreCategory = "all";
+window._selectedStoreAuthor = "";
 window._storeTagMulti = null;
 window._installTaskIds = new Map();
 window._uploadState = { file: null, taskId: null, uploaded: false };

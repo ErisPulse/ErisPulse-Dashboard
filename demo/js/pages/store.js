@@ -1,9 +1,10 @@
 import { cmpVer } from "../core/utils.js";
+import { moduleIcon, ensureStoreIndex, setStoreIndex } from "../core/api.js";
 // ErisPulse Dashboard – pages/store
 
 export function debounceStore() {
   clearTimeout(_storeTimer);
-  _storeTimer = setTimeout(loadStore, 300);
+  _storeTimer = setTimeout(function () { if (_storeItems) renderStore(); else loadStore(); }, 300);
 }
 
 const STORE_CACHE_KEY = "__ep_store_v2__",
@@ -131,7 +132,7 @@ export function _renderStoreCategories(pk) {
       host.querySelectorAll(".store-cat-chip").forEach(function (b) {
         b.classList.toggle("active", b === btn);
       });
-      loadStore();
+      renderStore();
     };
   });
 }
@@ -172,7 +173,7 @@ export function _renderStoreTags(data) {
       emptyText: t("no_matches"),
       countLabel: t("ep_selected"),
       onChange: function () {
-        loadStore();
+        renderStore();
       },
     });
   } else {
@@ -181,239 +182,294 @@ export function _renderStoreTags(data) {
 }
 
 let _storeLoaded = false;
+/** 新上架判定窗口（天） */
+const STORE_NEW_WINDOW_DAYS = 30;
+/** 归一化后的商店条目缓存（hidden 已剔除）；null = 尚未加载 */
+let _storeItems = null;
+/** 已安装版本快照（包名小写 → 版本） */
+let _storeInstalled = {};
 
-export async function loadStore(forceRefresh) {
-  // 骨架只在本次会话首次进页显示（含请求失败的情形，不留永久占位）
-  if (!_storeLoaded) uxSkeleton("storeGrid", 4);
-  _storeLoaded = true;
-  const q = document.getElementById("storeSearch")?.value?.toLowerCase() || "";
-  const typeFilter = document.getElementById("storeTypeFilter")?.value || "all";
-  let remotePackages = null;
+/** 条目是否处于新上架窗口内 */
+function _storeIsNew(item) {
+  var ts = Date.parse(item.submitted_at || "") || 0;
+  return ts > 0 && Date.now() - ts <= STORE_NEW_WINDOW_DAYS * 86400000;
+}
 
-  // 远程注册表数据变化少，可缓存；但已安装版本必须实时获取
-  if (!forceRefresh) {
-    try {
-      const c = JSON.parse(localStorage.getItem(STORE_CACHE_KEY));
-      if (c && c.packages && Date.now() - c.ts < STORE_CACHE_TTL)
-        remotePackages = c.packages;
-    } catch (e) {}
-  }
-  if (!remotePackages) {
-    const resp = await api("/api/store/remote");
+/** 索引条目归一化：合并 modules/adapters，补 type 与 name，剔除 hidden */
+function _storeNormalize(pk) {
+  var out = [];
+  ["modules", "adapters"].forEach(function (kind) {
+    Object.keys((pk && pk[kind]) || {}).forEach(function (n) {
+      var item = pk[kind][n];
+      if (!item || item.hidden) return;
+      out.push(Object.assign({}, item, { name: n, type: kind === "adapters" ? "adapter" : "module" }));
+    });
+  });
+  return out;
+}
+
+/** 从已安装列表构建版本快照 */
+function _storeInstalledFrom(instResp) {
+  var m = {};
+  if (instResp && Array.isArray(instResp.packages))
+    instResp.packages.forEach(function (p) {
+      if (p.name) m[p.name.toLowerCase()] = p.version || "";
+    });
+  return m;
+}
+
+/**
+ * 取数层：远程索引（localStorage 缓存）+ 已安装版本（实时）。
+ */
+async function _storeFetch(forceRefresh) {
+  var remotePackages = null;
+  if (forceRefresh) {
+    // 带 ?force=true 穿透后端缓存，并同步全局单例
+    var resp = await api("/api/store/remote?force=true");
     if (resp && resp.packages) {
       remotePackages = resp.packages;
-      localStorage.setItem(
-        STORE_CACHE_KEY,
-        JSON.stringify({ ts: Date.now(), packages: remotePackages }),
-      );
+      setStoreIndex(remotePackages);
+      localStorage.setItem(STORE_CACHE_KEY, JSON.stringify({ ts: Date.now(), packages: remotePackages }));
     }
+  } else {
+    remotePackages = await ensureStoreIndex();
   }
+  var instResp = await api("/api/packages");
+  if (!remotePackages) return null;
+  return { packages: remotePackages, installed_versions: _storeInstalledFrom(instResp) };
+}
 
-  // 已安装版本始终实时获取（不缓存）
-  const instResp = await api("/api/packages");
-  const installedVersions = {};
-  if (instResp && Array.isArray(instResp.packages)) {
-    instResp.packages.forEach(function (p) {
-      if (p.name) installedVersions[p.name.toLowerCase()] = p.version || "";
+/**
+ * 渲染层：纯内存，不触网。筛选控件变化、搜索输入都只走这里。
+ */
+export function renderStore() {
+  if (!_storeItems) return;
+  var q = (document.getElementById("storeSearch")?.value || "").toLowerCase();
+  var typeFilter = document.getElementById("storeTypeFilter")?.value || "all";
+  var sortMode = document.getElementById("storeSort")?.value || "default";
+
+  var f = _storeItems.filter(function (i) {
+    if (typeFilter !== "all" && i.type !== typeFilter) return false;
+    if (_selectedStoreAuthor && i.author !== _selectedStoreAuthor) return false;
+    if (_selectedStoreCategory !== "all") {
+      var id = parseInt(i.category, 10);
+      var known = STORE_CATEGORIES.some(function (c) { return c.id === id; });
+      if (_selectedStoreCategory === "none") { if (known) return false; }
+      else if (id !== parseInt(_selectedStoreCategory, 10)) return false;
+    }
+    if (q && (i.name + (i.description || "") + (i.package || "")).toLowerCase().indexOf(q) < 0) return false;
+    if (_selectedStoreTags.size > 0) {
+      var tags = Array.isArray(i.tags) ? i.tags : [];
+      var hit = false;
+      for (var ti = 0; ti < tags.length; ti++) if (_selectedStoreTags.has(tags[ti])) { hit = true; break; }
+      if (!hit) return false;
+    }
+    return true;
+  });
+
+  if (sortMode === "name") {
+    f.sort(function (a, b) { return String(a.name).localeCompare(String(b.name)); });
+  } else if (sortMode === "newest") {
+    f.sort(function (a, b) { return (b.submitted_at || "").localeCompare(a.submitted_at || ""); });
+  } else {
+    // 默认排序三层：推荐置顶 → 新上架（按上架时间倒序）→ 其余保持索引顺序
+    var rank = function (i) { return i.featured ? 0 : _storeIsNew(i) ? 1 : 2; };
+    f.sort(function (a, b) {
+      var ra = rank(a), rb = rank(b);
+      if (ra !== rb) return ra - rb;
+      if (ra === 1) return (b.submitted_at || "").localeCompare(a.submitted_at || "");
+      return 0;
     });
   }
 
-  const d = { packages: remotePackages, installed_versions: installedVersions };
-  if (!d || !d.packages) {
-    document.getElementById("storeGrid").innerHTML =
-      '<div class="empty-state" style="grid-column:span 3"><p>' +
-      t("failed_registry") +
-      "</p></div>";
+  var grid = document.getElementById("storeGrid");
+  grid.innerHTML = f.length
+    ? f.map(_storeCardHtml).join("")
+    : _storeItems.length
+      ? _storeEmptyHtml(t("store_no_match"), t("store_clear_filters"), true)
+      : _storeEmptyHtml(t("no_packages"), "", false);
+  var clearBtn = grid.querySelector("[data-store-clear]");
+  if (clearBtn) clearBtn.onclick = _storeClearFilters;
+  _renderStoreSummary(f.length);
+  _renderStoreAuthorChip();
+  updateBatchBar();
+}
+
+function _storeEmptyHtml(text, actionText, showAction) {
+  return (
+    '<div class="empty-state" style="grid-column: 1 / -1">' +
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>' +
+    "<p>" + esc(text) + "</p>" +
+    (showAction ? '<button class="btn btn-secondary btn-sm" data-store-clear>' + esc(actionText) + "</button>" : "") +
+    "</div>"
+  );
+}
+
+/** 清空商店全部筛选条件 */
+function _storeClearFilters() {
+  var search = document.getElementById("storeSearch");
+  if (search) search.value = "";
+  var typeSel = document.getElementById("storeTypeFilter");
+  if (typeSel) typeSel.value = "all";
+  _selectedStoreCategory = "all";
+  _selectedStoreTags.clear();
+  _selectedStoreAuthor = "";
+  document.querySelectorAll("#storeCategoryChips .store-cat-chip").forEach(function (b) {
+    b.classList.toggle("active", b.getAttribute("data-cat") === "all");
+  });
+  renderStore();
+}
+
+/** 作者筛选 chip：仅在按作者筛选时出现，点击移除 */
+function _renderStoreAuthorChip() {
+  var el = document.getElementById("storeAuthorChip");
+  if (!el) return;
+  el.hidden = !_selectedStoreAuthor;
+  var nm = document.getElementById("storeAuthorChipName");
+  if (nm) nm.textContent = _selectedStoreAuthor || "";
+}
+
+/** 结果计数摘要行 */
+function _renderStoreSummary(n) {
+  var el = document.getElementById("storeSummary");
+  if (el) el.textContent = t("store_summary").replace("{n}", String(n));
+}
+
+/**
+ * 图标回退：索引 logo / 适配器 logo / 分类图标 / 首字母。
+ * 外链图带 onerror 自毁，露出下层占位（面板可能运行在访问不了 GitHub 的网络）。
+ */
+/** 卡片图标：走公共回退链 moduleIcon（与模块管理页同源） */
+function _storeIconHtml(i) {
+  return moduleIcon(i, { tile: "store-ico-tile", initial: "store-ico-initial" });
+}
+
+/** 单条卡片 HTML（事件走 data-* 委托，不拼内联 JS 串） */
+function _storeCardHtml(i) {
+  var pkgLower = (i.package || "").toLowerCase();
+  var installedVer = _storeInstalled[pkgLower] || "";
+  var isInstalled = !!installedVer;
+  var hasUpdate = isInstalled && cmpVer(i.version, installedVer) > 0;
+  var statusBadge = "";
+  var actionBtn = "";
+  if (hasUpdate) {
+    statusBadge = '<span class="chip chip-wr store-status-chip">' + t("store_update_available") + "</span>";
+    actionBtn = '<button class="btn btn-primary btn-sm" data-store-act="upgrade" data-package="' + esc(i.package) + '">' + t("pkg_upgrade") + "</button>";
+  } else if (isInstalled) {
+    statusBadge = '<span class="chip chip-ok store-status-chip">v' + esc(installedVer) + "</span>";
+    actionBtn = '<span class="store-installed-flag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>' + t("store_installed") + "</span>";
+  } else {
+    actionBtn = '<button class="btn btn-primary btn-sm" data-store-act="install" data-package="' + esc(i.package) + '">' + t("install") + "</button>";
+  }
+  var catName = _categoryName(i);
+  var catBadge = catName ? '<span class="chip chip-cat">' + esc(catName) + "</span>" : "";
+  var typeBadge = '<span class="chip ' + (i.type === "adapter" ? "chip-wr" : "chip-pr") + ' store-type-chip">' + (i.type === "adapter" ? t("category_platform") : t("store_type_module")) + "</span>";
+  // 推荐与新上架角标
+  var rankBadge = "";
+  if (i.featured) rankBadge = '<span class="chip chip-featured">★ ' + t("store_featured") + "</span>";
+  else if (_storeIsNew(i)) rankBadge = '<span class="chip chip-new">' + t("store_badge_new") + "</span>";
+  // 标签：最多 3 个，其余折为 +N（单行固定高度，卡片等高）
+  var tags = Array.isArray(i.tags) ? i.tags : [];
+  var shownTags = tags.slice(0, 3);
+  var restTags = tags.length - shownTags.length;
+  var tagBadges = tags.length
+    ? '<div class="store-card-tags">' +
+      shownTags.map(function (tg) { return '<span class="store-card-tag">' + esc(tg) + "</span>"; }).join("") +
+      (restTags > 0 ? '<span class="store-card-tag store-card-tag-more">+' + restTags + "</span>" : "") +
+      "</div>"
+    : "";
+  // 作者行：文字 + GitHub 头像（由仓库地址推导；加载失败自毁）
+  var author = esc(i.author || "");
+  var repo = String(i.repository || "");
+  var ghOwner = (repo.match(/^https?:\/\/github\.com\/([^/]+)\//i) || [])[1];
+  var authorHtml = author
+    ? '<div class="store-card-author' + (_selectedStoreAuthor && i.author === _selectedStoreAuthor ? " is-active" : "") + '" data-store-author="' + author + '" title="' + esc(t("store_filter_by_author")) + '">' +
+      (ghOwner ? '<img class="store-author-ava" src="https://github.com/' + esc(ghOwner) + '.png?size=64" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">' : "") +
+      "<span>" + author + "</span></div>"
+    : "";
+  return (
+    '<div class="store-card' + (hasUpdate ? " store-card-update" : "") + '" data-package="' + esc(i.package) + '" data-type="' + esc(i.type) + '">' +
+    '<div class="store-card-head">' +
+    '<input type="checkbox" class="store-card-check" data-pkg="' + esc(i.package) + '">' +
+    '<span class="store-ico' + (i.type === "adapter" ? " is-adapter" : "") + '">' + _storeIconHtml(i) + "</span>" +
+    '<div class="store-card-title">' +
+    '<span class="store-name" title="' + esc(i.name) + '">' + esc(i.name) + "</span>" +
+    '<span class="store-pkg" title="' + esc(i.package) + '">' + esc(i.package) + "</span>" +
+    '<div class="store-card-badges">' + typeBadge + catBadge + rankBadge + statusBadge + "</div>" +
+    "</div></div>" +
+    '<div class="store-card-desc">' + esc(i.description || "-") + "</div>" +
+    tagBadges + authorHtml +
+    '<div class="store-card-foot">' +
+    '<span class="store-ver">v' + esc(i.version || "?") +
+    (hasUpdate ? ' <span class="store-ver-old">v' + esc(installedVer) + "</span>" : "") + "</span>" +
+    '<div class="store-card-foot-actions">' + actionBtn +
+    '<button class="store-card-detail-btn" data-store-act="detail" data-package="' + esc(i.package) + '" title="' + t("view_detail") + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></button>' +
+    "</div></div></div>"
+  );
+}
+
+/** 网格事件委托：卡片点击开详情；安装/升级/复选框各自处理 */
+function _storeBindGrid() {
+  var grid = document.getElementById("storeGrid");
+  if (!grid || grid.dataset.storeBound) return;
+  grid.dataset.storeBound = "1";
+  grid.addEventListener("click", function (e) {
+    var act = e.target.closest("[data-store-act]");
+    if (act) {
+      e.stopPropagation();
+      var pkg = act.getAttribute("data-package");
+      var kind = act.getAttribute("data-store-act");
+      if (kind === "install") installPkg(pkg);
+      else if (kind === "upgrade") upgradePkg(pkg);
+      else if (kind === "detail") {
+        var item = _storeItems.find(function (x) { return x.package === pkg; });
+        if (item) openPkgDetail(item.name, pkg, item.type);
+      }
+      return;
+    }
+    var authorEl = e.target.closest(".store-card-author");
+    if (authorEl) {
+      e.stopPropagation();
+      var a = authorEl.getAttribute("data-store-author");
+      _selectedStoreAuthor = _selectedStoreAuthor === a ? "" : a;
+      renderStore();
+      return;
+    }
+    if (e.target.closest(".store-card-check")) { updateBatchBar(); return; }
+    var card = e.target.closest(".store-card");
+    if (card) {
+      var it = _storeItems.find(function (x) { return x.package === card.getAttribute("data-package"); });
+      if (it) openPkgDetail(it.name, it.package, it.type);
+    }
+  });
+}
+
+/** 清除全部卡片的安装中状态（安装任务结束时调用） */
+export function clearStoreBusy() {
+  document.querySelectorAll(".store-card.is-busy").forEach(function (c) { c.classList.remove("is-busy"); });
+}
+
+/** 入口：取数（首次/强制）→ 重建控件（数据变化时）→ 渲染 */
+export async function loadStore(forceRefresh) {
+  if (!_storeLoaded) { uxSkeleton("storeGrid", 6); _storeLoaded = true; }
+  _storeBindGrid();
+  if (forceRefresh || !_storeItems) {
+    var data = await _storeFetch(forceRefresh);
+    if (data && data.packages) {
+      _storeItems = _storeNormalize(data.packages);
+      _storeInstalled = data.installed_versions || {};
+      _renderStoreCategories(data.packages);
+      _renderStoreTags(data.packages);
+    }
+  } else {
+    // 已有索引：只刷新已安装版本（安装完成后状态会变）
+    _storeInstalled = _storeInstalledFrom(await api("/api/packages"));
+  }
+  if (!_storeItems) {
+    document.getElementById("storeGrid").innerHTML = _storeEmptyHtml(t("failed_registry"), "", false);
     return;
   }
-  const pk = d.packages;
-
-  // 渲染分类 chips 与标签筛选项
-  _renderStoreCategories(pk);
-  _renderStoreTags(pk);
-
-  const all = [
-    ...Object.entries(pk.modules || {}).map(([n, i]) => ({
-      ...i,
-      name: n,
-      type: "module",
-    })),
-    ...Object.entries(pk.adapters || {}).map(([n, i]) => ({
-      ...i,
-      name: n,
-      type: "adapter",
-    })),
-  ];
-  // 多层筛选
-  var f = all;
-  if (typeFilter !== "all") {
-    f = f.filter(function (i) {
-      return i.type === typeFilter;
-    });
-  }
-  if (q) {
-    f = f.filter(function (i) {
-      return (i.name + i.description + i.package).toLowerCase().indexOf(q) >= 0;
-    });
-  }
-  if (_selectedStoreTags.size > 0) {
-    f = f.filter(function (i) {
-      var tags = i.tags;
-      if (!Array.isArray(tags)) return false;
-      for (var ti = 0; ti < tags.length; ti++) {
-        if (_selectedStoreTags.has(tags[ti])) return true;
-      }
-      return false;
-    });
-  }
-  if (_selectedStoreCategory !== "all") {
-    f = f.filter(function (i) {
-      var cid = parseInt(i.category, 10);
-      if (_selectedStoreCategory === "none") return !cid;
-      return cid === Number(_selectedStoreCategory);
-    });
-  }
-  var sortMode = document.getElementById("storeSort")?.value || "default";
-  if (sortMode === "name") {
-    f.sort(function (a, b) {
-      return (a.name || "").localeCompare(b.name || "");
-    });
-  } else if (sortMode === "newest") {
-    f.sort(function (a, b) {
-      return (b.submitted_at || "").localeCompare(a.submitted_at || "");
-    });
-  }
-  document.getElementById("storeGrid").innerHTML = f.length
-    ? f
-        .map((i) => {
-          const pkgLower = (i.package || "").toLowerCase();
-          const installedVer = installedVersions[pkgLower] || "";
-          const isInstalled = !!installedVer;
-          const hasUpdate = isInstalled && cmpVer(i.version, installedVer) > 0;
-          let statusBadge = "";
-          let actionBtn = "";
-          if (hasUpdate) {
-            statusBadge =
-              '<span class="chip chip-wr store-status-chip">' +
-              t("store_update_available") +
-              "</span>";
-            actionBtn =
-              '<button class="btn btn-primary btn-sm" onclick="event.stopPropagation();upgradePkg(\'' +
-              esc(i.package) +
-              "')\">" +
-              t("pkg_upgrade") +
-              "</button>";
-          } else if (isInstalled) {
-            statusBadge =
-              '<span class="chip chip-ok store-status-chip">v' +
-              esc(installedVer) +
-              "</span>";
-            actionBtn =
-              '<span class="store-installed-flag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>' +
-              t("active") +
-              "</span>";
-          } else {
-            actionBtn =
-              '<button class="btn btn-primary btn-sm" onclick="event.stopPropagation();installPkg(\'' +
-              esc(i.package) +
-              "')\">" +
-              t("install") +
-              "</button>";
-          }
-          // 分类徽章
-          var catName = _categoryName(i);
-          var catBadge = catName
-            ? '<span class="chip chip-cat">' + esc(catName) + "</span>"
-            : "";
-          // 标签徽章
-          var tagBadges = "";
-          if (Array.isArray(i.tags) && i.tags.length) {
-            tagBadges =
-              '<div class="store-card-tags">' +
-              i.tags
-                .map(function (t) {
-                  return '<span class="store-card-tag">' + esc(t) + "</span>";
-                })
-                .join("") +
-              "</div>";
-          }
-          // 图标瓦片三级回退（与模块管理页同链）：
-          // ① 源数据 logo_url 外链图片 → ② icon_svg 内联 SVG → ③ 名称首字母（accent-soft 底）
-          var icoInner;
-          if (i.logo_url) {
-            icoInner =
-              '<img src="' + esc(i.logo_url) + '" alt="" loading="lazy">';
-          } else if (i.icon_svg) {
-            icoInner = String(i.icon_svg);
-          } else {
-            icoInner = esc(((i.name || "?").trim().charAt(0) || "?").toUpperCase());
-          }
-          var detailArgs =
-            "'" + esc(i.name) + "','" + esc(i.package) + "','" + esc(i.type) + "'";
-          return (
-            '<div class="store-card' +
-            (hasUpdate ? " store-card-update" : "") +
-            '" onclick="openPkgDetail(' +
-            detailArgs +
-            ')">' +
-            '<div class="store-card-head">' +
-            '<input type="checkbox" class="store-card-check" data-pkg="' +
-            esc(i.package) +
-            '" onclick="event.stopPropagation();updateBatchBar()">' +
-            '<span class="store-ico' +
-            (i.type === "adapter" ? " is-adapter" : "") +
-            '">' +
-            icoInner +
-            "</span>" +
-            // 名称行独占：标题块内名称在上（溢出省略 + 悬停完整名），
-            // 类型/分类/状态胶囊下沉为第二行标签组
-            '<div class="store-card-title">' +
-            '<span class="store-name" title="' +
-            esc(i.name) +
-            '">' +
-            esc(i.name) +
-            "</span>" +
-            '<span class="store-pkg" title="' +
-            esc(i.package) +
-            '">' +
-            esc(i.package) +
-            "</span>" +
-            '<div class="store-card-badges">' +
-            '<span class="chip ' +
-            (i.type === "adapter" ? "chip-wr" : "chip-pr") +
-            ' store-type-chip">' +
-            esc(i.type) +
-            "</span>" +
-            catBadge +
-            statusBadge +
-            "</div>" +
-            "</div>" +
-            "</div>" +
-            '<div class="store-card-desc">' +
-            esc(i.description || "-") +
-            "</div>" +
-            tagBadges +
-            '<div class="store-card-foot">' +
-            '<span class="store-ver">v' +
-            esc(i.version || "?") +
-            (hasUpdate
-              ? ' <span class="store-ver-old">v' + esc(installedVer) + "</span>"
-              : "") +
-            "</span>" +
-            '<div class="store-card-foot-actions">' +
-            actionBtn +
-            '<button class="store-card-detail-btn" onclick="event.stopPropagation();openPkgDetail(' +
-            detailArgs +
-            ')" title="' +
-            t("view_detail") +
-            '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></button>' +
-            "</div></div></div>"
-          );
-        })
-        .join("")
-    : '<div class="empty-state" style="grid-column: 1 / -1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><p>' +
-      t("no_packages") +
-      "</p></div>";
+  renderStore();
 }
 
 export function showInstallConfirm(pkg, isBatch) {
@@ -499,6 +555,8 @@ export async function installPkg(pkg) {
   });
   if (d && d.success && d.task_id) {
     _installTaskIds.set(d.task_id, pkg);
+    var busyCard = document.querySelector('.store-card[data-package="' + esc(pkg) + '"]');
+    if (busyCard) busyCard.classList.add("is-busy");
     toast(t("installing"), "");
   } else {
     toast(t("install_failed"), "er");
@@ -696,7 +754,7 @@ export async function openPkgDetail(name, pkg, type) {
 
   const descText = d.description || d.summary || "";
   if (descText && typeof marked !== "undefined") {
-    document.getElementById("pkgDetailDesc").innerHTML = marked.parse(descText);
+    document.getElementById("pkgDetailDesc").innerHTML = window.DOMPurify ? DOMPurify.sanitize(marked.parse(descText)) : marked.parse(descText);
   } else if (descText) {
     const cleanDesc = descText.replace(/<[^>]*>/g, "").substring(0, 2000);
     document.getElementById("pkgDetailDesc").innerHTML =
@@ -927,8 +985,18 @@ export function toggleStoreSelectAll() {
 export async function batchInstall() {
   if (!authed) return showLogin();
   const checked = document.querySelectorAll(".store-card-check:checked");
-  const pkgs = Array.from(checked).map((c) => c.dataset.pkg);
-  if (!pkgs.length) return;
+  // 已安装且为最新版的包不重复安装
+  const pkgs = Array.from(checked)
+    .map((c) => c.dataset.pkg)
+    .filter(function (p) {
+      var it = _storeItems.find(function (x) { return x.package === p; });
+      var v = _storeInstalled[p.toLowerCase()] || "";
+      return !(v && it && cmpVer(it.version, v) <= 0);
+    });
+  if (!pkgs.length) {
+    toast(t("batch_up_to_date"), "wr");
+    return;
+  }
   const opts = await showInstallConfirm(pkgs.join(", "), true);
   if (!opts) return;
   const body = { packages: pkgs };
@@ -941,6 +1009,10 @@ export async function batchInstall() {
   });
   if (d && d.success && d.task_id) {
     _installTaskIds.set(d.task_id, pkgs.join(", "));
+    pkgs.forEach(function (p) {
+      var bc = document.querySelector('.store-card[data-package="' + esc(p) + '"]');
+      if (bc) bc.classList.add("is-busy");
+    });
     toast(t("installing"), "");
   } else {
     toast(t("install_failed"), "er");

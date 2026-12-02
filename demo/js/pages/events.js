@@ -1,3 +1,4 @@
+import { fmtTime } from "../core/utils.js";
 // ErisPulse Dashboard – pages/events
 
 export function isHeartbeatEvent(e) {
@@ -9,11 +10,7 @@ export function isHeartbeatEvent(e) {
 }
 
 export function evHtml(e, count) {
-  const tm = new Date(e.time * 1000).toLocaleTimeString(getLocale(), {
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-  });
+  const tm = fmtTime(e.time);
   var denseCls = getEventDensity() === "compact" ? " ev-dense" : "";
   var type = e.type || "meta";
   var ico = EV_TYPE_ICONS[type] || EV_TYPE_ICONS.meta;

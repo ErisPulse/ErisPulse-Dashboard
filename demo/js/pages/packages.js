@@ -6,6 +6,7 @@ export function debouncePkgs() {
 }
 
 export async function loadPackages(forceRefresh) {
+  await ensureStoreIndex();
   const force = forceRefresh === true;
   // 首次进入渲染骨架占位
   if (!_pkgCache) {
@@ -87,6 +88,7 @@ export function renderPkgInstalled() {
 
       return (
         '<div class="pkg-row">' +
+        '<div class="pkg-ico">' + moduleIconByName(p.name, { type: p.type }, { tile: "pkg-ico-tile", initial: "pkg-ico-initial" }) + '</div>' +
         '<div class="pkg-info">' +
         '<div class="pkg-name-row">' +
         '<span class="pkg-name">' +
@@ -152,6 +154,7 @@ export async function loadPackageUpdates(forceRefresh) {
     .map((u) => {
       return (
         '<div class="pkg-row pkg-row-update">' +
+        '<div class="pkg-ico">' + moduleIconByName(u.name, { type: u.type }, { tile: "pkg-ico-tile", initial: "pkg-ico-initial" }) + '</div>' +
         '<div class="pkg-info">' +
         '<span class="pkg-name">' +
         esc(u.name) +
@@ -360,11 +363,17 @@ export async function loadGitPackages() {
       const btn = isUpdatable
         ? `<button class="btn btn-primary btn-xs" onclick="upgradeGitPkg('${urlEsc}')">${t("pkg_git_upgrade")}</button>`
         : "";
+      // 安装时间 + 版本备注（记录里存在才展示）
+      let metaExtra = "";
+      if (p.installed_at)
+        metaExtra +=
+          ` · ${esc(t("pkg_git_installed_at"))} ` +
+          new Date(p.installed_at * 1000).toLocaleString();
       return `
         <div class="pkg-row">
           <div class="pkg-info">
             <div class="pkg-git-url">${urlEsc}</div>
-            <div class="pkg-git-meta">${label}</div>
+            <div class="pkg-git-meta">${label}${metaExtra}</div>
           </div>
           <div class="pkg-row-side">${btn}</div>
         </div>`;
@@ -412,4 +421,3 @@ export async function uninstallPkg(pkgName) {
     toast(d?.error || t("action_failed"), "er");
   }
 }
-

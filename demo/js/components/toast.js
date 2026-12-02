@@ -4,7 +4,16 @@
 export function toast(msg, type) {
   const el = document.createElement("div");
   el.className =
-    "toast" + (type === "ok" ? " toast-ok" : type === "er" ? " toast-er" : "");
+    "toast" +
+    (type === "ok"
+      ? " toast-ok"
+      : type === "er"
+        ? " toast-er"
+        : type === "wr"
+          ? " toast-wr"
+          : "");
+  // 读屏播报：错误即时打断（alert），其余排队播报（status）
+  el.setAttribute("role", type === "er" ? "alert" : "status");
   el.textContent = msg;
   document.body.appendChild(el);
   requestAnimationFrame(() => {

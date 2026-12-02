@@ -396,19 +396,19 @@ body {
     animation: gentleFloat 5s ease-in-out infinite;
 }
 
-.anim-enter .about-feature {
+.anim-in.about-feature {
     opacity: 0;
     animation: bubbleIn 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
 }
 
-.anim-enter .about-feature:nth-child(even) {
+.anim-in.about-feature:nth-child(even) {
     animation-name: bubbleInRight;
 }
 
-.anim-enter .about-feature:nth-child(1) { animation-delay: 0.05s; }
-.anim-enter .about-feature:nth-child(2) { animation-delay: 0.12s; }
-.anim-enter .about-feature:nth-child(3) { animation-delay: 0.19s; }
-.anim-enter .about-feature:nth-child(4) { animation-delay: 0.26s; }
+.anim-in.about-feature:nth-child(1) { animation-delay: 0.05s; }
+.anim-in.about-feature:nth-child(2) { animation-delay: 0.12s; }
+.anim-in.about-feature:nth-child(3) { animation-delay: 0.19s; }
+.anim-in.about-feature:nth-child(4) { animation-delay: 0.26s; }
 
 @keyframes breatheGlow {
     0%,
@@ -471,7 +471,7 @@ select:focus {
 }
 
 
-/* Splash */
+/* Splash：玻璃面板 + accent 光斑漂移 + 流光进度 */
 .splash {
     position: fixed;
     inset: 0;
@@ -480,6 +480,7 @@ select:focus {
     align-items: center;
     justify-content: center;
     background: var(--bg-p);
+    overflow: hidden;
     transition: opacity 0.4s var(--ease-out-quart), visibility 0.4s var(--ease-out-quart);
 }
 
@@ -491,14 +492,30 @@ select:focus {
 
 .splash-bg {
     position: absolute;
-    inset: 0;
-    background: color-mix(in srgb, var(--accent) 6%, transparent);
-    animation: splashPulse 3s ease-in-out infinite;
+    width: 56vmax;
+    height: 56vmax;
+    border-radius: 50%;
+    top: -12vmax;
+    left: -8vmax;
+    background: radial-gradient(
+        circle,
+        color-mix(in srgb, var(--accent) 16%, transparent),
+        transparent 70%
+    );
+    animation: splashDrift 9s ease-in-out infinite alternate;
 }
 
-@keyframes splashPulse {
-    0%, 100% { opacity: 0.5; }
-    50%      { opacity: 1; }
+.splash-bg-2 {
+    top: auto;
+    left: auto;
+    bottom: -16vmax;
+    right: -10vmax;
+    animation-delay: -4.5s;
+}
+
+@keyframes splashDrift {
+    from { transform: translate(0, 0) scale(1); }
+    to   { transform: translate(9vmax, 6vmax) scale(1.18); }
 }
 
 .splash-content {
@@ -528,39 +545,55 @@ select:focus {
     letter-spacing: 0.22em;
     text-transform: uppercase;
     opacity: 0;
-    filter: none;
-    animation: subReveal 0.45s 0.55s cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
+    animation: subReveal 0.45s 0.45s cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
 }
 
 @keyframes subReveal {
-    from { opacity: 0; filter: none;  }
-    to   { opacity: 1; filter: none;  }
+    from { opacity: 0; }
+    to   { opacity: 1; }
 }
 
-.splash-dots {
-    margin-top: 32px;
-    display: flex;
-    gap: 6px;
-    justify-content: center;
+.splash-bar {
+    margin: 30px auto 0;
+    width: 180px;
+    height: 4px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--tx-p) 8%, transparent);
+    overflow: hidden;
     opacity: 0;
-    animation: subReveal 0.4s 0.85s cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
+    animation: subReveal 0.4s 0.6s cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
 }
 
-.splash-dots span {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: var(--accent);
-    animation: dotBounce 1.4s ease-in-out infinite;
+.splash-bar span {
+    display: block;
+    width: 45%;
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    animation: splashSweep 1.5s var(--ease-smooth) infinite;
 }
 
-.splash-dots span:nth-child(2) { animation-delay: 0.2s; }
-.splash-dots span:nth-child(3) { animation-delay: 0.4s; }
-
-@keyframes dotBounce {
-    0%, 80%, 100% {  opacity: 0.4; }
-    40%           {  opacity: 1; }
+@keyframes splashSweep {
+    from { transform: translateX(-110%); }
+    to   { transform: translateX(320%); }
 }
+
+.splash-stage {
+    margin-top: 12px;
+    min-height: 1.2em;
+    font-size: 0.78rem;
+    color: var(--tx-s);
+    letter-spacing: 0.04em;
+    opacity: 0;
+    animation: subReveal 0.4s 0.7s cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
+}
+
+/* 动效关闭档：光斑与流光静止 */
+html[data-anim="off"] .splash-bg,
+html[data-anim="off"] .splash-bar span {
+    animation: none;
+}
+
 :root {
     --radius-xs: 6px;
     --radius-sm: 8px;

@@ -1,3 +1,4 @@
+import { friendlyError } from "../core/utils.js";
 import { openAccountWizard } from "../components/account-wizard.js";
 // ErisPulse Dashboard – pages/component-config
 
@@ -1157,7 +1158,7 @@ export async function saveAdapterConfigField(el) {
     }, 1200);
     toast(t("adapter_config_saved"), "ok");
   } else {
-    toast(t("save_failed") + ": " + (d?.error || t("unknown_error")), "er");
+    toast(t("save_failed") + ": " + (d?.error ? friendlyError(d.error) : t("unknown_error")), "er");
   }
 }
 
@@ -1187,7 +1188,7 @@ export async function saveModuleConfigField(el) {
     }, 1200);
     toast(t("module_config_saved"), "ok");
   } else {
-    toast(t("save_failed") + ": " + (d?.error || t("unknown_error")), "er");
+    toast(t("save_failed") + ": " + (d?.error ? friendlyError(d.error) : t("unknown_error")), "er");
   }
 }
 
@@ -1238,7 +1239,7 @@ export async function saveAdapterConfigAll(platform) {
     }
   } else {
     toast(
-      t("save_failed") + ": " + (result?.error || t("unknown_error")),
+      t("save_failed") + ": " + (result?.error ? friendlyError(result.error) : t("unknown_error")),
       "er",
     );
     if (result?.errors) toast(result.errors.join(", "), "er");
@@ -1542,7 +1543,7 @@ export async function saveAdapterAccount(platform, accountName) {
     }
   } else {
     toast(
-      t("save_failed") + ": " + (result?.error || t("unknown_error")),
+      t("save_failed") + ": " + (result?.error ? friendlyError(result.error) : t("unknown_error")),
       "er",
     );
     if (result?.errors) toast(result.errors.join(", "), "er");
@@ -1580,7 +1581,7 @@ async function _addAdapterAccountLegacy(platform) {
     loadAdapterConfigDetail(platform);
   } else {
     toast(
-      t("save_failed") + ": " + (result?.error || t("unknown_error")),
+      t("save_failed") + ": " + (result?.error ? friendlyError(result.error) : t("unknown_error")),
       "er",
     );
   }
@@ -1610,13 +1611,14 @@ export async function removeAdapterAccount(platform, accountName) {
     loadAdapterConfigDetail(platform);
   } else {
     toast(
-      t("save_failed") + ": " + (result?.error || t("unknown_error")),
+      t("save_failed") + ": " + (result?.error ? friendlyError(result.error) : t("unknown_error")),
       "er",
     );
   }
 }
 
 export async function loadModuleConfigPage() {
+  await ensureStoreIndex();
   const d = await api("/api/modules");
   if (!d) return;
 
@@ -1646,8 +1648,7 @@ export async function loadModuleConfigPage() {
     var isActive = m.name === _moduleConfigCurrent;
     var cls = isActive ? " adapter-chip active" : " adapter-chip";
     var dotColor = m.loaded ? "var(--ok-c)" : m.enabled ? "var(--wr-c)" : "var(--tx-t)";
-    var iconSvg =
-      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:20px;height:20px;flex-shrink:0"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>';
+    var iconSvg = moduleIconByName(m.name, { type: "adapter" }, { tile: "cfg-tab-ico", initial: "cfg-tab-initial" });
     selectorHtml.push(
       '<div class="' +
         cls +
@@ -1812,7 +1813,7 @@ export async function saveModuleConfigAll(moduleName) {
     toast(t("module_config_saved"), "ok");
   } else {
     toast(
-      t("save_failed") + ": " + (result?.error || t("unknown_error")),
+      t("save_failed") + ": " + (result?.error ? friendlyError(result.error) : t("unknown_error")),
       "er",
     );
     if (result?.errors) toast(result.errors.join(", "), "er");

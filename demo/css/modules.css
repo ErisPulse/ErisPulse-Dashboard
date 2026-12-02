@@ -99,7 +99,7 @@
     cursor: pointer;
 }
 
-/* 图标瓦片：适配器用品牌 logo，模块用立方体图标 */
+/* 图标瓦片 */
 .module-ico {
     width: 38px;
     height: 38px;
@@ -120,27 +120,27 @@
 }
 
 .module-card.is-adapter .module-ico {
-    background: var(--accent-soft);
-    border-color: color-mix(in srgb, var(--accent) 30%, transparent);
-    color: var(--accent);
+    background: var(--bg-s);
+    border-color: color-mix(in srgb, var(--bd) 60%, transparent);
+    color: var(--tx-s);
 }
 
 .module-card.is-adapter .module-ico img {
-    width: 22px;
-    height: 22px;
+    width: 100%;
+    height: 100%;
     object-fit: contain;
 }
 
 .module-ico img {
-    width: 22px;
-    height: 22px;
+    width: 100%;
+    height: 100%;
     object-fit: contain;
 }
 
-/* 兜底首字母头像：accent-soft 底 + 主文字色，全部 token 化（不按模块名哈希取色） */
+/* 兜底首字母头像：中性底 + 次级文字色，全部 token 化（不按模块名哈希取色） */
 .module-ico:has(.module-ico-initial) {
-    background: var(--accent-soft);
-    border-color: color-mix(in srgb, var(--accent) 25%, transparent);
+    background: var(--bg-s);
+    border-color: color-mix(in srgb, var(--bd) 60%, transparent);
 }
 
 .module-ico-initial {
@@ -852,3 +852,21 @@
         padding: 8px 10px;
     }
 }
+
+/* 模块图标叠层（moduleIcon 输出）：占位在底，图片在上 */
+.module-ico { position: relative; overflow: hidden; }
+.module-ico img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    padding: 3px;
+    object-fit: contain;
+    border-radius: inherit;
+    z-index: 1;
+}
+.module-ico-initial-cat svg { width: 18px; height: 18px; opacity: .85; }
+
+
+.module-ico:has(img) .module-ico-initial,
+.module-ico:has(img) .module-ico-initial-cat { visibility: hidden; }
