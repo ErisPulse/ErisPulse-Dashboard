@@ -89,7 +89,7 @@ export async function _uploadFontFile(input) {
       body: JSON.stringify({ custom_fonts: list }),
     });
     initFontSelector();
-    applySettingFont(entry.url);
+    applySettingFont("custom:" + entry.url);
     toast(t("font_uploaded"), "ok");
   } else {
     toast((d && d.error) || t("font_upload_failed"), "er");
@@ -112,7 +112,7 @@ export async function _deleteCustomFont(url) {
     method: "PUT",
     body: JSON.stringify({ custom_fonts: list }),
   });
-  if (getFont() === url) applySettingFont("system");
+  if (getFont().replace(/^custom:/, "") === url) applySettingFont("system");
   initFontSelector();
 }
 
