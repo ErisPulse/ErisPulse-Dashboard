@@ -6,6 +6,7 @@ export function debouncePkgs() {
 }
 
 export async function loadPackages(forceRefresh) {
+  await ensureStoreIndex();
   const force = forceRefresh === true;
   // 首次进入渲染骨架占位
   if (!_pkgCache) {
@@ -87,6 +88,7 @@ export function renderPkgInstalled() {
 
       return (
         '<div class="pkg-row">' +
+        '<div class="pkg-ico">' + moduleIconByName(p.name, { type: p.type }, { tile: "pkg-ico-tile", initial: "pkg-ico-initial" }) + '</div>' +
         '<div class="pkg-info">' +
         '<div class="pkg-name-row">' +
         '<span class="pkg-name">' +
@@ -152,6 +154,7 @@ export async function loadPackageUpdates(forceRefresh) {
     .map((u) => {
       return (
         '<div class="pkg-row pkg-row-update">' +
+        '<div class="pkg-ico">' + moduleIconByName(u.name, { type: u.type }, { tile: "pkg-ico-tile", initial: "pkg-ico-initial" }) + '</div>' +
         '<div class="pkg-info">' +
         '<span class="pkg-name">' +
         esc(u.name) +
@@ -411,34 +414,4 @@ export async function uninstallPkg(pkgName) {
   } else {
     toast(d?.error || t("action_failed"), "er");
   }
-}
-
-/**
- * 包管理行图标：索引 logo / 适配器 logo 优先，首字母兜底。
- * @param {object} p { name, type? }
- * @returns {string} HTML
- */
-function _pkgIcon(p) {
-  var meta = null;
-  try {
-    var c = JSON.parse(localStorage.getItem("__ep_store_v2__") || "null");
-    if (c && c.packages) {
-      var low = String(p.name || "").toLowerCase();
-      var kinds = ["modules", "adapters"];
-      for (var i = 0; i < kinds.length; i++) {
-        var g = c.packages[kinds[i]] || {};
-        for (var k in g) if (k.toLowerCase() === low) { meta = Object.assign({ type: kinds[i] }, g[k], { name: k }); break; }
-        if (meta) break;
-      }
-    }
-  } catch (e) {}
-  var initial = (String(p.name || "?").trim().charAt(0) || "?").toUpperCase();
-  var placeholder = '<span class="pkg-ico-initial">' + initial + "</span>";
-  var src = (meta && meta.logo) || "";
-  if (!src && (p.type === "adapter" || /adapter$/i.test(p.name))) {
-    var brand = getAdapterLogo(p.name);
-    if (brand) src = brand;
-  }
-  if (!src) return placeholder;
-  return placeholder + '<img src="' + esc(src) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">';
 }

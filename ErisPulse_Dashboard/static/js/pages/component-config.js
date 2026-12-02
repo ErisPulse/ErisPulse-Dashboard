@@ -1618,6 +1618,7 @@ export async function removeAdapterAccount(platform, accountName) {
 }
 
 export async function loadModuleConfigPage() {
+  await ensureStoreIndex();
   const d = await api("/api/modules");
   if (!d) return;
 
@@ -1647,7 +1648,7 @@ export async function loadModuleConfigPage() {
     var isActive = m.name === _moduleConfigCurrent;
     var cls = isActive ? " adapter-chip active" : " adapter-chip";
     var dotColor = m.loaded ? "var(--ok-c)" : m.enabled ? "var(--wr-c)" : "var(--tx-t)";
-    var iconSvg = _cfgTabIcon(m.name);
+    var iconSvg = moduleIconByName(m.name, { type: "adapter" }, { tile: "cfg-tab-ico", initial: "cfg-tab-initial" });
     selectorHtml.push(
       '<div class="' +
         cls +
@@ -1899,32 +1900,4 @@ export function startRenameAccount(platform, accountName, el) {
       done(true);
     }, 120);
   }
-}
-
-/** 按模块名查商店索引条目（读 store 页写入的 localStorage 缓存） */
-function _storeItemByName(name) {
-  try {
-    var c = JSON.parse(localStorage.getItem("__ep_store_v2__") || "null");
-    if (!c || !c.packages) return null;
-    var low = String(name || "").toLowerCase();
-    var kinds = ["modules", "adapters"];
-    for (var i = 0; i < kinds.length; i++) {
-      var g = c.packages[kinds[i]] || {};
-      for (var k in g) if (k.toLowerCase() === low) return Object.assign({ type: kinds[i] }, g[k], { name: k });
-    }
-  } catch (e) {}
-  return null;
-}
-
-/** 组件配置 chip 图标：索引 logo / 适配器 logo 优先，均无时回退立方体 */
-function _cfgTabIcon(name) {
-  var cube = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:20px;height:20px;flex-shrink:0"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>';
-  var meta = _storeItemByName(name);
-  var src = (meta && meta.logo) || "";
-  if (!src) {
-    var brand = getAdapterLogo(name);
-    if (brand) src = brand;
-  }
-  if (!src) return cube;
-  return '<img src="' + esc(src) + '" alt="" style="width:20px;height:20px;flex-shrink:0;object-fit:contain" loading="lazy" onerror="this.replaceWith(document.createRange().createContextualFragment(window.__cfgTabCube || (window.__cfgTabCube = document.querySelector(\'.adapter-chip svg\') ? document.querySelector(\'.adapter-chip svg\').outerHTML : \'' + cube.replace(/'/g, '&#39;') + '\'))))">';
 }
