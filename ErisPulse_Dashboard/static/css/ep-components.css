@@ -509,6 +509,9 @@
 
 /* ════════════════ 账户添加向导 ════════════════ */
 .aw-overlay{align-items:center;justify-content:center;}
+.aw-loading{display:flex;align-items:center;justify-content:center;gap:10px;margin:auto;color:var(--tx-s);font-size:13px;}
+.aw-loading-spin{width:16px;height:16px;border-radius:50%;border:2px solid var(--bd);border-top-color:var(--accent);animation:awSpin .8s linear infinite;}
+@keyframes awSpin{to{transform:rotate(360deg)}}
 .aw-box{display:flex;flex-direction:column;gap:12px;}
 .aw-steps{display:flex;gap:6px;}
 .aw-steps span{flex:1;text-align:center;font-size:11.5px;color:var(--tx-t);padding:5px 0;border-radius:8px;background:var(--bg-s);border:1px solid var(--bd);transition:all .15s;}
