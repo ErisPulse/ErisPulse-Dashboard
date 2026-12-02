@@ -692,6 +692,12 @@ class PipOpsMixin:
                     }
                 )
                 self._get_pkg_manager().invalidate_caches()
+                # git 直装：升级成功后刷新记录的 installed_version 为最新 commit
+                for gp in packages:
+                    if gp.startswith("git+"):
+                        latest = self._get_pkg_manager()._fetch_git_head_sync(gp)
+                        if latest:
+                            self._get_pkg_manager().update_git_version(gp, latest)
                 # 从 pip 输出解析实际装上的发行名：git URL 等直装形式无法按传入名
                 # 匹配注册组件，须以实际发行名驱动升级后的热重载
                 installed_dists = self._parse_installed_dists(combined_lines)

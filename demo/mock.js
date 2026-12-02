@@ -486,6 +486,46 @@ var _FRAMEWORK_VERSIONS = ["2.9.0", "2.7.0.dev5", "2.7.0.dev3", "2.7.0.dev0", "2
     };
     API_MAP['/api/packages/uninstall'] = function () { return _json({ success: true }); };
 
+    // Git 仓库安装：已装记录 + 远端更新状态 + 升级任务
+    var _mockGitPkgs = [
+        {
+            name: 'git+https://github.com/ErisPulse/erispulse-module-demo.git',
+            git_url: 'git+https://github.com/ErisPulse/erispulse-module-demo.git',
+            installed_version: '3da5412abcde',
+            installed_at: Date.now() / 1000 - 86400 * 3
+        }
+    ];
+    API_MAP['/api/packages/git'] = function () {
+        return _json({
+            packages: _mockGitPkgs,
+            updates: [
+                {
+                    name: _mockGitPkgs[0].name,
+                    current: _mockGitPkgs[0].installed_version,
+                    latest: '9f81c02fedba',
+                    source: 'git',
+                    git_url: _mockGitPkgs[0].git_url
+                }
+            ]
+        });
+    };
+    API_MAP['/api/packages/git-upgrade'] = function (opts) {
+        var url = '';
+        try { url = JSON.parse(opts.body || '{}').git_url || ''; } catch (e) { }
+        var taskId = 'mock_git_upgrade_' + _r(1000, 9999);
+        setTimeout(function () {
+            window._mockEmitInstall(taskId, [url]);
+            // 升级完成后刷新记录的 installed_version（模拟后端行为）
+            for (var i = 0; i < _mockGitPkgs.length; i++) {
+                if (_mockGitPkgs[i].git_url === url) {
+                    _mockGitPkgs[i].installed_version = '9f81c02fedba';
+                    _mockGitPkgs[i].updated_at = Date.now() / 1000;
+                }
+            }
+        }, 400);
+        return _json({ success: true, task_id: taskId });
+    };
+
     // 模拟安装任务：向当前 WS 推送 install_progress running → success
     window._mockEmitInstall = function (taskId, packages) {
         var emit = function (status, extra) {
