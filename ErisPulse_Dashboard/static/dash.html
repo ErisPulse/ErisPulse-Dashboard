@@ -24,7 +24,7 @@
         </script>
         <link
             rel="stylesheet"
-            href="/Dashboard/static/res/vendor/codemirror/lib/codemirror.min.css?v=205"
+            href="/Dashboard/static/res/vendor/codemirror/lib/codemirror.min.css?v=206"
         />
         <link
             rel="stylesheet"
@@ -34,32 +34,32 @@
             rel="stylesheet"
             href="/Dashboard/static/res/vendor/codemirror/addon/hint/show-hint.min.css"
         />
-        <link rel="stylesheet" href="/Dashboard/static/css/base.css?v=205" />
-        <link rel="stylesheet" href="/Dashboard/static/css/layout.css?v=205" />
-        <link rel="stylesheet" href="/Dashboard/static/css/components.css?v=205" />
-        <link rel="stylesheet" href="/Dashboard/static/css/palette.css?v=205" />
-        <link rel="stylesheet" href="/Dashboard/static/css/ep-components.css?v=205" />
-        <link rel="stylesheet" href="/Dashboard/static/css/dashboard.css?v=205" />
-        <link rel="stylesheet" href="/Dashboard/static/css/events.css?v=205" />
-        <link rel="stylesheet" href="/Dashboard/static/css/transcript.css?v=205" />
-        <link rel="stylesheet" href="/Dashboard/static/css/bots.css?v=205" />
-        <link rel="stylesheet" href="/Dashboard/static/css/store.css?v=205" />
-        <link rel="stylesheet" href="/Dashboard/static/css/config.css?v=205" />
-        <link rel="stylesheet" href="/Dashboard/static/css/modules.css?v=205" />
-        <link rel="stylesheet" href="/Dashboard/static/css/logs.css?v=205" />
-        <link rel="stylesheet" href="/Dashboard/static/css/api-routes.css?v=205" />
-        <link rel="stylesheet" href="/Dashboard/static/css/permissions.css?v=205" />
-        <link rel="stylesheet" href="/Dashboard/static/css/files.css?v=205" />
-        <link rel="stylesheet" href="/Dashboard/static/css/framework.css?v=205" />
-        <link rel="stylesheet" href="/Dashboard/static/css/cluster.css?v=205" />
-        <link rel="stylesheet" href="/Dashboard/static/css/topology.css?v=205" />
-        <link rel="stylesheet" href="/Dashboard/static/css/ep-subnav.css?v=205" />
-        <link rel="stylesheet" href="/Dashboard/static/css/settings.css?v=205" />
-        <link rel="stylesheet" href="/Dashboard/static/css/login.css?v=205" />
-        <link rel="stylesheet" href="/Dashboard/static/css/overrides.css?v=205" />
+        <link rel="stylesheet" href="/Dashboard/static/css/base.css?v=206" />
+        <link rel="stylesheet" href="/Dashboard/static/css/layout.css?v=206" />
+        <link rel="stylesheet" href="/Dashboard/static/css/components.css?v=206" />
+        <link rel="stylesheet" href="/Dashboard/static/css/palette.css?v=206" />
+        <link rel="stylesheet" href="/Dashboard/static/css/ep-components.css?v=206" />
+        <link rel="stylesheet" href="/Dashboard/static/css/dashboard.css?v=206" />
+        <link rel="stylesheet" href="/Dashboard/static/css/events.css?v=206" />
+        <link rel="stylesheet" href="/Dashboard/static/css/transcript.css?v=206" />
+        <link rel="stylesheet" href="/Dashboard/static/css/bots.css?v=206" />
+        <link rel="stylesheet" href="/Dashboard/static/css/store.css?v=206" />
+        <link rel="stylesheet" href="/Dashboard/static/css/config.css?v=206" />
+        <link rel="stylesheet" href="/Dashboard/static/css/modules.css?v=206" />
+        <link rel="stylesheet" href="/Dashboard/static/css/logs.css?v=206" />
+        <link rel="stylesheet" href="/Dashboard/static/css/api-routes.css?v=206" />
+        <link rel="stylesheet" href="/Dashboard/static/css/permissions.css?v=206" />
+        <link rel="stylesheet" href="/Dashboard/static/css/files.css?v=206" />
+        <link rel="stylesheet" href="/Dashboard/static/css/framework.css?v=206" />
+        <link rel="stylesheet" href="/Dashboard/static/css/cluster.css?v=206" />
+        <link rel="stylesheet" href="/Dashboard/static/css/topology.css?v=206" />
+        <link rel="stylesheet" href="/Dashboard/static/css/ep-subnav.css?v=206" />
+        <link rel="stylesheet" href="/Dashboard/static/css/settings.css?v=206" />
+        <link rel="stylesheet" href="/Dashboard/static/css/login.css?v=206" />
+        <link rel="stylesheet" href="/Dashboard/static/css/overrides.css?v=206" />
         
-                <script src="/Dashboard/static/res/vendor/marked/marked.min.js?v=205"></script>
-                                <script src="/Dashboard/static/res/vendor/purify.min.js?v=205"></script>
+                <script src="/Dashboard/static/res/vendor/marked/marked.min.js?v=206"></script>
+                                <script src="/Dashboard/static/res/vendor/purify.min.js?v=206"></script>
     </head>
 
     <body>
@@ -3261,7 +3261,7 @@
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
                                 <span data-i18n="pkg_install_new"></span>
                             </button>
-                            <button class="view-btn pkg-tab" data-tab="pk-git" onclick="switchPkgTab('pk-git', this); loadGitPackages();">
+                            <button class="view-btn pkg-tab" data-tab="pk-git" onclick="switchPkgTab('pk-git', this); loadGitPackages(); loadGitAutoSettings();">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><line x1="1.05" y1="12" x2="7" y2="12"/><line x1="17.01" y1="12" x2="22.96" y2="12"/></svg>
                                 <span data-i18n="pkg_git_install"></span>
                             </button>
@@ -3340,7 +3340,15 @@
                                         </div>
                                     </details>
                                     <div class="pkg-form-hint" data-i18n="pkg_git_examples"></div>
-                                    <div class="pkg-form-hint" data-i18n="pkg_git_auto_hint"></div>
+<div class="git-auto">
+                                    <div class="git-auto-head"><span data-i18n="pkg_git_auto_title"></span><span class="git-auto-status" id="gitAutoStatus"></span></div>
+                                    <div class="git-auto-body">
+                                        <label class="settings-check-row"><input type="checkbox" id="gitAutoCheck" onchange="gitAutoDirty()"/><span data-i18n="pkg_git_auto_check"></span></label>
+                                        <label class="settings-check-row"><input type="checkbox" id="gitAutoUpgrade" onchange="gitAutoDirty()"/><span data-i18n="pkg_git_auto_upgrade"></span></label>
+                                        <label class="git-auto-interval"><span data-i18n="pkg_git_auto_interval"></span><select class="ep-input" id="gitAutoInterval" onchange="gitAutoDirty()"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="6">6</option><option value="12">12</option><option value="24">24</option><option value="48">48</option><option value="72">72</option><option value="168">168</option></select><span data-i18n="pkg_git_auto_hours"></span></label>
+                                        <button class="btn btn-secondary btn-sm" id="gitAutoSaveBtn" onclick="saveGitAutoSettings()" data-i18n="save" disabled></button>
+                                    </div>
+                                </div>
                                 </div>
                             </div>
                             <div class="card pkg-gap-card">
@@ -4879,13 +4887,9 @@
           <span class="set-end"><label class="switch"><input type="checkbox" id="settingsBgAutoTheme" onchange="onBgAutoThemeToggle(this.checked)"/><span class="switch-slider"></span></label></span>
         </div>
         <div class="bg-oled-hint" id="bgOledHint" style="display:none" data-i18n="settings_bg_oled_hint"></div>
-        <div class="bg-pattern-block">
-          <div class="settings-subhead" data-i18n="settings_bg_pattern"></div>
-          <div class="bg-pattern-grid" id="bgPatternGrid"></div>
-        </div>
-        <div class="bg-pattern-block" id="bgUploadBlock" style="display:none">
+        <div class="bg-thumb-block" id="bgUploadBlock" style="display:none">
           <div class="settings-subhead" data-i18n="settings_bg_uploads"></div>
-          <div class="bg-pattern-grid" id="bgUploadGrid"></div>
+          <div class="bg-thumb-grid" id="bgUploadGrid"></div>
         </div>
       </div>
     </div>
@@ -4900,20 +4904,32 @@
 </section>
 <section class="settings-pane" data-pane="sub-advanced" data-parent="sec-appearance">
   <div class="settings-pane-head"><button type="button" class="settings-back" onclick="settingsGoBack()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg></button><h2 class="settings-pane-title" data-i18n="settings_theme_entry"></h2></div>
-  <div class="card set-group">
-    <div class="set-row set-row--block">
-      <span class="set-title" data-i18n="settings_theme_pick"></span>
-      <div class="theme-card-grid" id="themeCardGrid" style="margin-top:10px"></div>
+  <div class="card set-group set-group--flush">
+    <div class="bg-workspace">
+      <div class="bg-preview theme-preview">
+        <iframe class="theme-shot" id="themePreviewShot" title="" tabindex="-1" aria-hidden="true"></iframe>
+        <div class="theme-preview-meta">
+          <div class="theme-preview-name" id="themePreviewName"></div>
+          <div class="theme-preview-sub" id="themePreviewSub"></div>
+          <div class="theme-preview-desc" id="themePreviewDesc"></div>
+        </div>
+      </div>
+      <div class="bg-controls-col">
+        <div class="bg-controls">
+          <label class="btn btn-secondary btn-sm"><input type="file" accept=".zip,.css,application/zip,text/css" style="display:none" onchange="applyThemePackFile(this)"/><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px;vertical-align:middle"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg><span data-i18n="theme_pack_import"></span></label>
+          <button class="btn btn-secondary btn-sm" id="themePackClearBtn" style="display:none" onclick="clearThemePack()" data-i18n="theme_pack_clear"></button>
+        </div>
+        <div class="set-row" id="themePackConfigRow" style="display:none">
+          <span class="set-main"><span class="set-title" data-i18n="theme_pack_config"></span><span class="set-sub" id="themePackConfigSub"></span></span>
+          <span class="set-end"><button class="btn btn-secondary btn-sm" onclick="openThemePackConfig()" data-i18n="theme_pack_config_open"></button></span>
+        </div>
+        <div class="bg-thumb-block">
+          <div class="settings-subhead" data-i18n="settings_theme_pick"></div>
+          <div class="theme-pick-grid" id="themeCardGrid"></div>
+        </div>
+      </div>
     </div>
-    <div class="set-row">
-      <span class="set-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 9.4 7.55 4.24"/><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.29 7 12 12 20.71 7"/><line x1="12" y1="22" x2="12" y2="12"/></svg></span>
-      <span class="set-main"><span class="set-title" data-i18n="theme_pack_title"></span><span class="set-sub" id="themePackActive"></span></span>
-      <span class="set-end">
-        <label class="btn btn-secondary btn-sm"><input type="file" accept=".zip,.css,application/zip,text/css" style="display:none" onchange="applyThemePackFile(this)"/><span data-i18n="theme_pack_import"></span></label>
-        <button class="btn btn-secondary btn-sm" id="themePackConfigBtn" style="display:none" onclick="openThemePackConfig()" data-i18n="theme_pack_config"></button>
-        <button class="btn btn-danger btn-sm" onclick="clearThemePack()" data-i18n="theme_pack_clear"></button>
-      </span>
-    </div>
+  </div>
     <div class="set-row">
       <span class="set-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg></span>
       <span class="set-main"><span class="set-title" data-i18n="settings_theme_customizer"></span><span class="set-sub" data-i18n="settings_custom_desc"></span></span>
@@ -6218,7 +6234,7 @@
                     <button
                         class="btn btn-secondary btn-xs"
                         onclick="exportRoutesSelectAll(false)"
-                        data-i18n="clear"
+                        data-i18n="deselect_all"
                     ></button>
                 </div>
                 <div
@@ -6524,7 +6540,7 @@
                 </div>
             </div>
         </div>
-        <script src="/Dashboard/static/js/core/lazy-assets.js?v=205"></script>
-        <script type="module" src="/Dashboard/static/js/main.js?v=205"></script>
+        <script src="/Dashboard/static/js/core/lazy-assets.js?v=206"></script>
+        <script type="module" src="/Dashboard/static/js/main.js?v=206"></script>
     </body>
 </html>

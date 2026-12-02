@@ -460,21 +460,6 @@ export function applyBgImage(dataUrl) {
   if (typeof syncBgCardUI === "function") syncBgCardUI();
 }
 
-// 图案库：小图 + 平铺 + 自动取色
-export function applyBgPattern(url) {
-  if (!url) return;
-  setSetting("bg_image", url);
-  // 图案默认平铺，但记住用户上次对图案来源的显式选择：
-  // 曾手动关闭平铺（bg_tile_pattern=0）时保持封面，不再静默覆盖偏好
-  setSetting("bg_tile", getSetting("bg_tile_pattern", "1"));
-  applyBgImage(url);
-  if (bgAutoThemeEnabled()) {
-    extractImageColor(url, function (hex) {
-      applyAccentColor(hex);
-    });
-  }
-}
-
 export function clearBgImage() {
   _curBgImage = "";
   document.documentElement.classList.remove("bg-image", "bg-level-soft", "bg-level-strong");

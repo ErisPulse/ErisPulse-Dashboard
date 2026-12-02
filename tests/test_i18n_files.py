@@ -80,6 +80,22 @@ class TestLocaleRuntimeLoad:
         assert counts["en"] > 1000
 
 
+class TestKeyUsage:
+    """界面引用的键必须存在于字典：dash.html 的 data-i18n 与 JS 里的字面量 t("key")
+    （缺失即界面裸显键名；以 _ 结尾的是动态拼接前缀，不在此检查）"""
+
+    def test_html_and_js_keys_exist(self):
+        keys = set(_extract_keys("zh"))
+        static = ROOT / "ErisPulse_Dashboard" / "static"
+        html = (static / "dash.html").read_text(encoding="utf-8")
+        used = set(re.findall(r'data-i18n(?:-placeholder|-title)?="([^"]+)"', html))
+        for path in (static / "js").rglob("*.js"):
+            used |= set(re.findall(r'\bt\(\s*"([A-Za-z_][A-Za-z0-9_]*)"', path.read_text(encoding="utf-8")))
+        used = {key for key in used if not key.endswith("_")}
+        missing = sorted(used - keys)
+        assert not missing, f"字典缺失界面引用的键: {missing}"
+
+
 class TestDashHtmlAssetVersion:
     """缓存版本一致性：所有静态资源引用同一个 ?v=，避免部分资源新旧混用"""
 

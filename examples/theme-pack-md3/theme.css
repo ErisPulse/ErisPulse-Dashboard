@@ -141,6 +141,12 @@ html[data-theme="light"] {
 .btn-primary {
     background: var(--accent);
     border-color: transparent;
+    color: #ffffff;
+}
+
+.btn-primary:hover {
+    background: var(--accent-h);
+    border-color: transparent;
 }
 
 .btn-secondary {
