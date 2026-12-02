@@ -1264,3 +1264,25 @@ window.addEventListener("resize", function () {
   }
   _topoDraw();
 });;
+
+// ── 显示选项面板（收起式） ──
+
+export function topoToggleOpts(ev) {
+  if (ev) ev.stopPropagation();
+  var panel = document.getElementById("topoOptsPanel");
+  if (!panel) return;
+  var show = panel.style.display === "none" || !panel.style.display;
+  panel.style.display = show ? "" : "none";
+  var opts = document.getElementById("topoOpts");
+  if (opts) opts.classList.toggle("open", show);
+}
+
+document.addEventListener("click", function (ev) {
+  var panel = document.getElementById("topoOptsPanel");
+  if (!panel || panel.style.display === "none") return;
+  var opts = document.getElementById("topoOpts");
+  if (opts && opts.contains(ev.target)) return;
+  panel.style.display = "none";
+  opts.classList.remove("open");
+});
+
