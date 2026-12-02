@@ -324,85 +324,82 @@ a, button, input, select, textarea, [tabindex]:not([tabindex="-1"]) {
 
 @keyframes bubbleIn {
     0%   { opacity: 0; transform: scale(0.96) translateY(6px); }
-    55%  { opacity: 1; transform: scale(1.01) translateY(-1px); }
     100% { opacity: 1; transform: scale(1) translateY(0); }
 }
 @keyframes bubbleInRight {
     0%   { opacity: 0; transform: scale(0.96) translateX(8px); }
-    55%  { opacity: 1; transform: scale(1.01) translateX(-1px); }
     100% { opacity: 1; transform: scale(1) translateX(0); }
 }
 @keyframes bubbleInLeft {
     0%   { opacity: 0; transform: scale(0.96) translateX(-8px); }
-    55%  { opacity: 1; transform: scale(1.01) translateX(1px); }
     100% { opacity: 1; transform: scale(1) translateX(0); }
 }
 
 .page.active { animation: fadeSlideUp 0.35s cubic-bezier(0.25, 0.46, 0.45, 0.94); }
 
-.anim-enter .stat-card,
-.anim-enter .card {
+.anim-in.stat-card,
+.anim-in.card {
     opacity: 0;
     animation: fadeSlideLeft 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
 }
-.anim-enter .stat-card:nth-child(even),
-.anim-enter .card:nth-child(even) {
+.anim-in.stat-card:nth-child(even),
+.anim-in.card:nth-child(even) {
     animation-name: fadeSlideRight;
 }
-.anim-enter .stat-card:nth-child(1), .anim-enter .card:nth-child(1) { animation-delay: 0.04s; }
-.anim-enter .stat-card:nth-child(2), .anim-enter .card:nth-child(2) { animation-delay: 0.1s; }
-.anim-enter .stat-card:nth-child(3), .anim-enter .card:nth-child(3) { animation-delay: 0.18s; }
-.anim-enter .stat-card:nth-child(4), .anim-enter .card:nth-child(4) { animation-delay: 0.26s; }
+.anim-in.stat-card:nth-child(1), .anim-in.card:nth-child(1) { animation-delay: 0.04s; }
+.anim-in.stat-card:nth-child(2), .anim-in.card:nth-child(2) { animation-delay: 0.1s; }
+.anim-in.stat-card:nth-child(3), .anim-in.card:nth-child(3) { animation-delay: 0.18s; }
+.anim-in.stat-card:nth-child(4), .anim-in.card:nth-child(4) { animation-delay: 0.26s; }
 
-.anim-enter .list-row,
-.anim-enter .ev-item {
+.anim-in.list-row,
+.anim-in.ev-item {
     opacity: 0;
     animation: fadeSlideLeft 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
 }
-.anim-enter .list-row:nth-child(1), .anim-enter .ev-item:nth-child(1) { animation-delay: 0.02s; }
-.anim-enter .list-row:nth-child(2), .anim-enter .ev-item:nth-child(2) { animation-delay: 0.05s; }
-.anim-enter .list-row:nth-child(3), .anim-enter .ev-item:nth-child(3) { animation-delay: 0.09s; }
-.anim-enter .list-row:nth-child(4), .anim-enter .ev-item:nth-child(4) { animation-delay: 0.14s; }
-.anim-enter .list-row:nth-child(5), .anim-enter .ev-item:nth-child(5) { animation-delay: 0.2s; }
-.anim-enter .list-row:nth-child(6), .anim-enter .ev-item:nth-child(6) { animation-delay: 0.27s; }
+.anim-in.list-row:nth-child(1), .anim-in.ev-item:nth-child(1) { animation-delay: 0.02s; }
+.anim-in.list-row:nth-child(2), .anim-in.ev-item:nth-child(2) { animation-delay: 0.05s; }
+.anim-in.list-row:nth-child(3), .anim-in.ev-item:nth-child(3) { animation-delay: 0.09s; }
+.anim-in.list-row:nth-child(4), .anim-in.ev-item:nth-child(4) { animation-delay: 0.14s; }
+.anim-in.list-row:nth-child(5), .anim-in.ev-item:nth-child(5) { animation-delay: 0.2s; }
+.anim-in.list-row:nth-child(6), .anim-in.ev-item:nth-child(6) { animation-delay: 0.27s; }
 
 [data-anim="playful"] .page.active { animation: bubbleIn 0.45s cubic-bezier(0.34, 1.56, 0.64, 1); }
 
-[data-anim="playful"] .anim-enter .stat-card,
-[data-anim="playful"] .anim-enter .card {
+[data-anim="playful"] .anim-in.stat-card,
+[data-anim="playful"] .anim-in.card {
     opacity: 0;
     animation: bubbleIn 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
 }
-[data-anim="playful"] .anim-enter .stat-card:nth-child(even),
-[data-anim="playful"] .anim-enter .card:nth-child(even) {
+[data-anim="playful"] .anim-in.stat-card:nth-child(even),
+[data-anim="playful"] .anim-in.card:nth-child(even) {
     animation-name: bubbleInRight;
 }
-[data-anim="playful"] .anim-enter .stat-card:nth-child(1),
-[data-anim="playful"] .anim-enter .card:nth-child(1) { animation-delay: 0.04s; }
-[data-anim="playful"] .anim-enter .stat-card:nth-child(2),
-[data-anim="playful"] .anim-enter .card:nth-child(2) { animation-delay: 0.1s; }
-[data-anim="playful"] .anim-enter .stat-card:nth-child(3),
-[data-anim="playful"] .anim-enter .card:nth-child(3) { animation-delay: 0.18s; }
-[data-anim="playful"] .anim-enter .stat-card:nth-child(4),
-[data-anim="playful"] .anim-enter .card:nth-child(4) { animation-delay: 0.26s; }
+[data-anim="playful"] .anim-in.stat-card:nth-child(1),
+[data-anim="playful"] .anim-in.card:nth-child(1) { animation-delay: 0.04s; }
+[data-anim="playful"] .anim-in.stat-card:nth-child(2),
+[data-anim="playful"] .anim-in.card:nth-child(2) { animation-delay: 0.1s; }
+[data-anim="playful"] .anim-in.stat-card:nth-child(3),
+[data-anim="playful"] .anim-in.card:nth-child(3) { animation-delay: 0.18s; }
+[data-anim="playful"] .anim-in.stat-card:nth-child(4),
+[data-anim="playful"] .anim-in.card:nth-child(4) { animation-delay: 0.26s; }
 
-[data-anim="playful"] .anim-enter .list-row,
-[data-anim="playful"] .anim-enter .ev-item {
+[data-anim="playful"] .anim-in.list-row,
+[data-anim="playful"] .anim-in.ev-item {
     opacity: 0;
     animation: bubbleInLeft 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
 }
-[data-anim="playful"] .anim-enter .list-row:nth-child(1),
-[data-anim="playful"] .anim-enter .ev-item:nth-child(1) { animation-delay: 0.02s; }
-[data-anim="playful"] .anim-enter .list-row:nth-child(2),
-[data-anim="playful"] .anim-enter .ev-item:nth-child(2) { animation-delay: 0.05s; }
-[data-anim="playful"] .anim-enter .list-row:nth-child(3),
-[data-anim="playful"] .anim-enter .ev-item:nth-child(3) { animation-delay: 0.09s; }
-[data-anim="playful"] .anim-enter .list-row:nth-child(4),
-[data-anim="playful"] .anim-enter .ev-item:nth-child(4) { animation-delay: 0.14s; }
-[data-anim="playful"] .anim-enter .list-row:nth-child(5),
-[data-anim="playful"] .anim-enter .ev-item:nth-child(5) { animation-delay: 0.2s; }
-[data-anim="playful"] .anim-enter .list-row:nth-child(6),
-[data-anim="playful"] .anim-enter .ev-item:nth-child(6) { animation-delay: 0.27s; }
+[data-anim="playful"] .anim-in.list-row:nth-child(1),
+[data-anim="playful"] .anim-in.ev-item:nth-child(1) { animation-delay: 0.02s; }
+[data-anim="playful"] .anim-in.list-row:nth-child(2),
+[data-anim="playful"] .anim-in.ev-item:nth-child(2) { animation-delay: 0.05s; }
+[data-anim="playful"] .anim-in.list-row:nth-child(3),
+[data-anim="playful"] .anim-in.ev-item:nth-child(3) { animation-delay: 0.09s; }
+[data-anim="playful"] .anim-in.list-row:nth-child(4),
+[data-anim="playful"] .anim-in.ev-item:nth-child(4) { animation-delay: 0.14s; }
+[data-anim="playful"] .anim-in.list-row:nth-child(5),
+[data-anim="playful"] .anim-in.ev-item:nth-child(5) { animation-delay: 0.2s; }
+[data-anim="playful"] .anim-in.list-row:nth-child(6),
+[data-anim="playful"] .anim-in.ev-item:nth-child(6) { animation-delay: 0.27s; }
 
 .nav-item.active::before {
     background: var(--accent);
@@ -421,10 +418,6 @@ select:hover:not(:disabled) {
 
 
 /* 启动画面消失动画 */
-.splash-bg {
-    background: color-mix(in srgb, var(--accent) 6%, transparent);
-    animation: splashPulse 3s ease-in-out infinite;
-}
 
 .splash.hide {
     animation: splashBubblePop 0.45s cubic-bezier(0.5, 0, 0.4, 1) forwards;
@@ -502,13 +495,13 @@ select:hover:not(:disabled) {
     }
 }
 
-.anim-enter .stat-card,
-.anim-enter .card {
+.anim-in.stat-card,
+.anim-in.card {
     animation: cardSceneIn 0.45s cubic-bezier(0.25, 1, 0.5, 1) forwards;
 }
 
-.anim-enter .stat-card:nth-child(even),
-.anim-enter .card:nth-child(even) {
+.anim-in.stat-card:nth-child(even),
+.anim-in.card:nth-child(even) {
     animation-name: cardSceneInRight;
 }
 
@@ -522,13 +515,13 @@ select:hover:not(:disabled) {
     100% { opacity: 1; transform: translateX(0) scale(1); filter: none; }
 }
 
-[data-anim="playful"] .anim-enter .stat-card,
-[data-anim="playful"] .anim-enter .card {
+[data-anim="playful"] .anim-in.stat-card,
+[data-anim="playful"] .anim-in.card {
     animation: cardBubbleScene 0.45s cubic-bezier(0.34, 1.2, 0.64, 1) forwards;
 }
 
-[data-anim="playful"] .anim-enter .stat-card:nth-child(even),
-[data-anim="playful"] .anim-enter .card:nth-child(even) {
+[data-anim="playful"] .anim-in.stat-card:nth-child(even),
+[data-anim="playful"] .anim-in.card:nth-child(even) {
     animation-name: cardBubbleSceneRight;
 }
 
@@ -545,8 +538,8 @@ select:hover:not(:disabled) {
 }
 
 /* 列表项入场 */
-.anim-enter .list-row,
-.anim-enter .ev-item {
+.anim-in.list-row,
+.anim-in.ev-item {
     animation: listSceneIn 0.35s cubic-bezier(0.25, 1, 0.5, 1) forwards;
 }
 
@@ -555,8 +548,8 @@ select:hover:not(:disabled) {
     100% { opacity: 1;  filter: none; }
 }
 
-[data-anim="playful"] .anim-enter .list-row,
-[data-anim="playful"] .anim-enter .ev-item {
+[data-anim="playful"] .anim-in.list-row,
+[data-anim="playful"] .anim-in.ev-item {
     animation: listBubbleScene 0.35s cubic-bezier(0.34, 1.2, 0.64, 1) forwards;
 }
 
@@ -1260,19 +1253,46 @@ input, textarea, select, button,
 
 [data-anim="smooth"] .page.active { animation: smoothUp 0.55s cubic-bezier(0.22, 0.61, 0.36, 1); }
 
-[data-anim="smooth"] .anim-enter .stat-card,
-[data-anim="smooth"] .anim-enter .card {
+[data-anim="smooth"] .anim-in.stat-card,
+[data-anim="smooth"] .anim-in.card {
     opacity: 0;
     animation: smoothUp 0.5s cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
 }
-[data-anim="smooth"] .anim-enter .stat-card:nth-child(even),
-[data-anim="smooth"] .anim-enter .card:nth-child(even) {
+[data-anim="smooth"] .anim-in.stat-card:nth-child(even),
+[data-anim="smooth"] .anim-in.card:nth-child(even) {
     animation-name: smoothLeft;
 }
-[data-anim="smooth"] .anim-enter .list-row,
-[data-anim="smooth"] .anim-enter .ev-item {
+[data-anim="smooth"] .anim-in.list-row,
+[data-anim="smooth"] .anim-in.ev-item {
     opacity: 0;
     animation: smoothUp 0.4s cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
+}
+
+/* ════════════════ 动画风格：mix（混合，默认）════════════════ */
+@keyframes mixIn {
+    0%   { opacity: 0; transform: scale(0.97) translateY(6px); }
+    100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+@keyframes mixInRow {
+    0%   { opacity: 0; transform: scale(0.985) translateY(4px); }
+    100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+@keyframes mixPage {
+    0%   { opacity: 0; transform: scale(0.995) translateY(4px); }
+    100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+[data-anim="mix"] .page.active { animation: mixPage 0.3s cubic-bezier(0.22, 0.61, 0.36, 1); }
+
+[data-anim="mix"] .anim-in.stat-card,
+[data-anim="mix"] .anim-in.card {
+    opacity: 0;
+    animation: mixIn 0.42s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+[data-anim="mix"] .anim-in.list-row,
+[data-anim="mix"] .anim-in.ev-item {
+    opacity: 0;
+    animation: mixInRow 0.36s cubic-bezier(0.22, 0.61, 0.36, 1) both;
 }
 
 /* ════════════════ 动画风格：zoom（缩放）════════════════ */
@@ -1287,24 +1307,24 @@ input, textarea, select, button,
 
 [data-anim="zoom"] .page.active { animation: zoomInSoft 0.3s ease-out; }
 
-[data-anim="zoom"] .anim-enter .stat-card,
-[data-anim="zoom"] .anim-enter .card {
+[data-anim="zoom"] .anim-in.stat-card,
+[data-anim="zoom"] .anim-in.card {
     opacity: 0;
     animation: zoomInSoft 0.32s ease-out forwards;
 }
-[data-anim="zoom"] .anim-enter .list-row,
-[data-anim="zoom"] .anim-enter .ev-item {
+[data-anim="zoom"] .anim-in.list-row,
+[data-anim="zoom"] .anim-in.ev-item {
     opacity: 0;
     animation: zoomInRow 0.28s ease-out forwards;
 }
 
 /* ════════════════ 动画风格：off（关闭）════════════════ */
 [data-anim="off"] .page.active,
-[data-anim="off"] .anim-enter .stat-card,
-[data-anim="off"] .anim-enter .card,
-[data-anim="off"] .anim-enter .list-row,
-[data-anim="off"] .anim-enter .ev-item,
-[data-anim="off"] .anim-enter .about-feature {
+[data-anim="off"] .anim-in.stat-card,
+[data-anim="off"] .anim-in.card,
+[data-anim="off"] .anim-in.list-row,
+[data-anim="off"] .anim-in.ev-item,
+[data-anim="off"] .anim-in.about-feature {
     animation: none !important;
     opacity: 1 !important;
     transition: none !important;
@@ -1527,3 +1547,17 @@ html[data-scrollbar="hidden"] .CodeMirror-hscrollbar::-webkit-scrollbar {
         padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
     }
 }
+
+/* logo 槽统一深色衬底：白底图与透明底图同框整齐 */
+.module-ico:has(img),
+.store-ico:has(img),
+.pkg-ico:has(img) {
+    background: color-mix(in srgb, var(--bg-s) 85%, transparent);
+    border-color: color-mix(in srgb, var(--bd) 80%, transparent);
+}
+
+.module-ico img,
+.pkg-ico img {
+    padding: 0;
+}
+

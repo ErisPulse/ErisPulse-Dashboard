@@ -926,12 +926,12 @@
     transform: translateX(-50%);
     padding: 0.5rem 1.2rem;
     border-radius: 999px;
-    background: color-mix(in srgb, var(--card-solid) 88%, transparent);
+    background: color-mix(in srgb, var(--bg-t) 88%, transparent);
     backdrop-filter: blur(12px);
-    border: 1px solid var(--border);
+    border: 1px solid var(--bd);
     box-shadow: var(--shadow-hover);
     font-size: 0.85rem;
-    color: var(--text);
+    color: var(--tx-p);
     z-index: 9990;
     pointer-events: none;
 }
