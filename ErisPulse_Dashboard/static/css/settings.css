@@ -2109,11 +2109,16 @@ button.set-row:hover .set-chevron {
     }
 }
 
-/* 我上传的背景：缩略图 + 删除角标 */
+/* 我上传的背景：缩略图 + 删除角标（格宽与图案库一致） */
 .bg-upload-item {
     position: relative;
-    display: inline-block;
-    margin: 0 6px 6px 0;
+    width: 72px;
+    height: 48px;
+    margin: 0;
+}
+
+.bg-upload-item .bg-pattern-thumb {
+    width: 72px;
 }
 
 .bg-upload-del {
@@ -2130,5 +2135,13 @@ button.set-row:hover .set-chevron {
     line-height: 14px;
     cursor: pointer;
     padding: 0;
+}
+
+/* 主题卡片网格：mini 仪表盘缩略图卡片 */
+.theme-card-grid-item {
+    width: 150px;
+    text-align: left;
+    padding: 0;
+    overflow: hidden;
 }
 
