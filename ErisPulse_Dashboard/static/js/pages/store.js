@@ -367,7 +367,7 @@ function _storeCardHtml(i) {
   // 推荐与新上架角标
   var rankBadge = "";
   if (i.featured) rankBadge = '<span class="chip chip-featured">★ ' + t("store_featured") + "</span>";
-  else if (_storeIsNew(i)) rankBadge = '<span class="chip chip-new">● ' + t("store_badge_new") + "</span>";
+  else if (_storeIsNew(i)) rankBadge = '<span class="chip chip-new">' + t("store_badge_new") + "</span>";
   // 标签：最多 3 个，其余折为 +N（单行固定高度，卡片等高）
   var tags = Array.isArray(i.tags) ? i.tags : [];
   var shownTags = tags.slice(0, 3);
