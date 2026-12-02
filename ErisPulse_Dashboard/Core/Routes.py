@@ -310,6 +310,18 @@ class RoutesMixin:
             mn, "/api/appearance", handler=self._api_appearance, methods=["GET"]
         )
         r.register_http_route(
+            mn,
+            "/api/appearance/uploads",
+            handler=self._api_appearance_uploads,
+            methods=["GET"],
+        )
+        r.register_http_route(
+            mn,
+            "/api/appearance/upload/delete",
+            handler=self._api_appearance_upload_delete,
+            methods=["POST"],
+        )
+        r.register_http_route(
             mn, "/api/appearance", handler=self._api_appearance_update, methods=["PUT"]
         )
         r.register_http_route(
@@ -431,7 +443,7 @@ class RoutesMixin:
             handler=self._api_packages_git_remove,
             methods=["POST"],
         )
-        self._register_route(
+        r.register_http_route(
             mn,
             "/api/packages/git-upgrade",
             handler=self._api_packages_git_upgrade,

@@ -333,6 +333,47 @@ class ApiDashboardMixin:
         self._safe_broadcast({"type": "appearance_changed"})
         return JSONResponse({"success": True})
 
+    @staticmethod
+    def _appearance_upload_dir() -> Path:
+        return Path(__file__).parent.parent / "static" / "res" / "bg_upload"
+
+    async def _api_appearance_uploads(self, request: Request) -> JSONResponse:
+        """列出用户上传的背景图（文件名 + 引用 URL）"""
+        upload_dir = self._appearance_upload_dir()
+        files = []
+        if upload_dir.exists():
+            for f in sorted(upload_dir.iterdir(), key=lambda x: x.stat().st_mtime):
+                if f.is_file() and f.suffix.lower() in (".png", ".jpg", ".webp", ".gif"):
+                    files.append(
+                        {
+                            "name": f.name,
+                            "url": "/Dashboard/static/res/bg_upload/" + f.name,
+                        }
+                    )
+        return JSONResponse({"files": files})
+
+    async def _api_appearance_upload_delete(self, request: Request) -> JSONResponse:
+        """删除已上传的背景图（仅限 bg_upload 目录内的文件，记审计）"""
+        import asyncio as _asyncio
+
+        body = await request.json()
+        name = body.get("name", "")
+        upload_dir = self._appearance_upload_dir()
+        target = (upload_dir / name).resolve()
+        if not str(target).startswith(str(upload_dir.resolve())):
+            return JSONResponse({"error": "invalid name"}, status_code=400)
+        if not target.exists():
+            return JSONResponse({"error": "not found"}, status_code=404)
+        target.unlink()
+        self._add_audit_log("appearance_upload_delete", name, request)
+
+        async def _broadcast():
+            await _asyncio.sleep(0.05)
+            self._safe_broadcast({"type": "appearance_changed"})
+
+        _asyncio.get_event_loop().create_task(_broadcast())
+        return JSONResponse({"success": True, "deleted": name})
+
     async def _api_appearance_upload(self, request: Request) -> JSONResponse:
         import uuid as _uuid
 

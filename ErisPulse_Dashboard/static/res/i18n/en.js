@@ -1340,6 +1340,8 @@
     theme_pack_done: "Theme pack applied",
     theme_pack_cleared: "Theme pack cleared",
     theme_pack_config: "Configure",
+    settings_bg_uploads: "My uploads",
+    settings_bg_upload_delete: "Delete this wallpaper",
     theme_pack_none: "None",
     theme_pack_option_sub: "Imported theme pack, layered over the active style",
     theme_pack_warn_title: "Theme pack permissions",

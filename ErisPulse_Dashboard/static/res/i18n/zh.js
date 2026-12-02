@@ -1340,6 +1340,8 @@
     theme_pack_done: "主题包已应用",
     theme_pack_cleared: "主题包已清除",
     theme_pack_config: "配置",
+    settings_bg_uploads: "我上传的背景",
+    settings_bg_upload_delete: "删除此背景图",
     theme_pack_none: "未使用",
     theme_pack_option_sub: "已导入的主题包，叠加于当前风格之上",
     theme_pack_warn_title: "主题包权限提醒",

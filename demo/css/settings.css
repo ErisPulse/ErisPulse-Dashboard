@@ -2108,3 +2108,27 @@ button.set-row:hover .set-chevron {
         display: none;
     }
 }
+
+/* 我上传的背景：缩略图 + 删除角标 */
+.bg-upload-item {
+    position: relative;
+    display: inline-block;
+    margin: 0 6px 6px 0;
+}
+
+.bg-upload-del {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    border: none;
+    background: var(--er-c, #e5484d);
+    color: #fff;
+    font-size: 11px;
+    line-height: 14px;
+    cursor: pointer;
+    padding: 0;
+}
+
