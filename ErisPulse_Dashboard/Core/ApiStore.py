@@ -257,6 +257,16 @@ class ApiStoreMixin:
             }
         )
 
+    async def _api_packages_git_remove(self, request: Request) -> JSONResponse:
+        """移除 Git 包记录（不卸载 pip 包本体；pip 卸载走 /api/packages/uninstall）"""
+        body = await request.json()
+        git_url = body.get("git_url", "")
+        if not git_url:
+            return JSONResponse({"error": "git_url required"}, status_code=400)
+        await self._get_pkg_manager().remove_git_package(git_url)
+        self._add_audit_log("package_git_remove", git_url, request)
+        return JSONResponse({"success": True})
+
     async def _api_packages_git_upgrade(self, request: Request) -> JSONResponse:
         body = await request.json()
         git_url = body.get("git_url", "")

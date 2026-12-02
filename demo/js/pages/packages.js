@@ -305,10 +305,12 @@ export async function installNewPkg() {
 export async function installNewGitPkg() {
   if (!authed) return showLogin();
   const input = document.getElementById("pkgGitInput");
-  const val = input.value.trim();
+  let val = input.value.trim();
   if (!val) return;
+  // 用户直接贴 https 地址：自动补 git+ 前缀（pip 需要 PEP 508 形态）
+  if (/^https?:\/\//i.test(val)) val = "git+" + val;
   if (!val.startsWith("git+")) {
-    toast(t("install_failed") + ": URL must start with git+", "er");
+    toast(t("install_failed") + ": " + t("pkg_git_bad_url"), "er");
     return;
   }
   const ok = await confirm2(
@@ -363,8 +365,15 @@ export async function loadGitPackages() {
       const btn = isUpdatable
         ? `<button class="btn btn-primary btn-xs" onclick="upgradeGitPkg('${urlEsc}')">${t("pkg_git_upgrade")}</button>`
         : "";
-      // 安装时间 + 版本备注（记录里存在才展示）
+      // 管理按钮：有发行名可卸载 pip 包；否则仅移除记录
+      const canUninstall = !!p.dist_name;
+      const manageBtn = canUninstall
+        ? `<button class="btn btn-secondary btn-xs" onclick="uninstallGitPkg('${urlEsc}', '${esc(p.dist_name)}')">${t("uninstall")}</button>`
+        : `<button class="btn btn-secondary btn-xs" onclick="removeGitRecord('${urlEsc}')">${t("pkg_git_remove_record")}</button>`;
+      // 安装时间 + commit（记录里存在才展示）
       let metaExtra = "";
+      if (p.installed_version)
+        metaExtra += ` · commit ${esc(String(p.installed_version).slice(0, 7))}`;
       if (p.installed_at)
         metaExtra +=
           ` · ${esc(t("pkg_git_installed_at"))} ` +
@@ -375,11 +384,55 @@ export async function loadGitPackages() {
             <div class="pkg-git-url">${urlEsc}</div>
             <div class="pkg-git-meta">${label}${metaExtra}</div>
           </div>
-          <div class="pkg-row-side">${btn}</div>
+          <div class="pkg-row-side">${btn}${manageBtn}</div>
         </div>`;
     })
     .join("");
   container.innerHTML = html;
+}
+
+// 卸载 Git 安装的模块：pip 卸载发行名后移除记录
+export async function uninstallGitPkg(gitUrl, distName) {
+  if (!authed) return showLogin();
+  const ok = await confirm2(
+    t("uninstall"),
+    t("pkg_upgrade_confirm") + " <strong>" + esc(distName) + "</strong>?",
+  );
+  if (!ok) return;
+  const d = await api("/api/packages/uninstall", {
+    method: "POST",
+    body: JSON.stringify({ packages: [distName] }),
+  });
+  if (d && d.success) {
+    await api("/api/packages/git-remove", {
+      method: "POST",
+      body: JSON.stringify({ git_url: gitUrl }),
+    });
+    toast(t("uninstalling"), "");
+    loadGitPackages();
+  } else {
+    toast(t("install_failed") + ": " + (d?.error || ""), "er");
+  }
+}
+
+// 移除 Git 记录（无发行名的旧记录/失效来源；不卸载 pip 包）
+export async function removeGitRecord(gitUrl) {
+  if (!authed) return showLogin();
+  const ok = await confirm2(
+    t("pkg_git_remove_record"),
+    t("pkg_upgrade_confirm") + " <strong>" + esc(gitUrl) + "</strong>?",
+  );
+  if (!ok) return;
+  const d = await api("/api/packages/git-remove", {
+    method: "POST",
+    body: JSON.stringify({ git_url: gitUrl }),
+  });
+  if (d && d.success) {
+    toast(t("success"), "ok");
+    loadGitPackages();
+  } else {
+    toast(t("install_failed") + ": " + (d?.error || ""), "er");
+  }
 }
 
 export async function upgradeGitPkg(gitUrl) {

@@ -427,6 +427,12 @@ class RoutesMixin:
         )
         r.register_http_route(
             mn,
+            "/api/packages/git-remove",
+            handler=self._api_packages_git_remove,
+            methods=["POST"],
+        )
+        self._register_route(
+            mn,
             "/api/packages/git-upgrade",
             handler=self._api_packages_git_upgrade,
             methods=["POST"],
