@@ -336,6 +336,7 @@ export async function installNewGitPkg() {
 
 export async function loadGitPackages() {
   if (!authed) return;
+  loadGitAutoSettings();
   const d = await api("/api/packages/git");
   if (!d) return;
   const container = document.getElementById("pkgGitList");
@@ -368,7 +369,7 @@ export async function loadGitPackages() {
       // 管理按钮：有发行名可卸载 pip 包；否则仅移除记录
       const canUninstall = !!p.dist_name;
       const manageBtn = canUninstall
-        ? `<button class="btn btn-secondary btn-xs" onclick="uninstallGitPkg('${urlEsc}', '${esc(p.dist_name)}')">${t("uninstall")}</button>`
+        ? `<button class="btn btn-secondary btn-xs" onclick="uninstallGitPkg('${urlEsc}', '${esc(p.dist_name)}')">${t("uninstall_module")}</button>`
         : `<button class="btn btn-secondary btn-xs" onclick="removeGitRecord('${urlEsc}')">${t("pkg_git_remove_record")}</button>`;
       // 安装时间 + commit（记录里存在才展示）
       let metaExtra = "";
@@ -391,11 +392,79 @@ export async function loadGitPackages() {
   container.innerHTML = html;
 }
 
+// ── Git 自动更新设置：读取 / 保存（保存即生效，后端唤醒检查循环） ──
+export async function loadGitAutoSettings() {
+  if (!authed) return;
+  const d = await api("/api/packages/git-auto");
+  if (!d || d.error) return;
+  const check = document.getElementById("gitAutoCheck");
+  const upgrade = document.getElementById("gitAutoUpgrade");
+  const sel = document.getElementById("gitAutoInterval");
+  if (!check || !upgrade || !sel) return;
+  check.checked = !!d.auto_check;
+  upgrade.checked = !!d.auto_upgrade;
+  // 配置文件里的任意小时数都能回显（不在预设档位时临时补一项）
+  const val = String(d.interval || 6);
+  if (![...sel.options].some((o) => o.value === val)) {
+    const o = document.createElement("option");
+    o.value = o.textContent = val;
+    sel.appendChild(o);
+  }
+  sel.value = val;
+  _renderGitAutoStatus(d.last_check);
+  gitAutoDirty(false);
+}
+
+function _renderGitAutoStatus(ts) {
+  const el = document.getElementById("gitAutoStatus");
+  if (!el) return;
+  el.textContent =
+    t("pkg_git_auto_last_check") +
+    " " +
+    (ts ? new Date(ts * 1000).toLocaleString() : t("pkg_git_auto_never"));
+}
+
+// 自动升级依赖自动检查：关闭检查时同步禁用升级开关；有未保存改动时才可点保存
+export function gitAutoDirty(dirty = true) {
+  const check = document.getElementById("gitAutoCheck");
+  const upgrade = document.getElementById("gitAutoUpgrade");
+  if (check && upgrade) {
+    upgrade.disabled = !check.checked;
+    if (!check.checked) upgrade.checked = false;
+  }
+  const btn = document.getElementById("gitAutoSaveBtn");
+  if (btn) btn.disabled = !dirty;
+}
+
+export async function saveGitAutoSettings() {
+  if (!authed) return showLogin();
+  const d = await api("/api/packages/git-auto", {
+    method: "POST",
+    body: JSON.stringify({
+      auto_check: document.getElementById("gitAutoCheck").checked,
+      auto_upgrade: document.getElementById("gitAutoUpgrade").checked,
+      interval: parseInt(document.getElementById("gitAutoInterval").value, 10),
+    }),
+  });
+  if (d && d.success) {
+    _renderGitAutoStatus(d.last_check);
+    gitAutoDirty(false);
+    toast(t("config_saved"), "ok");
+    // 后端被唤醒后会立即检查一次，稍后回读「上次检查」时间
+    setTimeout(async () => {
+      const latest = await api("/api/packages/git-auto");
+      if (latest && !latest.error) _renderGitAutoStatus(latest.last_check);
+    }, 3000);
+  } else {
+    toast(t("install_failed") + ": " + (d?.error || ""), "er");
+  }
+}
+
 // 卸载 Git 安装的模块：pip 卸载发行名后移除记录
 export async function uninstallGitPkg(gitUrl, distName) {
   if (!authed) return showLogin();
   const ok = await confirm2(
-    t("uninstall"),
+    t("uninstall_module"),
     t("pkg_upgrade_confirm") + " <strong>" + esc(distName) + "</strong>?",
   );
   if (!ok) return;
@@ -408,7 +477,7 @@ export async function uninstallGitPkg(gitUrl, distName) {
       method: "POST",
       body: JSON.stringify({ git_url: gitUrl }),
     });
-    toast(t("uninstalling"), "");
+    toast(t("module_uninstalling"), "");
     loadGitPackages();
   } else {
     toast(t("install_failed") + ": " + (d?.error || ""), "er");
@@ -428,7 +497,7 @@ export async function removeGitRecord(gitUrl) {
     body: JSON.stringify({ git_url: gitUrl }),
   });
   if (d && d.success) {
-    toast(t("success"), "ok");
+    toast(t("delete_success"), "ok");
     loadGitPackages();
   } else {
     toast(t("install_failed") + ": " + (d?.error || ""), "er");

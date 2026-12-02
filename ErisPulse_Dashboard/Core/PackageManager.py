@@ -1,6 +1,7 @@
 import asyncio
 import importlib.metadata
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -17,6 +18,8 @@ REMOTE_SOURCES = [
 ]
 
 CACHE_EXPIRY = 3600
+# 自动检查的最小间隔（秒）：设置保存会唤醒循环，但不在该窗口内重复请求远端
+GIT_CHECK_MIN_GAP = 60
 
 
 class DashboardPackageManager:
@@ -36,6 +39,8 @@ class DashboardPackageManager:
         self._uv_command: Optional[List[str]] = None
         self._uv_checked: bool = False
         self.no_uv: bool = False
+        self._auto_wake: Optional[asyncio.Event] = None
+        self._auto_last_check: float = 0.0
 
     async def async_load(self):
         """从存储恢复 git 包记录；在事件循环内调用一次"""
@@ -288,6 +293,9 @@ class DashboardPackageManager:
         for pkg_key, info in self._git_packages.items():
             git_url = info.get("git_url", "")
             installed_ver = info.get("installed_version", "")
+            # 安装进行中的记录（pending）不参与比对
+            if installed_ver == "pending":
+                continue
             latest_commit = await self._get_git_latest_commit(git_url)
             if latest_commit and latest_commit != installed_ver:
                 updates.append(
@@ -297,14 +305,26 @@ class DashboardPackageManager:
                         "latest": latest_commit[:12],
                         "source": "git",
                         "git_url": git_url,
+                        # 自动升级只对安装成功（已回填发行名）的记录执行
+                        "ready": bool(info.get("dist_name")),
                     }
                 )
         return updates
 
+    @staticmethod
+    def _git_cli_url(git_url: str) -> str:
+        """pip 的 VCS 形态（git+https://host/repo@ref）转为 git 命令行可识别的地址"""
+        url = re.sub(r"^git\+", "", (git_url or "").strip())
+        base, sep, ref = url.rpartition("@")
+        # 去掉 @ref 后缀（主机 userinfo 的 @ 后面带 ":"，不会命中）
+        if sep and "/" not in ref and ":" not in ref:
+            url = base
+        return url
+
     def _fetch_git_head_sync(self, git_url: str) -> Optional[str]:
         try:
             result = subprocess.run(
-                ["git", "ls-remote", git_url, "HEAD"],
+                ["git", "ls-remote", self._git_cli_url(git_url), "HEAD"],
                 capture_output=True,
                 text=True,
                 timeout=15,
@@ -320,55 +340,85 @@ class DashboardPackageManager:
             None, self._fetch_git_head_sync, git_url
         )
 
-    async def auto_update_loop(self) -> None:
-        """Git 包定期检查循环。
+    def _auto_update_config(self) -> dict:
+        getter = getattr(self, "config_getter", None)
+        if getter is None:
+            return {}
+        try:
+            return dict(getter() or {})
+        except Exception:
+            return {}
 
-        配置项（Dashboard 配置）：
-        - git_auto_check：自动检查更新（默认开）
-        - git_auto_upgrade：检查到更新后自动升级（默认关）
-        - git_check_interval：检查间隔小时数（默认 6）
+    def get_auto_update_settings(self) -> dict:
+        """Git 包自动检查 / 升级设置的当前值（未显式配置时为默认值）"""
+        cfg = self._auto_update_config()
+        try:
+            interval = max(1, int(cfg.get("git_check_interval", 6)))
+        except Exception:
+            interval = 6
+        return {
+            "auto_check": bool(cfg.get("git_auto_check", True)),
+            "auto_upgrade": bool(cfg.get("git_auto_upgrade", False)),
+            "interval": interval,
+            "last_check": self._auto_last_check or None,
+        }
+
+    def wake_auto_update(self) -> None:
+        """设置保存后唤醒检查循环，新配置立即生效"""
+        if self._auto_wake is not None:
+            self._auto_wake.set()
+
+    async def _auto_sleep(self, seconds: float) -> None:
+        try:
+            await asyncio.wait_for(self._auto_wake.wait(), timeout=seconds)
+        except asyncio.TimeoutError:
+            pass
+
+    async def auto_update_loop(self) -> None:
+        """Git 包定期检查循环（配置项见 get_auto_update_settings）。
+
+        设置保存后经 wake_auto_update 唤醒，新配置立即生效；距上次检查不足
+        GIT_CHECK_MIN_GAP 秒时只重排间隔，不重复请求远端。
         """
-        await asyncio.sleep(30)
+        self._auto_wake = asyncio.Event()
+        await self._auto_sleep(30)
         while True:
-            cfg = {}
-            getter = getattr(self, "config_getter", None)
-            if getter is not None:
-                try:
-                    cfg = dict(getter() or {})
-                except Exception:
-                    cfg = {}
+            # 先清唤醒标记再读配置：检查期间的保存不会丢
+            self._auto_wake.clear()
+            cfg = self._auto_update_config()
             if not cfg.get("git_auto_check", True):
-                await asyncio.sleep(60)
+                await self._auto_sleep(60)
                 continue
             try:
                 interval_h = max(1, int(cfg.get("git_check_interval", 6)))
             except Exception:
                 interval_h = 6
-            try:
-                updates = await self.check_git_updates()
-                self._updates_cache = updates
-                self._updates_cache_ts = time.time()
-                if updates and cfg.get("git_auto_upgrade", False):
-                    runner = getattr(self, "auto_upgrade_runner", None)
-                    if runner is not None:
-                        busy = getattr(self, "_auto_upgrading", None)
-                        if busy is None:
-                            busy = set()
-                            self._auto_upgrading = busy
-                        for u in updates:
-                            url = u.get("git_url", "")
-                            if not url or url in busy:
-                                continue
-                            busy.add(url)
-                            try:
-                                runner([url], os.urandom(6).hex())
-                            finally:
-                                busy.discard(url)
-                            await asyncio.sleep(5)
-            except Exception:
-                pass
-            await asyncio.sleep(interval_h * 3600)
-
+            if time.time() - self._auto_last_check >= GIT_CHECK_MIN_GAP:
+                self._auto_last_check = time.time()
+                try:
+                    updates = await self.check_git_updates()
+                    self._updates_cache = updates
+                    self._updates_cache_ts = time.time()
+                    if updates and cfg.get("git_auto_upgrade", False):
+                        runner = getattr(self, "auto_upgrade_runner", None)
+                        if runner is not None:
+                            busy = getattr(self, "_auto_upgrading", None)
+                            if busy is None:
+                                busy = set()
+                                self._auto_upgrading = busy
+                            for u in updates:
+                                url = u.get("git_url", "")
+                                if not url or url in busy:
+                                    continue
+                                busy.add(url)
+                                try:
+                                    runner([url], os.urandom(6).hex())
+                                finally:
+                                    busy.discard(url)
+                                await asyncio.sleep(5)
+                except Exception:
+                    pass
+            await self._auto_sleep(interval_h * 3600)
     def invalidate_caches(self):
         self._installed_cache = None
         self._updates_cache = None

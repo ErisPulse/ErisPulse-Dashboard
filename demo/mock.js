@@ -584,6 +584,19 @@ var _FRAMEWORK_VERSIONS = ["2.12.2", "2.12.1", "2.12.0", "2.11.2", "2.11.1", "2.
             ]
         });
     };
+    var _mockGitAuto = { auto_check: true, auto_upgrade: false, interval: 6, last_check: Date.now() / 1000 - 3600 };
+    API_MAP['/api/packages/git-auto'] = function (opts) {
+        var b = {};
+        try { b = JSON.parse((opts && opts.body) || '{}'); } catch (e) { }
+        if (opts && String(opts.method || 'GET').toUpperCase() === 'POST') {
+            if ('auto_check' in b) _mockGitAuto.auto_check = !!b.auto_check;
+            if ('auto_upgrade' in b) _mockGitAuto.auto_upgrade = !!b.auto_upgrade;
+            if ('interval' in b) _mockGitAuto.interval = parseInt(b.interval, 10) || _mockGitAuto.interval;
+            _mockGitAuto.last_check = Date.now() / 1000;
+            return _json(Object.assign({ success: true }, _mockGitAuto));
+        }
+        return _json(_mockGitAuto);
+    };
     API_MAP['/api/packages/git-upgrade'] = function (opts) {
         var url = '';
         try { url = JSON.parse(opts.body || '{}').git_url || ''; } catch (e) { }

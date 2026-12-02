@@ -284,3 +284,42 @@ class ApiStoreMixin:
         self._add_audit_log("package_git_upgrade", git_url, request)
         self._get_pkg_manager().invalidate_caches()
         return JSONResponse({"success": True, "task_id": task_id})
+
+    async def _api_packages_git_auto(self, request: Request) -> JSONResponse:
+        return JSONResponse(self._get_pkg_manager().get_auto_update_settings())
+
+    async def _api_packages_git_auto_set(self, request: Request) -> JSONResponse:
+        """保存 Git 包自动检查 / 升级设置：写入 Dashboard 配置并立即生效"""
+        body = await request.json()
+
+        def as_bool(value) -> bool:
+            return value is True or str(value).strip().lower() in ("1", "true", "on", "yes")
+
+        updates = {}
+        if "auto_check" in body:
+            updates["git_auto_check"] = as_bool(body["auto_check"])
+        if "auto_upgrade" in body:
+            updates["git_auto_upgrade"] = as_bool(body["auto_upgrade"])
+        if "interval" in body:
+            try:
+                interval = int(body["interval"])
+            except (TypeError, ValueError):
+                interval = 0
+            if not 1 <= interval <= 24 * 30:
+                return JSONResponse(
+                    {"error": "interval must be an integer between 1 and 720 (hours)"},
+                    status_code=400,
+                )
+            updates["git_check_interval"] = interval
+        if not updates:
+            return JSONResponse({"error": "nothing to update"}, status_code=400)
+        for key, value in updates.items():
+            self.sdk.config.setConfig(f"Dashboard.{key}", value, immediate=True)
+        self._add_audit_log(
+            "package_git_auto", ", ".join(f"{k}={v}" for k, v in updates.items()), request
+        )
+        self._get_pkg_manager().wake_auto_update()
+        return JSONResponse(
+            {"success": True, **self._get_pkg_manager().get_auto_update_settings()}
+        )
+

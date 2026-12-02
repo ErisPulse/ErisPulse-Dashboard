@@ -451,6 +451,18 @@ class RoutesMixin:
         )
         r.register_http_route(
             mn,
+            "/api/packages/git-auto",
+            handler=self._api_packages_git_auto,
+            methods=["GET"],
+        )
+        r.register_http_route(
+            mn,
+            "/api/packages/git-auto",
+            handler=self._api_packages_git_auto_set,
+            methods=["POST"],
+        )
+        r.register_http_route(
+            mn,
             "/api/packages/uninstall",
             handler=self._api_packages_uninstall,
             methods=["POST"],
