@@ -98,7 +98,10 @@ class StatusMixin:
                 self.logger.debug(f"virtual_memory failed: {e}")
 
             try:
-                mem["system_cpu_percent"] = round(psutil.cpu_percent(interval=0.1), 1)
+                loop = asyncio.get_event_loop()
+                mem["system_cpu_percent"] = round(
+                    await loop.run_in_executor(None, lambda: psutil.cpu_percent(interval=0.1)), 1
+                )
             except Exception:
                 pass
 

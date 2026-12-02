@@ -462,9 +462,8 @@ class ClusterManager:
         self._proxies: dict[str, NodeProxy] = {}
         self._loop: asyncio.AbstractEventLoop | None = None
         self._heartbeat_task: asyncio.Task | None = None
-        self._load_nodes()
 
-    def _load_nodes(self):
+    async def _load_nodes(self):
         """
         从存储中加载节点配置
 
@@ -473,7 +472,7 @@ class ClusterManager:
         {!--< /internal-use >!--}
         """
         try:
-            data = self.storage.get(self.NODES_STORAGE_KEY)
+            data = await self.storage.aget(self.NODES_STORAGE_KEY)
             if isinstance(data, dict):
                 for nid, cfg in data.items():
                     if isinstance(cfg, dict) and all(
@@ -487,7 +486,7 @@ class ClusterManager:
             self._nodes = {}
             self._proxies = {}
 
-    def _save_nodes(self):
+    async def _save_nodes(self):
         """
         保存节点配置到存储
 
@@ -496,7 +495,7 @@ class ClusterManager:
         {!--< /internal-use >!--}
         """
         try:
-            self.storage.set(self.NODES_STORAGE_KEY, self._nodes)
+            await self.storage.aset(self.NODES_STORAGE_KEY, self._nodes)
         except Exception:
             self.logger.error("Failed to save cluster nodes config")
 
@@ -530,7 +529,7 @@ class ClusterManager:
         self._nodes[node_id] = cfg
         proxy = NodeProxy(node_id, url, token)
         self._proxies[node_id] = proxy
-        self._save_nodes()
+        await self._save_nodes()
         try:
             await proxy.ping()
             if proxy._online:
@@ -557,7 +556,7 @@ class ClusterManager:
         if proxy:
             await proxy.close()
         del self._nodes[node_id]
-        self._save_nodes()
+        await self._save_nodes()
         return True
 
     async def update_node(self, node_id: str, **kwargs) -> bool:
@@ -588,7 +587,7 @@ class ClusterManager:
             if old:
                 await old.close()
             self._proxies[node_id] = NodeProxy(cfg["id"], cfg["url"], cfg["token"])
-        self._save_nodes()
+        await self._save_nodes()
         return True
 
     def get_node(self, node_id: str) -> dict | None:

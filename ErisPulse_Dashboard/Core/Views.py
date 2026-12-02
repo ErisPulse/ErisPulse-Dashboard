@@ -1,5 +1,7 @@
 """ViewsMixin：模块内嵌视图注册与视图标题多语言解析"""
 
+import asyncio
+
 from fastapi import Request
 
 from .Helpers import VIEW_LANG_KEY_TO_I18N, _VIEW_I18N_LOCK
@@ -178,20 +180,36 @@ class ViewsMixin:
     # 注册表纯内存会随 Dashboard 模块自升级重载（unload+load 重建实例）丢失，
 
     def _persist_registrations(self):
+        """注册表落盘：在事件循环内异步执行；注册 API 本身保持同步"""
+        snapshot = {
+            "views": dict(self._registered_views),
+            "sections": dict(self._registered_sections),
+        }
+        self._schedule_storage_write(
+            "__ep_dashboard_registrations__", snapshot
+        )
+
+    def _schedule_storage_write(self, key: str, value) -> None:
+        """把单键写入投递到事件循环；无运行中循环时跳过（启动早期无 loop 不会丢：restore 后会重写）"""
+        loop = getattr(self, "_loop", None)
+        if loop is None or loop.is_closed():
+            return
         try:
-            self.storage.set(
-                "__ep_dashboard_registrations__",
-                {
-                    "views": self._registered_views,
-                    "sections": self._registered_sections,
-                },
+            asyncio.run_coroutine_threadsafe(
+                self._write_storage_key(key, value), loop
             )
         except Exception:
             pass
 
-    def _restore_registrations(self):
+    async def _write_storage_key(self, key: str, value) -> None:
         try:
-            data = self.storage.get("__ep_dashboard_registrations__")
+            await self.storage.aset(key, value)
+        except Exception:
+            pass
+
+    async def _restore_registrations(self):
+        try:
+            data = await self.storage.aget("__ep_dashboard_registrations__")
         except Exception:
             return
         if not isinstance(data, dict):
@@ -202,6 +220,11 @@ class ViewsMixin:
             self._registered_views.update(views)
         if isinstance(sections, dict) and sections:
             self._registered_sections.update(sections)
+        try:
+            catalog = await self.storage.aget("__ep_section_catalog__")
+        except Exception:
+            catalog = None
+        self._section_catalog = catalog if isinstance(catalog, dict) else {}
 
     # ════════════════ 认证辅助 ════════════════
 
@@ -268,14 +291,14 @@ class ViewsMixin:
         """持久化 section 目录（只增不减）：适配器 shutdown 会注销 section，
         若目录随之清除，冷启动/适配器重载的瞬态窗口内向导将拉不到扩展方式。
         展示时按"平台适配器是否仍处于注册状态"过滤，卸载不会残留幽灵卡片。"""
-        try:
-            catalog = self.storage.get("__ep_section_catalog__")
-            if not isinstance(catalog, dict):
-                catalog = {}
-            catalog[id] = data
-            self.storage.set("__ep_section_catalog__", catalog)
-        except Exception:
-            pass
+        catalog = getattr(self, "_section_catalog", None)
+        if not isinstance(catalog, dict):
+            catalog = {}
+            self._section_catalog = catalog
+        catalog[id] = data
+        self._schedule_storage_write(
+            "__ep_section_catalog__", dict(catalog)
+        )
 
     def unregister_section(self, id: str) -> bool:
         if id not in self._registered_sections:
@@ -300,10 +323,7 @@ class ViewsMixin:
 
         # 目录回退：适配器重启/框架冷启动的瞬态窗口内注册表可能短暂为空，
         # 此时已安装适配器（仍处于注册状态）的持久化目录条目继续可用
-        try:
-            catalog = self.storage.get("__ep_section_catalog__")
-        except Exception:
-            catalog = None
+        catalog = getattr(self, "_section_catalog", None)
         if isinstance(catalog, dict) and catalog:
             try:
                 registered_adapters = set(self.sdk.adapter.list_registered())
