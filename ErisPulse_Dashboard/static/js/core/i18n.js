@@ -83,11 +83,11 @@ export function t(k) {
   return k;
 }
 
-export function toggleLang() {
+export async function toggleLang() {
   const langs = ["en", "zh", "zh-TW", "ja", "ru"];
   lang = langs[(langs.indexOf(lang) + 1) % langs.length];
   localStorage.setItem("ep_lang", lang);
-  applyI18n();
+  await applyI18n();
   loadAll();
   var activePage = document.querySelector(".page.active");
   if (activePage) {
@@ -132,7 +132,9 @@ export function toggleLang() {
   updateNodeSelectorUI();
 }
 
-export function applyI18n() {
+export async function applyI18n() {
+  // 字典按需加载：首次用到某语言时拉取，失败由下方空字典守卫兜底
+  if (window.ensureI18nDict) await window.ensureI18nDict(lang);
   // 语言字典缺失防御：资源文件加载/解析失败时跳过渲染（保留英文 key 兜底），
   // 不因 I18N[lang] 为 undefined 连锁崩溃调用方（如模块视图加载）
   const dict = _dict();

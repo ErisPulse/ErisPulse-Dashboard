@@ -23,7 +23,7 @@
         </script>
         <link
             rel="stylesheet"
-            href="/Dashboard/static/res/vendor/codemirror/lib/codemirror.min.css?v=179"
+            href="/Dashboard/static/res/vendor/codemirror/lib/codemirror.min.css?v=192"
         />
         <link
             rel="stylesheet"
@@ -33,44 +33,43 @@
             rel="stylesheet"
             href="/Dashboard/static/res/vendor/codemirror/addon/hint/show-hint.min.css"
         />
-        <link rel="stylesheet" href="/Dashboard/static/css/base.css?v=178" />
-        <link rel="stylesheet" href="/Dashboard/static/css/layout.css?v=178" />
-        <link rel="stylesheet" href="/Dashboard/static/css/components.css?v=178" />
-        <link rel="stylesheet" href="/Dashboard/static/css/palette.css?v=178" />
-        <link rel="stylesheet" href="/Dashboard/static/css/ep-components.css?v=178" />
-        <link rel="stylesheet" href="/Dashboard/static/css/dashboard.css?v=178" />
-        <link rel="stylesheet" href="/Dashboard/static/css/events.css?v=178" />
-        <link rel="stylesheet" href="/Dashboard/static/css/transcript.css?v=178" />
-        <link rel="stylesheet" href="/Dashboard/static/css/bots.css?v=178" />
-        <link rel="stylesheet" href="/Dashboard/static/css/store.css?v=178" />
-        <link rel="stylesheet" href="/Dashboard/static/css/config.css?v=178" />
-        <link rel="stylesheet" href="/Dashboard/static/css/modules.css?v=178" />
-        <link rel="stylesheet" href="/Dashboard/static/css/logs.css?v=178" />
-        <link rel="stylesheet" href="/Dashboard/static/css/api-routes.css?v=178" />
-        <link rel="stylesheet" href="/Dashboard/static/css/permissions.css?v=178" />
-        <link rel="stylesheet" href="/Dashboard/static/css/files.css?v=178" />
-        <link rel="stylesheet" href="/Dashboard/static/css/framework.css?v=178" />
-        <link rel="stylesheet" href="/Dashboard/static/css/cluster.css?v=178" />
-        <link rel="stylesheet" href="/Dashboard/static/css/topology.css?v=178" />
-        <link rel="stylesheet" href="/Dashboard/static/css/ep-subnav.css?v=178" />
-        <link rel="stylesheet" href="/Dashboard/static/css/settings.css?v=178" />
-        <link rel="stylesheet" href="/Dashboard/static/css/login.css?v=178" />
-        <link rel="stylesheet" href="/Dashboard/static/css/overrides.css?v=178" />
-        <link rel="stylesheet" href="/Dashboard/static/css/style-cel.css?v=178" />
-                <script src="/Dashboard/static/res/vendor/marked/marked.min.js?v=178"></script>
-                <script src="/Dashboard/static/res/vendor/purify.min.js?v=178"></script>
-                <script src="/Dashboard/static/res/vendor/purify.min.js?v=178"></script>
+        <link rel="stylesheet" href="/Dashboard/static/css/base.css?v=192" />
+        <link rel="stylesheet" href="/Dashboard/static/css/layout.css?v=192" />
+        <link rel="stylesheet" href="/Dashboard/static/css/components.css?v=192" />
+        <link rel="stylesheet" href="/Dashboard/static/css/palette.css?v=192" />
+        <link rel="stylesheet" href="/Dashboard/static/css/ep-components.css?v=192" />
+        <link rel="stylesheet" href="/Dashboard/static/css/dashboard.css?v=192" />
+        <link rel="stylesheet" href="/Dashboard/static/css/events.css?v=192" />
+        <link rel="stylesheet" href="/Dashboard/static/css/transcript.css?v=192" />
+        <link rel="stylesheet" href="/Dashboard/static/css/bots.css?v=192" />
+        <link rel="stylesheet" href="/Dashboard/static/css/store.css?v=192" />
+        <link rel="stylesheet" href="/Dashboard/static/css/config.css?v=192" />
+        <link rel="stylesheet" href="/Dashboard/static/css/modules.css?v=192" />
+        <link rel="stylesheet" href="/Dashboard/static/css/logs.css?v=192" />
+        <link rel="stylesheet" href="/Dashboard/static/css/api-routes.css?v=192" />
+        <link rel="stylesheet" href="/Dashboard/static/css/permissions.css?v=192" />
+        <link rel="stylesheet" href="/Dashboard/static/css/files.css?v=192" />
+        <link rel="stylesheet" href="/Dashboard/static/css/framework.css?v=192" />
+        <link rel="stylesheet" href="/Dashboard/static/css/cluster.css?v=192" />
+        <link rel="stylesheet" href="/Dashboard/static/css/topology.css?v=192" />
+        <link rel="stylesheet" href="/Dashboard/static/css/ep-subnav.css?v=192" />
+        <link rel="stylesheet" href="/Dashboard/static/css/settings.css?v=192" />
+        <link rel="stylesheet" href="/Dashboard/static/css/login.css?v=192" />
+        <link rel="stylesheet" href="/Dashboard/static/css/overrides.css?v=192" />
+        <link rel="stylesheet" href="/Dashboard/static/css/style-cel.css?v=192" />
+                <script src="/Dashboard/static/res/vendor/marked/marked.min.js?v=192"></script>
+                                <script src="/Dashboard/static/res/vendor/purify.min.js?v=192"></script>
     </head>
 
     <body>
         <div class="splash" id="splash">
             <div class="splash-bg"></div>
+            <div class="splash-bg splash-bg-2"></div>
             <div class="splash-content">
                 <h1 class="splash-title">ErisPulse</h1>
                 <p class="splash-sub">Dashboard</p>
-                <div class="splash-dots">
-                    <span></span><span></span><span></span>
-                </div>
+                <div class="splash-bar"><span></span></div>
+                <p class="splash-stage" id="splashStage" data-i18n="splash_stage_loading">正在加载资源…</p>
             </div>
         </div>
         <div class="app">
@@ -4094,10 +4093,20 @@
                                 </span>
                             </div>
                             <div class="topo-float topo-float-tr">
-                                <label><input type="checkbox" id="topoShowCommands" checked onchange="topoRebuild()"/><span data-i18n="topo_show_resources"></span></label>
-                                <label><input type="checkbox" id="topoShowScope" checked onchange="topoRebuild()"/><span data-i18n="topo_show_scope"></span></label>
-                                <label><input type="checkbox" id="topoShowDepends" checked onchange="topoRebuild()"/><span data-i18n="topo_show_depends"></span></label>
-                                <label><input type="checkbox" id="topoShowAnim" onchange="topoSetAnim(this.checked)"/><span id="topoAnimLabel" data-i18n="topo_show_anim">Flow animation</span></label>
+                                <div class="topo-opts" id="topoOpts">
+                                    <button class="topo-opts-btn" onclick="topoToggleOpts(event)">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+                                        <span data-i18n="topo_display_options"></span>
+                                        <svg class="topo-opts-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+                                    </button>
+                                    <div class="topo-opts-panel" id="topoOptsPanel" style="display:none">
+                                        <label><input type="checkbox" id="topoExpandRes" onchange="topoToggleExpandRes(this.checked)"/><span data-i18n="topo_show_resources"></span></label>
+                                        <label><input type="checkbox" id="topoShowScope" checked onchange="topoRebuild()"/><span data-i18n="topo_show_scope"></span></label>
+                                        <label><input type="checkbox" id="topoShowDepends" checked onchange="topoRebuild()"/><span data-i18n="topo_show_depends"></span></label>
+                                        <div class="topo-opts-sep"></div>
+                                        <label><input type="checkbox" id="topoShowAnim" onchange="topoSetAnim(this.checked)"/><span id="topoAnimLabel" data-i18n="topo_show_anim">Flow animation</span></label>
+                                    </div>
+                                </div>
                                 <button class="btn-icon" onclick="loadTopology()" title="Refresh" data-i18n-title="refresh">
                                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width: 15px; height: 15px"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"/></svg>
                                 </button>
@@ -4794,7 +4803,7 @@
   <div class="set-row"><span class="set-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 6H3"/><path d="M21 12H3"/><path d="M21 18H3"/></svg></span><span class="set-main"><span class="set-title" data-i18n="settings_oled"></span><span class="set-sub" data-i18n="settings_oled_desc"></span></span><span class="set-end"><label class="switch"><input type="checkbox" id="settingsOled" onchange="applySettingOled(this.checked)"/><span class="switch-slider"></span></label></span></div>
   <div class="set-row"><span class="set-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21v-7"/><path d="M4 10V3"/><path d="M12 21v-9"/><path d="M12 8V3"/><path d="M20 21v-5"/><path d="M20 12V3"/><path d="M2 14h4"/><path d="M10 11h4"/><path d="M18 16h4"/></svg></span><span class="set-main"><span class="set-title" data-i18n="settings_density"></span><span class="set-sub" data-i18n="settings_density_desc"></span></span><span class="set-end"><select class="settings-select" id="settingsDensity" onchange="applySettingDensity(this.value)"><option value="comfortable" data-i18n-option="settings_density_comfortable"></option><option value="compact" data-i18n-option="settings_density_compact"></option></select></span></div>
   <div class="set-row"><span class="set-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="15.5" y1="4" x2="15.5" y2="20"/><line x1="18" y1="7" x2="18" y2="12"/></svg></span><span class="set-main"><span class="set-title" data-i18n="settings_scrollbar"></span><span class="set-sub" data-i18n="settings_scrollbar_desc"></span></span><span class="set-end"><div class="settings-seg" id="scrollbarSeg"><button type="button" data-sb="always" onclick="applySettingScrollbar('always')" data-i18n="settings_scrollbar_always"></button><button type="button" data-sb="hover" onclick="applySettingScrollbar('hover')" data-i18n="settings_scrollbar_hover"></button><button type="button" data-sb="hidden" onclick="applySettingScrollbar('hidden')" data-i18n="settings_scrollbar_hidden"></button></div></span></div>
-  <div class="set-row"><span class="set-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></span><span class="set-main"><span class="set-title" data-i18n="settings_anim_style"></span></span><span class="set-end"><select class="settings-select" id="settingsAnimStyle" onchange="applySettingAnimStyle(this.value)"><option value="subtle" data-i18n-option="settings_anim_subtle"></option><option value="smooth" data-i18n-option="settings_anim_smooth"></option><option value="zoom" data-i18n-option="settings_anim_zoom"></option><option value="playful" data-i18n-option="settings_anim_playful"></option><option value="off" data-i18n-option="settings_anim_off"></option></select></span></div>
+  <div class="set-row"><span class="set-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></span><span class="set-main"><span class="set-title" data-i18n="settings_anim_style"></span></span><span class="set-end"><select class="settings-select" id="settingsAnimStyle" onchange="applySettingAnimStyle(this.value)"><option value="mix" data-i18n-option="settings_anim_mix"></option><option value="subtle" data-i18n-option="settings_anim_subtle"></option><option value="smooth" data-i18n-option="settings_anim_smooth"></option><option value="zoom" data-i18n-option="settings_anim_zoom"></option><option value="playful" data-i18n-option="settings_anim_playful"></option><option value="off" data-i18n-option="settings_anim_off"></option></select></span></div>
   <button type="button" class="set-row set-row--link" onclick="switchSettingsSection('sub-advanced')"><span class="set-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 9.4 7.55 4.24"/><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.29 7 12 12 20.71 7"/><line x1="12" y1="22" x2="12" y2="12"/></svg></span><span class="set-main"><span class="set-title" data-i18n="settings_card_advanced"></span><span class="set-sub" data-i18n="theme_pack_desc"></span></span><span class="set-end"><span class="set-chevron"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></span></span></button>
   </div>
 </section>
@@ -6419,26 +6428,7 @@
                 </div>
             </div>
         </div>
-        <script src="/Dashboard/static/res/vendor/codemirror/lib/codemirror.min.js?v=178"></script>
-        <script src="/Dashboard/static/res/vendor/codemirror/mode/javascript/javascript.min.js?v=178"></script>
-        <script src="/Dashboard/static/res/vendor/codemirror/mode/python/python.min.js?v=178"></script>
-        <script src="/Dashboard/static/res/vendor/codemirror/mode/xml/xml.min.js?v=178"></script>
-        <script src="/Dashboard/static/res/vendor/codemirror/mode/htmlmixed/htmlmixed.min.js?v=178"></script>
-        <script src="/Dashboard/static/res/vendor/codemirror/mode/css/css.min.js?v=178"></script>
-        <script src="/Dashboard/static/res/vendor/codemirror/mode/markdown/markdown.min.js?v=178"></script>
-        <script src="/Dashboard/static/res/vendor/codemirror/mode/toml/toml.min.js?v=178"></script>
-        <script src="/Dashboard/static/res/vendor/codemirror/mode/yaml/yaml.min.js?v=178"></script>
-        <script src="/Dashboard/static/res/vendor/codemirror/mode/shell/shell.min.js?v=178"></script>
-        <script src="/Dashboard/static/res/vendor/codemirror/addon/edit/closebrackets.min.js?v=178"></script>
-        <script src="/Dashboard/static/res/vendor/codemirror/addon/edit/matchbrackets.min.js?v=178"></script>
-        <script src="/Dashboard/static/res/vendor/codemirror/addon/hint/show-hint.min.js"></script>
-        <script src="/Dashboard/static/res/vendor/codemirror/addon/hint/anyword-hint.min.js"></script>
-        <script src="/Dashboard/static/res/vendor/codemirror/addon/selection/active-line.min.js"></script>
-        <script src="/Dashboard/static/res/i18n/zh.js?v=178"></script>
-        <script src="/Dashboard/static/res/i18n/en.js?v=178"></script>
-        <script src="/Dashboard/static/res/i18n/zh-TW.js?v=178"></script>
-        <script src="/Dashboard/static/res/i18n/ja.js?v=178"></script>
-        <script src="/Dashboard/static/res/i18n/ru.js?v=178"></script>
-        <script type="module" src="/Dashboard/static/js/main.js?v=178"></script>
+        <script src="/Dashboard/static/js/core/lazy-assets.js?v=192"></script>
+        <script type="module" src="/Dashboard/static/js/main.js?v=192"></script>
     </body>
 </html>

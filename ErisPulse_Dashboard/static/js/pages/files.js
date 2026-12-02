@@ -736,6 +736,10 @@ export async function fmEditFile(path) {
   const st = document.getElementById("fmEditorStatus");
   st.textContent = "";
   const container = document.getElementById("fmEditorContainer");
+  // CodeMirror 按需加载：未就位时拉起，失败走下方 textarea 降级
+  if (typeof CodeMirror === "undefined" && window.ensureCodeMirror) {
+    try { await window.ensureCodeMirror(); } catch (e) {}
+  }
   if (typeof CodeMirror !== "undefined") {
     if (_fmEditor) _fmEditor.toTextArea();
     const textarea = document.createElement("textarea");

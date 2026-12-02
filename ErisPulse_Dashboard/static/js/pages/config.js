@@ -62,10 +62,14 @@ export async function _getCfgTomlMod() {
   return _cfgTomlMod;
 }
 
-export function _ensureCfgSourceCM() {
+export async function _ensureCfgSourceCM() {
   if (_cfgSourceCM) return _cfgSourceCM;
   var ta = document.getElementById("configSourceEditor");
-  if (!ta || typeof CodeMirror === "undefined") return null;
+  if (!ta) return null;
+  if (typeof CodeMirror === "undefined") {
+    if (!window.ensureCodeMirror) return null;
+    try { await window.ensureCodeMirror(); } catch (e) { return null; }
+  }
   _cfgSourceCM = CodeMirror.fromTextArea(ta, {
     mode: "toml",
     theme: _cfgEditorTheme(),
@@ -128,7 +132,7 @@ export async function _validateCfgToml() {
 export async function loadConfigSource() {
   const d = await api("/api/config/source");
   if (d && d.content != null) {
-    var cm = _ensureCfgSourceCM();
+    var cm = await _ensureCfgSourceCM();
     if (cm) {
       cm.setValue(d.content);
       _cfgSourceDirty = false;
