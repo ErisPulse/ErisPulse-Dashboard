@@ -5,6 +5,7 @@
 
 var TP_STYLE_ID = "epThemePack";
 var TP_SCRIPT_ID = "epThemePackScript";
+var TP_VARS_ID = "epThemePackVars";
 var TP_STORE_KEY = "ep_theme_pack";
 var TP_ASSET_PREFIX = "assets/";
 
@@ -131,11 +132,46 @@ export async function themepackBuild(buffer, fallbackName) {
     js: js,
     assets: assets,
     meta: manifest.meta || {},
+    config: manifest.config || null,
   };
 }
 
-// 应用到页面：样式注入 + 可选脚本执行（调用方须已完成来源确认）
-export function themepackApply(pack) {
+// 配置默认值：声明 schema → 用户未保存时的初始值对象
+function _tpConfigDefaults(schema) {
+  var vals = {};
+  if (!schema) return vals;
+  Object.keys(schema).forEach(function (key) {
+    var def = schema[key] || {};
+    vals[key] = def.default !== undefined ? def.default : "";
+  });
+  return vals;
+}
+
+// 配置值 → CSS 变量（number 拼 unit；其余原样）
+function _tpConfigToVars(schema, values) {
+  var css = ":root {";
+  Object.keys(values).forEach(function (key) {
+    var def = (schema || {})[key] || {};
+    var v = values[key];
+    if (v === undefined || v === null) v = def.default !== undefined ? def.default : "";
+    if (def.type === "number") v = v + (def.unit || "");
+    css += "\n  --tp-" + key + ": " + v + ";";
+  });
+  return css + "\n}";
+}
+
+// 应用到页面：配置变量层 + 样式注入 + 可选脚本执行与入口点调用
+//（调用方须已完成来源确认）。values 为当前配置值（缺省用声明默认值）。
+export function themepackApply(pack, values) {
+  var schema = pack.config || null;
+  var vals = values || _tpConfigDefaults(schema);
+  var varsEl = document.getElementById(TP_VARS_ID);
+  if (!varsEl) {
+    varsEl = document.createElement("style");
+    varsEl.id = TP_VARS_ID;
+    document.head.appendChild(varsEl);
+  }
+  varsEl.textContent = schema ? _tpConfigToVars(schema, vals) : "";
   var el = document.getElementById(TP_STYLE_ID);
   if (!el) {
     el = document.createElement("style");
@@ -151,9 +187,38 @@ export function themepackApply(pack) {
     script.textContent = pack.js + "\n//# sourceURL=themepack.js";
     document.body.appendChild(script);
   }
+  var entry = window.ErisPulseThemePack;
+  if (entry && typeof entry.apply === "function") {
+    try { entry.apply({ config: vals, root: document.documentElement }); } catch (e) {}
+  }
+}
+
+// 配置保存：更新变量层、通知 onConfigChange、持久化当前值
+export function themepackConfigSave(values) {
+  var raw = localStorage.getItem(TP_STORE_KEY);
+  if (!raw) return;
+  var stored;
+  try { stored = JSON.parse(raw); } catch (e) { return; }
+  stored.config = values;
+  localStorage.setItem(TP_STORE_KEY, JSON.stringify(stored));
+  var varsEl = document.getElementById(TP_VARS_ID);
+  if (varsEl) {
+    var schema = window._epActiveThemePack && window._epActiveThemePack.config;
+    varsEl.textContent = _tpConfigToVars(schema, values);
+  }
+  var entry = window.ErisPulseThemePack;
+  if (entry && typeof entry.onConfigChange === "function") {
+    try { entry.onConfigChange(values); } catch (e) {}
+  }
 }
 
 export function themepackRemove() {
+  var entry = window.ErisPulseThemePack;
+  if (entry && typeof entry.remove === "function") {
+    try { entry.remove(); } catch (e) {}
+  }
+  var varsEl = document.getElementById(TP_VARS_ID);
+  if (varsEl) varsEl.remove();
   var el = document.getElementById(TP_STYLE_ID);
   if (el) el.remove();
   var script = document.getElementById(TP_SCRIPT_ID);
@@ -161,13 +226,13 @@ export function themepackRemove() {
 }
 
 // 持久化：zip 字节存 base64（≤4MB，超出建议改用自定义 CSS）
-export function themepackSave(buffer, name) {
+export function themepackSave(buffer, name, configValues) {
   var b64 = _tpB64FromBytes(new Uint8Array(buffer));
   if (b64.length > 4 * 1024 * 1024)
     throw new Error("主题包过大（base64 超过 4MB），请精简包内容");
   localStorage.setItem(
     TP_STORE_KEY,
-    JSON.stringify({ name: name, zip: b64 }),
+    JSON.stringify({ name: name, zip: b64, config: configValues || {} }),
   );
 }
 
@@ -176,14 +241,15 @@ export function themepackClear() {
   themepackRemove();
 }
 
-// 开机恢复：解包持久化的 zip 并应用
+// 开机恢复：解包持久化的 zip 并应用（含保存的配置值）
 export async function themepackRestore() {
   var raw = localStorage.getItem(TP_STORE_KEY);
   if (!raw) return;
   try {
     var stored = JSON.parse(raw);
     var pack = await themepackBuild(_tpBytesFromB64(stored.zip).buffer, stored.name);
-    themepackApply(pack);
+    window._epActiveThemePack = pack;
+    themepackApply(pack, stored.config);
   } catch (e) {
     console.debug("themepack restore failed:", e);
   }

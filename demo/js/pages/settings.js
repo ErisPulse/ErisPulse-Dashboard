@@ -1818,6 +1818,7 @@ export async function applyThemePackFile(input) {
       ],
     );
     if (choice !== 'apply') return;
+    window._epActiveThemePack = pack;
     themepackApply(pack);
     themepackSave(buf, f.name);
     syncThemePackUI();
@@ -1825,6 +1826,71 @@ export async function applyThemePackFile(input) {
   } catch (e) {
     toast(t('theme_pack_invalid') + ': ' + e.message, 'er');
   }
+}
+
+// 主题包配置表单：按 theme.json 的 config 声明渲染，保存即生效并持久化
+export function openThemePackConfig() {
+  var pack = window._epActiveThemePack;
+  var schema = pack && pack.config;
+  if (!schema) return;
+  var stored = null;
+  try { stored = JSON.parse(localStorage.getItem('ep_theme_pack') || 'null'); } catch (e) {}
+  var values = (stored && stored.config) || {};
+  var fields = '';
+  Object.keys(schema).forEach(function (key) {
+    var def = schema[key] || {};
+    var val = values[key] !== undefined ? values[key] : def.default;
+    var label = '<div class="settings-item-label" style="margin:10px 0 4px">' + esc(def.label || key) + '</div>';
+    if (def.type === 'boolean') {
+      fields += label + '<input type="checkbox" class="tp-cfg" data-k="' + esc(key) + '"' + (val ? ' checked' : '') + '/>';
+    } else if (def.type === 'color') {
+      fields += label + '<input type="color" class="tp-cfg" data-k="' + esc(key) + '" value="' + esc(String(val || '#000000')) + '" style="width:100%;height:32px"/>';
+    } else if (def.type === 'select') {
+      var opts = (def.options || []).map(function (o) {
+        return '<option value="' + esc(o) + '"' + (o === val ? ' selected' : '') + '>' + esc(o) + '</option>';
+      }).join('');
+      fields += label + '<select class="ep-input tp-cfg" data-k="' + esc(key) + '">' + opts + '</select>';
+    } else if (def.type === 'number') {
+      fields += label + '<input type="number" class="ep-input tp-cfg" data-k="' + esc(key) + '" value="' + esc(String(val)) + '"' + (def.min !== undefined ? ' min="' + def.min + '"' : '') + (def.max !== undefined ? ' max="' + def.max + '"' : '') + '/>';
+    } else {
+      fields += label + '<input type="text" class="ep-input tp-cfg" data-k="' + esc(key) + '" value="' + esc(String(val)) + '"/>';
+    }
+  });
+  var ov = document.getElementById('routeExportOverlay');
+  void ov;
+  var wrap = document.createElement('div');
+  wrap.className = 'modal-overlay show';
+  wrap.id = 'themePackConfigOverlay';
+  wrap.innerHTML =
+    '<div class="modal-box" style="max-width:420px;width:92vw;max-height:80vh;overflow:auto">' +
+    '<div style="font-size:16px;font-weight:600;margin-bottom:12px">' + esc(t('theme_pack_config')) + '</div>' +
+    fields +
+    '<div style="margin-top:16px;display:flex;justify-content:flex-end;gap:8px">' +
+    '<button class="btn btn-secondary" onclick="closeThemePackConfig()">' + esc(t('cancel')) + '</button>' +
+    '<button class="btn btn-primary" onclick="saveThemePackConfig()">' + esc(t('save')) + '</button>' +
+    '</div></div>';
+  wrap.onclick = function (e) { if (e.target === wrap) closeThemePackConfig(); };
+  document.body.appendChild(wrap);
+}
+
+export function closeThemePackConfig() {
+  var el = document.getElementById('themePackConfigOverlay');
+  if (el) el.remove();
+}
+
+export function saveThemePackConfig() {
+  var values = {};
+  document.querySelectorAll('#themePackConfigOverlay .tp-cfg').forEach(function (el) {
+    var k = el.getAttribute('data-k');
+    var def = (window._epActiveThemePack && window._epActiveThemePack.config) || {};
+    var defType = (def[k] || {}).type;
+    if (defType === 'boolean') values[k] = el.checked;
+    else if (defType === 'number') values[k] = parseFloat(el.value) || 0;
+    else values[k] = el.value;
+  });
+  themepackConfigSave(values);
+  closeThemePackConfig();
+  toast(t('theme_pack_done'), 'ok');
 }
 
 export function clearThemePack() {
@@ -1835,10 +1901,17 @@ export function clearThemePack() {
 
 export function syncThemePackUI() {
   var el = document.getElementById('themePackActive');
-  if (!el) return;
   var pack = null;
   try { pack = JSON.parse(localStorage.getItem('ep_theme_pack') || 'null'); } catch (e) {}
-  el.textContent = pack && pack.name ? pack.name : t('theme_pack_none');
+  if (el) el.textContent = pack && pack.name ? pack.name : t('theme_pack_none');
+  // 主题选项区：已导入的主题包显示为可选主题（清除即卸载）
+  var row = document.getElementById('uiThemePackRow');
+  if (row) row.style.display = pack && pack.name ? '' : 'none';
+  var nameEl = document.getElementById('uiThemePackName');
+  if (nameEl) nameEl.textContent = pack && pack.name ? pack.name : '';
+  // 有配置声明的包显示「配置」按钮
+  var cfgBtn = document.getElementById('themePackConfigBtn');
+  if (cfgBtn) cfgBtn.style.display = pack && pack.name ? '' : 'none';
 }
 
 // ── 主题变量编辑器模态：打开时按已存主题重建表单，Esc/遮罩点击关闭 ──

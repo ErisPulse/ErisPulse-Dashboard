@@ -13,17 +13,18 @@
                 if (localStorage.getItem("ep_oled") === "on") {
                     document.documentElement.setAttribute("data-oled", "on");
                 }
-                // 界面风格：eris(经典,默认) / cel(赛璐璐)，CSS 前设置防 FOUC
+                // 界面风格：eris(经典, 默认)。赛璐璐 / Material 已转为主题包发布
+                //（设置 › 外观 › 主题包 导入），内置不再预置附加风格
                 var uiStyle = localStorage.getItem("ep_ui_style");
                 document.documentElement.setAttribute(
                     "data-ui-style",
-                    ["cel"].indexOf(uiStyle) !== -1 ? uiStyle : "eris",
+                    uiStyle === "eris" ? uiStyle : "eris",
                 );
             })();
         </script>
         <link
             rel="stylesheet"
-            href="/Dashboard/static/res/vendor/codemirror/lib/codemirror.min.css?v=202"
+            href="/Dashboard/static/res/vendor/codemirror/lib/codemirror.min.css?v=203"
         />
         <link
             rel="stylesheet"
@@ -33,32 +34,32 @@
             rel="stylesheet"
             href="/Dashboard/static/res/vendor/codemirror/addon/hint/show-hint.min.css"
         />
-        <link rel="stylesheet" href="/Dashboard/static/css/base.css?v=202" />
-        <link rel="stylesheet" href="/Dashboard/static/css/layout.css?v=202" />
-        <link rel="stylesheet" href="/Dashboard/static/css/components.css?v=202" />
-        <link rel="stylesheet" href="/Dashboard/static/css/palette.css?v=202" />
-        <link rel="stylesheet" href="/Dashboard/static/css/ep-components.css?v=202" />
-        <link rel="stylesheet" href="/Dashboard/static/css/dashboard.css?v=202" />
-        <link rel="stylesheet" href="/Dashboard/static/css/events.css?v=202" />
-        <link rel="stylesheet" href="/Dashboard/static/css/transcript.css?v=202" />
-        <link rel="stylesheet" href="/Dashboard/static/css/bots.css?v=202" />
-        <link rel="stylesheet" href="/Dashboard/static/css/store.css?v=202" />
-        <link rel="stylesheet" href="/Dashboard/static/css/config.css?v=202" />
-        <link rel="stylesheet" href="/Dashboard/static/css/modules.css?v=202" />
-        <link rel="stylesheet" href="/Dashboard/static/css/logs.css?v=202" />
-        <link rel="stylesheet" href="/Dashboard/static/css/api-routes.css?v=202" />
-        <link rel="stylesheet" href="/Dashboard/static/css/permissions.css?v=202" />
-        <link rel="stylesheet" href="/Dashboard/static/css/files.css?v=202" />
-        <link rel="stylesheet" href="/Dashboard/static/css/framework.css?v=202" />
-        <link rel="stylesheet" href="/Dashboard/static/css/cluster.css?v=202" />
-        <link rel="stylesheet" href="/Dashboard/static/css/topology.css?v=202" />
-        <link rel="stylesheet" href="/Dashboard/static/css/ep-subnav.css?v=202" />
-        <link rel="stylesheet" href="/Dashboard/static/css/settings.css?v=202" />
-        <link rel="stylesheet" href="/Dashboard/static/css/login.css?v=202" />
-        <link rel="stylesheet" href="/Dashboard/static/css/overrides.css?v=202" />
-        <link rel="stylesheet" href="/Dashboard/static/css/style-cel.css?v=202" />
-                <script src="/Dashboard/static/res/vendor/marked/marked.min.js?v=202"></script>
-                                <script src="/Dashboard/static/res/vendor/purify.min.js?v=202"></script>
+        <link rel="stylesheet" href="/Dashboard/static/css/base.css?v=203" />
+        <link rel="stylesheet" href="/Dashboard/static/css/layout.css?v=203" />
+        <link rel="stylesheet" href="/Dashboard/static/css/components.css?v=203" />
+        <link rel="stylesheet" href="/Dashboard/static/css/palette.css?v=203" />
+        <link rel="stylesheet" href="/Dashboard/static/css/ep-components.css?v=203" />
+        <link rel="stylesheet" href="/Dashboard/static/css/dashboard.css?v=203" />
+        <link rel="stylesheet" href="/Dashboard/static/css/events.css?v=203" />
+        <link rel="stylesheet" href="/Dashboard/static/css/transcript.css?v=203" />
+        <link rel="stylesheet" href="/Dashboard/static/css/bots.css?v=203" />
+        <link rel="stylesheet" href="/Dashboard/static/css/store.css?v=203" />
+        <link rel="stylesheet" href="/Dashboard/static/css/config.css?v=203" />
+        <link rel="stylesheet" href="/Dashboard/static/css/modules.css?v=203" />
+        <link rel="stylesheet" href="/Dashboard/static/css/logs.css?v=203" />
+        <link rel="stylesheet" href="/Dashboard/static/css/api-routes.css?v=203" />
+        <link rel="stylesheet" href="/Dashboard/static/css/permissions.css?v=203" />
+        <link rel="stylesheet" href="/Dashboard/static/css/files.css?v=203" />
+        <link rel="stylesheet" href="/Dashboard/static/css/framework.css?v=203" />
+        <link rel="stylesheet" href="/Dashboard/static/css/cluster.css?v=203" />
+        <link rel="stylesheet" href="/Dashboard/static/css/topology.css?v=203" />
+        <link rel="stylesheet" href="/Dashboard/static/css/ep-subnav.css?v=203" />
+        <link rel="stylesheet" href="/Dashboard/static/css/settings.css?v=203" />
+        <link rel="stylesheet" href="/Dashboard/static/css/login.css?v=203" />
+        <link rel="stylesheet" href="/Dashboard/static/css/overrides.css?v=203" />
+        
+                <script src="/Dashboard/static/res/vendor/marked/marked.min.js?v=203"></script>
+                                <script src="/Dashboard/static/res/vendor/purify.min.js?v=203"></script>
     </head>
 
     <body>
@@ -4817,7 +4818,7 @@
   <div class="settings-pane-head"><button type="button" class="settings-back settings-back-top" onclick="settingsGoBack()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg></button><h2 class="settings-pane-title" data-i18n="settings_appearance"></h2></div>
   <div class="card set-group">
   <div class="set-row"><span class="set-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg></span><span class="set-main"><span class="set-title" data-i18n="settings_theme"></span></span><span class="set-end"><div class="settings-seg" id="themeModeSeg"><button type="button" data-theme="light" onclick="applySettingTheme('light')" data-i18n="settings_theme_light"></button><button type="button" data-theme="dark" onclick="applySettingTheme('dark')" data-i18n="settings_theme_dark"></button><button type="button" data-theme="auto" onclick="applySettingTheme('auto')" data-i18n="settings_theme_auto"></button></div></span></div>
-  <div class="set-row"><span class="set-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg></span><span class="set-main"><span class="set-title" data-i18n="settings_ui_style"></span></span><span class="set-end"><div class="settings-seg" id="uiStyleSeg"><button type="button" data-style="eris" onclick="applySettingUiStyle('eris')" data-i18n="settings_style_classic"></button><button type="button" data-style="cel" onclick="applySettingUiStyle('cel')" data-i18n="settings_style_cel"></button></div></span></div>
+  <div class="set-row"><span class="set-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg></span><span class="set-main"><span class="set-title" data-i18n="settings_ui_style"></span></span><span class="set-end"><div class="settings-seg" id="uiStyleSeg"><button type="button" data-style="eris" onclick="applySettingUiStyle('eris')" data-i18n="settings_style_classic"></button></div></span></div>
   <button type="button" class="set-row set-row--link" onclick="switchSettingsSection('sub-accent')"><span class="set-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg></span><span class="set-main"><span class="set-title" data-i18n="settings_accent_color"></span><span class="set-sub" data-i18n="settings_accent_desc"></span></span><span class="set-end"><span class="accent-dot-row" id="accentRowValue"></span><span class="set-chevron"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></span></span></button>
   <button type="button" class="set-row set-row--link" onclick="switchSettingsSection('sub-bg')"><span class="set-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg></span><span class="set-main"><span class="set-title" data-i18n="settings_bg_card"></span></span><span class="set-end"><span class="set-value" id="bgRowValue"></span><span class="set-chevron"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></span></span></button>
   <button type="button" class="set-row set-row--link" onclick="switchSettingsSection('sub-font')"><span class="set-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg></span><span class="set-main"><span class="set-title" data-i18n="settings_font"></span></span><span class="set-end"><span class="set-value" id="fontRowValue"></span><span class="set-chevron"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></span></span></button>
@@ -4902,6 +4903,7 @@
       <span class="set-main"><span class="set-title" data-i18n="theme_pack_title"></span><span class="set-sub" id="themePackActive"></span></span>
       <span class="set-end">
         <label class="btn btn-secondary btn-sm"><input type="file" accept=".zip,.css,application/zip,text/css" style="display:none" onchange="applyThemePackFile(this)"/><span data-i18n="theme_pack_import"></span></label>
+        <button class="btn btn-secondary btn-sm" id="themePackConfigBtn" style="display:none" onclick="openThemePackConfig()" data-i18n="theme_pack_config"></button>
         <button class="btn btn-danger btn-sm" onclick="clearThemePack()" data-i18n="theme_pack_clear"></button>
       </span>
     </div>
@@ -6515,7 +6517,7 @@
                 </div>
             </div>
         </div>
-        <script src="/Dashboard/static/js/core/lazy-assets.js?v=202"></script>
-        <script type="module" src="/Dashboard/static/js/main.js?v=202"></script>
+        <script src="/Dashboard/static/js/core/lazy-assets.js?v=203"></script>
+        <script type="module" src="/Dashboard/static/js/main.js?v=203"></script>
     </body>
 </html>
