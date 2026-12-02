@@ -1336,6 +1336,8 @@
     theme_pack_done: "主題包已應用",
     theme_pack_cleared: "主題包已清除",
     theme_pack_config: "設定",
+    settings_bg_uploads: "我上傳的背景",
+    settings_bg_upload_delete: "刪除此背景圖",
     theme_pack_none: "未使用",
     theme_pack_option_sub: "已匯入的主題包，疊加於當前風格之上",
     theme_pack_warn_title: "主題包權限提醒",

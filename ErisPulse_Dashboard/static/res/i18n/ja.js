@@ -1336,6 +1336,8 @@
     theme_pack_done: "テーマパックを適用しました",
     theme_pack_cleared: "テーマパックを削除しました",
     theme_pack_config: "設定",
+    settings_bg_uploads: "アップロードした壁紙",
+    settings_bg_upload_delete: "この壁紙を削除",
     theme_pack_none: "未使用",
     theme_pack_option_sub: "インポートしたテーマパックは現在のスタイルに重ねて適用",
     theme_pack_warn_title: "テーマパックの権限について",

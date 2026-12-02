@@ -221,6 +221,7 @@ export function updateOledHint() {
 
 // 图案库缩略图（BG_PATTERNS 来自 state.js；小图 + 平铺 + 自动取色）
 export function renderBgPatternGrid() {
+  renderBgUploads();
   var grid = document.getElementById("bgPatternGrid");
   if (!grid) return;
   grid.innerHTML = "";
@@ -251,6 +252,58 @@ export function renderBgPatternGrid() {
     grid.appendChild(b);
   });
   syncBgPatternActive();
+}
+
+// 我上传的背景：从 bg_upload 目录读取，支持设为背景与删除
+export async function renderBgUploads() {
+  var grid = document.getElementById("bgUploadGrid");
+  if (!grid) return;
+  var block = document.getElementById("bgUploadBlock");
+  var d = await api("/api/appearance/uploads");
+  var files = (d && d.files) || [];
+  grid.innerHTML = "";
+  if (!files.length) {
+    grid.style.display = "none";
+    if (block) block.style.display = "none";
+    return;
+  }
+  grid.style.display = "";
+  if (block) block.style.display = "";
+  files.forEach(function (f) {
+    var wrap = document.createElement("div");
+    wrap.className = "bg-upload-item";
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "bg-pattern-thumb";
+    b.style.backgroundImage = 'url("' + f.url + '")';
+    b.onclick = function () {
+      applyBgImage(f.url);
+      syncBgCardUI();
+    };
+    var del = document.createElement("button");
+    del.type = "button";
+    del.className = "bg-upload-del";
+    del.innerHTML = "&times;";
+    del.title = t("settings_bg_upload_delete");
+    del.onclick = async function (ev) {
+      ev.stopPropagation();
+      var ok = await confirm2(t("settings_bg_upload_delete"), f.name);
+      if (!ok) return;
+      var d2 = await api("/api/appearance/upload/delete", {
+        method: "POST",
+        body: JSON.stringify({ name: f.name }),
+      });
+      if (d2 && d2.success) {
+        if (getSetting("bg_image", "") === f.url) clearBgFromCard();
+        renderBgUploads();
+      } else {
+        toast((d2 && d2.error) || t("install_failed"), "er");
+      }
+    };
+    wrap.appendChild(b);
+    wrap.appendChild(del);
+    grid.appendChild(wrap);
+  });
 }
 
 export function syncBgPatternActive() {
@@ -1154,6 +1207,8 @@ export function syncSettingsUI() {
   syncBgCardUI();
   // 偏好设置回显
   _renderDefaultPagePicker();
+  // 主题包状态回显（主题选项区行 + 分类行按钮）
+  syncThemePackUI();
   var dnEl = document.getElementById("settingsDensity");
   if (dnEl) dnEl.value = getDensity();
   var lwEl = document.getElementById("settingsLineWrap");

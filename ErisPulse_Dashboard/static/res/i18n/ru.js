@@ -1330,6 +1330,8 @@
     theme_pack_done: "Пакет тем применён",
     theme_pack_cleared: "Пакет тем удалён",
     theme_pack_config: "Настроить",
+    settings_bg_uploads: "Мои загрузки",
+    settings_bg_upload_delete: "Удалить это изображение",
     theme_pack_none: "Не используется",
     theme_pack_option_sub: "Импортированный пакет тем поверх активного стиля",
     theme_pack_warn_title: "Права пакета тем",
