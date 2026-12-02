@@ -92,6 +92,12 @@ class MainBase:
         await self._cluster._load_nodes()
         asyncio.create_task(self._cluster.start_heartbeat())
         await self._get_pkg_manager().async_load()
+        # Git 包自动检查/升级循环：注入配置读取、事件循环与升级管线
+        pkg_mgr = self._get_pkg_manager()
+        pkg_mgr._loop_ref = self._loop
+        pkg_mgr.config_getter = self._load_config
+        pkg_mgr.auto_upgrade_runner = self._run_pip_upgrade
+        asyncio.create_task(pkg_mgr.auto_update_loop())
         # 注册框架 WebUI 主页入口（旧 SDK 无此 API 时跳过）
         home_entry = getattr(self.sdk.router, "register_home_entry", None)
         if home_entry is not None:

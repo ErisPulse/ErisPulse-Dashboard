@@ -252,6 +252,22 @@ class DashboardPackageManager:
     def is_git_package(self, package_name: str) -> bool:
         return package_name.lower() in self._git_packages
 
+    def update_git_version(self, git_url: str, version: str) -> None:
+        """升级完成后刷新记录的 installed_version（可在工作线程内调用）"""
+        info = self._git_packages.get(git_url.lower())
+        if not info:
+            return
+        info["installed_version"] = version
+        info["updated_at"] = time.time()
+        loop = getattr(self, "_loop_ref", None)
+        if loop is not None:
+            try:
+                asyncio.run_coroutine_threadsafe(
+                    self._save_git_packages(), loop
+                )
+            except Exception:
+                pass
+
     async def check_git_updates(self) -> list[dict]:
         updates = []
         for pkg_key, info in self._git_packages.items():
@@ -270,26 +286,73 @@ class DashboardPackageManager:
                 )
         return updates
 
+    def _fetch_git_head_sync(self, git_url: str) -> Optional[str]:
+        try:
+            result = subprocess.run(
+                ["git", "ls-remote", git_url, "HEAD"],
+                capture_output=True,
+                text=True,
+                timeout=15,
+            )
+            if result.returncode == 0 and result.stdout.strip():
+                return result.stdout.split()[0]
+        except Exception:
+            pass
+        return None
+
     async def _get_git_latest_commit(self, git_url: str) -> Optional[str]:
-        import asyncio
+        return await asyncio.get_event_loop().run_in_executor(
+            None, self._fetch_git_head_sync, git_url
+        )
 
-        def _fetch():
+    async def auto_update_loop(self) -> None:
+        """Git 包定期检查循环。
+
+        配置项（Dashboard 配置）：
+        - git_auto_check：自动检查更新（默认开）
+        - git_auto_upgrade：检查到更新后自动升级（默认关）
+        - git_check_interval：检查间隔小时数（默认 6）
+        """
+        await asyncio.sleep(30)
+        while True:
+            cfg = {}
+            getter = getattr(self, "config_getter", None)
+            if getter is not None:
+                try:
+                    cfg = dict(getter() or {})
+                except Exception:
+                    cfg = {}
+            if not cfg.get("git_auto_check", True):
+                await asyncio.sleep(60)
+                continue
             try:
-                import subprocess
-
-                result = subprocess.run(
-                    ["git", "ls-remote", git_url, "HEAD"],
-                    capture_output=True,
-                    text=True,
-                    timeout=15,
-                )
-                if result.returncode == 0 and result.stdout.strip():
-                    return result.stdout.split()[0]
+                interval_h = max(1, int(cfg.get("git_check_interval", 6)))
+            except Exception:
+                interval_h = 6
+            try:
+                updates = await self.check_git_updates()
+                self._updates_cache = updates
+                self._updates_cache_ts = time.time()
+                if updates and cfg.get("git_auto_upgrade", False):
+                    runner = getattr(self, "auto_upgrade_runner", None)
+                    if runner is not None:
+                        busy = getattr(self, "_auto_upgrading", None)
+                        if busy is None:
+                            busy = set()
+                            self._auto_upgrading = busy
+                        for u in updates:
+                            url = u.get("git_url", "")
+                            if not url or url in busy:
+                                continue
+                            busy.add(url)
+                            try:
+                                runner([url], os.urandom(6).hex())
+                            finally:
+                                busy.discard(url)
+                            await asyncio.sleep(5)
             except Exception:
                 pass
-            return None
-
-        return await asyncio.get_event_loop().run_in_executor(None, _fetch)
+            await asyncio.sleep(interval_h * 3600)
 
     def invalidate_caches(self):
         self._installed_cache = None
