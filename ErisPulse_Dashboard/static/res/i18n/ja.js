@@ -47,6 +47,8 @@
     no_ws_routes: "WebSocketルートなし",
     no_data: "データなし",
     requires_auth: "認証が必要",
+    routes_export_title: "API ルートをエクスポート",
+    routes_export_btn: "MD をエクスポート",
     active: "アクティブ",
     inactive: "非アクティブ",
     loaded_status: "ロード済み",

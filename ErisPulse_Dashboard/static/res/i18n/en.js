@@ -47,6 +47,8 @@
     no_ws_routes: "No WebSocket routes",
     no_data: "No data",
     requires_auth: "Auth Required",
+    routes_export_title: "Export API Routes",
+    routes_export_btn: "Export MD",
     active: "Active",
     inactive: "Inactive",
     loaded_status: "Loaded",

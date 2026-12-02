@@ -161,6 +161,11 @@ function _renderRouteGroups() {
         '<span class="chip chip-ok" style="margin:0">' +
         g.sse.length +
         " SSE</span>";
+    html +=
+      '<button class="btn-icon" style="margin-left:auto" data-ns="' +
+      esc(mod) +
+      '" onclick="event.stopPropagation();exportRouteGroupMd(this.dataset.ns)" title="Markdown">' +
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></button>';
     html += "</div>";
 
     // 表格化：sticky 表头 + 行 hover + 方法徽标胶囊
@@ -486,6 +491,111 @@ export function openRouteTest(method, fullPath) {
 
 export function closeRouteTest() {
   document.getElementById("routeTestOverlay").style.display = "none";
+}
+
+// ── 路由导出（Markdown）：头部总导出（可勾选项目）+ 分组快捷导出 ──
+
+function _routesCount(g) {
+  return g.http.length + g.websocket.length + g.sse.length;
+}
+
+// 单项目 → Markdown 小节（方法 / 路径 / 备注）
+function _groupToMd(ns, g) {
+  var lines = ["## " + ns, "", "| 方法 | 路径 | 备注 |", "| --- | --- | --- |"];
+  g.http.forEach(function (r) {
+    var p = (r.paths && r.paths[0]) || "";
+    (r.methods || []).forEach(function (m) {
+      lines.push("| " + m + " | " + p + " | |");
+    });
+  });
+  g.websocket.forEach(function (r) {
+    lines.push("| WS | " + (r.path || "") + " | " + (r.auth ? t("requires_auth") : "") + " |");
+  });
+  g.sse.forEach(function (r) {
+    lines.push("| SSE | " + (r.path || "") + " | |");
+  });
+  lines.push("");
+  return lines.join("\n");
+}
+
+function _buildRoutesMd(selected) {
+  var groups = _routesGroups || {};
+  var total = 0;
+  var body = selected
+    .filter(function (ns) { return groups[ns]; })
+    .map(function (ns) {
+      total += _routesCount(groups[ns]);
+      return _groupToMd(ns, groups[ns]);
+    })
+    .join("\n");
+  var now = new Date();
+  var pad = function (x) { return (x < 10 ? "0" : "") + x; };
+  var ts =
+    now.getFullYear() + "-" + pad(now.getMonth() + 1) + "-" + pad(now.getDate()) +
+    " " + pad(now.getHours()) + ":" + pad(now.getMinutes());
+  return (
+    "# ErisPulse Dashboard · API 路由\n\n" +
+    "> 导出时间：" + ts + " · " + selected.length + " 个项目 · " + total + " 条路由\n\n" +
+    body
+  );
+}
+
+function _downloadMd(filename, text) {
+  var blob = new Blob([text], { type: "text/markdown;charset=utf-8" });
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(function () {
+    URL.revokeObjectURL(a.href);
+    a.remove();
+  }, 200);
+}
+
+// 头部总导出：弹项目勾选框，确认后生成
+export function exportRoutesMd() {
+  var groups = _routesGroups || {};
+  var names = Object.keys(groups).filter(function (ns) {
+    return _routesCount(groups[ns]);
+  });
+  if (!names.length) return;
+  document.getElementById("routeExportList").innerHTML = names
+    .map(function (ns) {
+      return (
+        '<label style="display:flex;align-items:center;gap:8px;padding:4px 2px">' +
+        '<input type="checkbox" class="rt-exp-item" value="' + esc(ns) + '" checked/>' +
+        "<span>" + esc(ns) + "（" + _routesCount(groups[ns]) + "）</span></label>"
+      );
+    })
+    .join("");
+  document.getElementById("routeExportOverlay").style.display = "flex";
+}
+
+export function closeRouteExport() {
+  document.getElementById("routeExportOverlay").style.display = "none";
+}
+
+export function exportRoutesSelectAll(on) {
+  document.querySelectorAll(".rt-exp-item").forEach(function (c) {
+    c.checked = on;
+  });
+}
+
+export function doExportRoutesMd() {
+  var sel = Array.prototype.slice
+    .call(document.querySelectorAll(".rt-exp-item:checked"))
+    .map(function (c) { return c.value; });
+  if (!sel.length) return;
+  _downloadMd("dashboard-api-routes.md", _buildRoutesMd(sel));
+  closeRouteExport();
+}
+
+// 分组头快捷导出：仅该项目
+export function exportRouteGroupMd(ns) {
+  var g = (_routesGroups || {})[ns];
+  if (!g) return;
+  _downloadMd("api-routes-" + ns + ".md", _buildRoutesMd([ns]));
 }
 
 export function addRouteParam(k, v) {

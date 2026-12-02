@@ -104,9 +104,9 @@ function _ensureFontFace(name, url) {
 
 export function applyFont(id) {
   var root = document.documentElement;
-  // 用户上传的自定义字体（id = "custom:<url>"，清单在 window._customFonts）
-  if (id && id.indexOf("custom:") === 0) {
-    var url = id.slice(7);
+  // 用户上传的自定义字体（id = "custom:<url>"，旧版本存裸 URL；清单在 window._customFonts）
+  if (id && (id.indexOf("custom:") === 0 || /^https?:\/\//.test(id))) {
+    var url = id.replace(/^custom:/, "");
     var hit = (window._customFonts || []).find(function (f) {
       return f.url === url;
     });

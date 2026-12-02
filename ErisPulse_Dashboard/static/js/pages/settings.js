@@ -37,7 +37,7 @@ export function initFontSelector() {
     var card = document.createElement("div");
     card.className = "font-card";
     card.dataset.font = f.url;
-    card.onclick = function() { applySettingFont(f.url); };
+    card.onclick = function() { applySettingFont("custom:" + f.url); };
     var preview = document.createElement("div");
     preview.className = "font-card-preview";
     preview.style.fontFamily = '"' + f.name + '"';
@@ -470,7 +470,7 @@ export function syncSettingsSectionUI() {
     var fid = getFont();
     var label = t("font_system");
     if (fid && fid !== "system") {
-      var hit = (window._customFonts || []).find(function (f) { return f.url === fid; });
+      var hit = (window._customFonts || []).find(function (f) { return fid.replace(/^custom:/, "") === f.url; });
       if (hit) label = hit.name;
       else {
         var pre = FONT_PRESETS.find(function (p) { return p.id === fid; });
@@ -557,6 +557,9 @@ export async function loadGlobalAppearance() {
     (window._customFonts || []).forEach(function (f) {
       _ensureFontFace(f.name, f.url);
     });
+    // 清单就位后重放当前选择：启动时 applyFont 先于本请求执行，
+    // custom: 字体在清单为空时会被静默回退为默认字体
+    applyFont(getFont());
     if (window._globalSyncEnabled) {
       if (app._device && app._device === _syncDeviceId) {
         // 本机推送的广播回声：跳过应用并解除静音，

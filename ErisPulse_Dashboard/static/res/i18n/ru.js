@@ -47,6 +47,8 @@
     no_ws_routes: "Нет WebSocket маршрутов",
     no_data: "Нет данных",
     requires_auth: "Требуется авторизация",
+    routes_export_title: "Экспорт маршрутов API",
+    routes_export_btn: "Экспорт MD",
     active: "Активен",
     inactive: "Неактивен",
     loaded_status: "Загружен",
