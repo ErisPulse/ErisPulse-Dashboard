@@ -23,7 +23,7 @@
         </script>
         <link
             rel="stylesheet"
-            href="/Dashboard/static/res/vendor/codemirror/lib/codemirror.min.css?v=192"
+            href="/Dashboard/static/res/vendor/codemirror/lib/codemirror.min.css?v=193"
         />
         <link
             rel="stylesheet"
@@ -33,32 +33,32 @@
             rel="stylesheet"
             href="/Dashboard/static/res/vendor/codemirror/addon/hint/show-hint.min.css"
         />
-        <link rel="stylesheet" href="/Dashboard/static/css/base.css?v=192" />
-        <link rel="stylesheet" href="/Dashboard/static/css/layout.css?v=192" />
-        <link rel="stylesheet" href="/Dashboard/static/css/components.css?v=192" />
-        <link rel="stylesheet" href="/Dashboard/static/css/palette.css?v=192" />
-        <link rel="stylesheet" href="/Dashboard/static/css/ep-components.css?v=192" />
-        <link rel="stylesheet" href="/Dashboard/static/css/dashboard.css?v=192" />
-        <link rel="stylesheet" href="/Dashboard/static/css/events.css?v=192" />
-        <link rel="stylesheet" href="/Dashboard/static/css/transcript.css?v=192" />
-        <link rel="stylesheet" href="/Dashboard/static/css/bots.css?v=192" />
-        <link rel="stylesheet" href="/Dashboard/static/css/store.css?v=192" />
-        <link rel="stylesheet" href="/Dashboard/static/css/config.css?v=192" />
-        <link rel="stylesheet" href="/Dashboard/static/css/modules.css?v=192" />
-        <link rel="stylesheet" href="/Dashboard/static/css/logs.css?v=192" />
-        <link rel="stylesheet" href="/Dashboard/static/css/api-routes.css?v=192" />
-        <link rel="stylesheet" href="/Dashboard/static/css/permissions.css?v=192" />
-        <link rel="stylesheet" href="/Dashboard/static/css/files.css?v=192" />
-        <link rel="stylesheet" href="/Dashboard/static/css/framework.css?v=192" />
-        <link rel="stylesheet" href="/Dashboard/static/css/cluster.css?v=192" />
-        <link rel="stylesheet" href="/Dashboard/static/css/topology.css?v=192" />
-        <link rel="stylesheet" href="/Dashboard/static/css/ep-subnav.css?v=192" />
-        <link rel="stylesheet" href="/Dashboard/static/css/settings.css?v=192" />
-        <link rel="stylesheet" href="/Dashboard/static/css/login.css?v=192" />
-        <link rel="stylesheet" href="/Dashboard/static/css/overrides.css?v=192" />
-        <link rel="stylesheet" href="/Dashboard/static/css/style-cel.css?v=192" />
-                <script src="/Dashboard/static/res/vendor/marked/marked.min.js?v=192"></script>
-                                <script src="/Dashboard/static/res/vendor/purify.min.js?v=192"></script>
+        <link rel="stylesheet" href="/Dashboard/static/css/base.css?v=193" />
+        <link rel="stylesheet" href="/Dashboard/static/css/layout.css?v=193" />
+        <link rel="stylesheet" href="/Dashboard/static/css/components.css?v=193" />
+        <link rel="stylesheet" href="/Dashboard/static/css/palette.css?v=193" />
+        <link rel="stylesheet" href="/Dashboard/static/css/ep-components.css?v=193" />
+        <link rel="stylesheet" href="/Dashboard/static/css/dashboard.css?v=193" />
+        <link rel="stylesheet" href="/Dashboard/static/css/events.css?v=193" />
+        <link rel="stylesheet" href="/Dashboard/static/css/transcript.css?v=193" />
+        <link rel="stylesheet" href="/Dashboard/static/css/bots.css?v=193" />
+        <link rel="stylesheet" href="/Dashboard/static/css/store.css?v=193" />
+        <link rel="stylesheet" href="/Dashboard/static/css/config.css?v=193" />
+        <link rel="stylesheet" href="/Dashboard/static/css/modules.css?v=193" />
+        <link rel="stylesheet" href="/Dashboard/static/css/logs.css?v=193" />
+        <link rel="stylesheet" href="/Dashboard/static/css/api-routes.css?v=193" />
+        <link rel="stylesheet" href="/Dashboard/static/css/permissions.css?v=193" />
+        <link rel="stylesheet" href="/Dashboard/static/css/files.css?v=193" />
+        <link rel="stylesheet" href="/Dashboard/static/css/framework.css?v=193" />
+        <link rel="stylesheet" href="/Dashboard/static/css/cluster.css?v=193" />
+        <link rel="stylesheet" href="/Dashboard/static/css/topology.css?v=193" />
+        <link rel="stylesheet" href="/Dashboard/static/css/ep-subnav.css?v=193" />
+        <link rel="stylesheet" href="/Dashboard/static/css/settings.css?v=193" />
+        <link rel="stylesheet" href="/Dashboard/static/css/login.css?v=193" />
+        <link rel="stylesheet" href="/Dashboard/static/css/overrides.css?v=193" />
+        <link rel="stylesheet" href="/Dashboard/static/css/style-cel.css?v=193" />
+                <script src="/Dashboard/static/res/vendor/marked/marked.min.js?v=193"></script>
+                                <script src="/Dashboard/static/res/vendor/purify.min.js?v=193"></script>
     </head>
 
     <body>
@@ -4100,7 +4100,7 @@
                                         <svg class="topo-opts-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
                                     </button>
                                     <div class="topo-opts-panel" id="topoOptsPanel" style="display:none">
-                                        <label><input type="checkbox" id="topoExpandRes" onchange="topoToggleExpandRes(this.checked)"/><span data-i18n="topo_show_resources"></span></label>
+                                        <label><input type="checkbox" id="topoShowCommands" checked onchange="topoRebuild()"/><span data-i18n="topo_show_resources"></span></label>
                                         <label><input type="checkbox" id="topoShowScope" checked onchange="topoRebuild()"/><span data-i18n="topo_show_scope"></span></label>
                                         <label><input type="checkbox" id="topoShowDepends" checked onchange="topoRebuild()"/><span data-i18n="topo_show_depends"></span></label>
                                         <div class="topo-opts-sep"></div>
@@ -6428,7 +6428,7 @@
                 </div>
             </div>
         </div>
-        <script src="/Dashboard/static/js/core/lazy-assets.js?v=192"></script>
-        <script type="module" src="/Dashboard/static/js/main.js?v=192"></script>
+        <script src="/Dashboard/static/js/core/lazy-assets.js?v=193"></script>
+        <script type="module" src="/Dashboard/static/js/main.js?v=193"></script>
     </body>
 </html>

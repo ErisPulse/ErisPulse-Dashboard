@@ -170,7 +170,7 @@ export function wsConnect() {
           }
         } else if (m.status === "error") {
           _installTaskIds.delete(m.task_id);
-          if (typeof renderStore === "function" && window._storeItems) renderStore();
+          if (typeof clearStoreBusy === "function") clearStoreBusy();
           if (getFwUpdateIntent(m.task_id)) clearFwUpdateIntent();
           addOrUpdateTask(
             m.task_id,
@@ -284,7 +284,7 @@ export function loadAll() {
   applySettingDensity(getDensity());
   initCustomCss();
   _applyEditorOptions();
-  fetchAdapterLogos();
+  preloadModuleAssets();
   document.body.classList.toggle("privacy-on", getPrivacyMode());
   // 登录只加载首屏（仪表盘状态 + 事件卡）与全局性数据；
   // 各页面数据由路由 loaders 在首次进入时拉取
