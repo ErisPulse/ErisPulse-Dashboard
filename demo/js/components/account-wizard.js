@@ -309,30 +309,8 @@ function _awRender(ov, platform, step, sections, chosen, ctx) {
  */
 export async function openAccountWizard(platform, opts) {
   opts = opts || {};
-  var sections = [];
-  try {
-    sections = await _awSections(platform);
-    if (!sections.length) {
-      await new Promise(function (r) {
-        setTimeout(r, 800);
-      });
-      sections = await _awSections(platform);
-    }
-  } catch (e) {
-    await new Promise(function (r) {
-      setTimeout(r, 600);
-    });
-    try {
-      sections = await _awSections(platform);
-    } catch (e2) {
-      console.warn(
-        "[ErisPulse Dashboard] 获取账户向导扩展接入方式失败，已回退到手动配置：",
-        e2,
-      );
-    }
-  }
-
   if (_awCleanup) _awCleanup();
+  // 模态先立现（加载态），扩展接入方式后台询问，就位后再渲染对应步骤
   var ov = _awEl(
     '<div class="modal-overlay show aw-overlay">' +
       '<div class="modal-box aw-box" style="max-width:560px;width:92vw">' +
@@ -342,7 +320,9 @@ export async function openAccountWizard(platform, opts) {
       esc(platform) +
       "</div>" +
       '<div class="aw-steps"></div>' +
-      '<div class="aw-body"></div>' +
+      '<div class="aw-body"><div class="aw-loading"><span class="aw-loading-spin"></span>' +
+      esc(t("account_wizard_loading")) +
+      "</div></div>" +
       '<div class="aw-foot"></div>' +
       "</div></div>",
   );
@@ -378,7 +358,33 @@ export async function openAccountWizard(platform, opts) {
         ctx.close(false);
       }
     }, true);
-    // 无扩展区时跳过方式选择，直接手动配置
-    _awRender(ov, platform, sections.length ? 1 : 2, sections, "manual", ctx);
+    // 接入方式就位后渲染：有扩展区走方式选择，否则直接手动配置
+    (async function () {
+      var sections = [];
+      try {
+        sections = await _awSections(platform);
+        if (!sections.length) {
+          await new Promise(function (r) {
+            setTimeout(r, 800);
+          });
+          sections = await _awSections(platform);
+        }
+      } catch (e) {
+        await new Promise(function (r) {
+          setTimeout(r, 600);
+        });
+        try {
+          sections = await _awSections(platform);
+        } catch (e2) {
+          console.warn(
+            "[ErisPulse Dashboard] 获取账户向导扩展接入方式失败，已回退到手动配置：",
+            e2,
+          );
+        }
+      }
+      // 加载期间用户已关闭弹窗则不再渲染
+      if (!document.body.contains(ov)) return;
+      _awRender(ov, platform, sections.length ? 1 : 2, sections, "manual", ctx);
+    })();
   });
 }

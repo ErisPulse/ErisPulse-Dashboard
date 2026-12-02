@@ -518,6 +518,9 @@ export async function sendRouteTest() {
   const hasBody =
     ["POST", "PUT", "PATCH"].includes(_rtMethod) && bodyArea.value.trim();
   if (hasBody) headers["Content-Type"] = "application/json";
+  var rtBtn = document.querySelector('[onclick*="sendRouteTest"]');
+  if (rtBtn && rtBtn.dataset.testing === "1") return;
+  if (rtBtn) { rtBtn.dataset.testing = "1"; rtBtn.disabled = true; rtBtn.style.opacity = ".55"; }
   document.getElementById("rtResponse").textContent = t("loading");
   document.getElementById("rtResponseStatus").style.display = "none";
   try {
@@ -549,6 +552,8 @@ export async function sendRouteTest() {
     document.getElementById("rtResponse").textContent = text;
   } catch (e) {
     document.getElementById("rtResponse").textContent = "Error: " + e.message;
+  } finally {
+    if (rtBtn) { rtBtn.dataset.testing = ""; rtBtn.disabled = false; rtBtn.style.opacity = ""; }
   }
 }
 

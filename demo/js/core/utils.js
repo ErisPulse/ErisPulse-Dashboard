@@ -1,4 +1,45 @@
+import { t } from "./i18n.js";
+
 // ErisPulse Dashboard – core/utils
+
+/**
+ * 统一时间格式化：全站时间/日期展示的唯一实现
+ * @param {number} ts 秒级时间戳
+ * @param {"time"|"datetime"} mode time=HH:mm:ss；datetime=MM/DD HH:mm
+ * @returns {string}
+ */
+/**
+ * 错误信息用户友好化：后端裸抛的 str(e) 常是英文异常文本，
+ * 按常见模式映射为一句话提示；无法识别时保留首行并截断到 120 字
+ * @param {string} raw 后端 error 字段原文
+ * @returns {string}
+ */
+export function friendlyError(raw) {
+  const s = String(raw || "").trim();
+  if (!s) return t("unknown_error");
+  const firstLine = s.split("\n")[0].replace(/^(?:Error|Exception|HTTPError)?:?\s*/i, "").trim();
+  const rules = [
+    [/timed?\s*out|timeout/i, "err_timeout"],
+    [/network|failed to fetch|connection/i, "err_network"],
+    [/403|forbidden|permission|denied/i, "err_forbidden"],
+    [/404|not found/i, "err_not_found"],
+    [/500|internal|traceback/i, "err_server"],
+    [/quota|storage|413|too large/i, "err_quota"],
+  ];
+  for (const [re, key] of rules) {
+    if (re.test(firstLine)) return t(key) !== key ? t(key) : firstLine.slice(0, 120);
+  }
+  return firstLine.length > 120 ? firstLine.slice(0, 120) + "…" : firstLine;
+}
+
+export function fmtTime(ts, mode = "time") {
+  if (!ts) return "--";
+  const d = new Date(ts * 1000);
+  const pad = (n) => String(n).padStart(2, "0");
+  const hm = pad(d.getHours()) + ":" + pad(d.getMinutes());
+  if (mode === "datetime") return pad(d.getMonth() + 1) + "/" + pad(d.getDate()) + " " + hm;
+  return hm + ":" + pad(d.getSeconds());
+}
 
 export function cmpVer(a, b) {
   var parseVer = function (v) {

@@ -837,7 +837,10 @@ export function fwImportStorageBackup() {
 
 // 空作用域表「去添加」：跳权限控制页 scope 分区（完整编辑器在那里）
 export function goScopeAdd() {
-  go("permissions", "perm-scope");
+  go("master");
+  setTimeout(function () {
+    if (typeof loadPermPage === "function") loadPermPage();
+  }, 0);
 }
 
 export function renderFwListField(fk, val) {

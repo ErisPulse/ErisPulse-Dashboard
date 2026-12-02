@@ -80,7 +80,9 @@ function renderBots() {
             av = i.avatar;
           const la = _relativeTime(x.last_active);
           const on = x.status === "online";
-          const logoSrc = getAdapterLogo(x.platform);
+          // 适配器图标与商店同源：索引 logo → 适配器 logo → 分类默认
+          var _adMeta = storeItemByName(x.platform) || {};
+          const logoSrc = _adMeta.logo || getAdapterLogo(x.platform);
           const useLogo = !av && logoSrc;
           const avCls = useLogo ? "bot-avatar has-logo" : "bot-avatar";
           const capsHtml = _capabilityBadges(x.capabilities);

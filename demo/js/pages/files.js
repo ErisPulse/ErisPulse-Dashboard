@@ -1,3 +1,4 @@
+import { fmtTime, friendlyError  } from "../core/utils.js";
 // ErisPulse Dashboard – pages/files
 // 资源管理器式文件管理：面包屑导航、列表/网格双视图、点选+Ctrl 多选、
 // 行内 ⋮ 菜单（移动端）、排序表头、全屏编辑模态窗
@@ -56,13 +57,7 @@ export function fmFormatSize(bytes) {
 }
 
 export function fmFormatTime(ts) {
-  if (!ts) return "--";
-  return new Date(ts * 1000).toLocaleString(getLocale(), {
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+  return fmtTime(ts, "datetime");
 }
 
 // 文件类型 → 分类图标（代码/配置/图片/视频/音频/压缩包/文档/日志/密钥），着色沿用扩展名色表
@@ -383,7 +378,7 @@ export async function fmBrowse(path) {
     : await api("/api/files/browse?" + params);
   if (!d) return;
   if (d.error) {
-    toast(d.error, "er");
+    toast(friendlyError(d.error), "er");
     return;
   }
 
@@ -552,7 +547,7 @@ export async function fmDeleteSelected() {
     fmClearSelection();
     fmBrowse(_fmCurrentPath);
   } else {
-    toast(d?.error || t("delete_failed"), "er");
+    toast(friendlyError(d?.error) || t("delete_failed"), "er");
   }
 }
 
@@ -725,7 +720,7 @@ export async function fmEditFile(path) {
     if (d.binary) toast(t("binary_file"), "er");
     else if (d.error === "File too large")
       toast(t("file_too_large") + " (" + fmFormatSize(d.size) + ")", "er");
-    else toast(d.error, "er");
+    else toast(friendlyError(d.error), "er");
     return;
   }
   _fmEditPath = path;
@@ -741,6 +736,10 @@ export async function fmEditFile(path) {
   const st = document.getElementById("fmEditorStatus");
   st.textContent = "";
   const container = document.getElementById("fmEditorContainer");
+  // CodeMirror 按需加载：未就位时拉起，失败走下方 textarea 降级
+  if (typeof CodeMirror === "undefined" && window.ensureCodeMirror) {
+    try { await window.ensureCodeMirror(); } catch (e) {}
+  }
   if (typeof CodeMirror !== "undefined") {
     if (_fmEditor) _fmEditor.toTextArea();
     const textarea = document.createElement("textarea");
@@ -826,7 +825,7 @@ export async function fmSaveFile() {
     st.style.color = "var(--ok-c)";
     toast(t("file_saved"), "ok");
   } else {
-    toast(d?.error || t("file_save_failed"), "er");
+    toast(friendlyError(d?.error) || t("file_save_failed"), "er");
   }
 }
 
@@ -885,7 +884,7 @@ export async function fmNewFile() {
     toast(t("file_saved"), "ok");
     fmBrowse(_fmCurrentPath);
   } else {
-    toast(d?.error || t("file_save_failed"), "er");
+    toast(friendlyError(d?.error) || t("file_save_failed"), "er");
   }
 }
 
@@ -914,38 +913,58 @@ export async function fmNewFolder() {
     toast(t("action_completed"), "ok");
     fmBrowse(_fmCurrentPath);
   } else {
-    toast(d?.error || t("action_failed"), "er");
+    toast(friendlyError(d?.error) || t("action_failed"), "er");
   }
 }
 
+let _fmUploading = false;
+
 export function fmUpload() {
+  if (_fmUploading) return;
   document.getElementById("fmUploadInput").click();
 }
 
 export function fmUploadFolder() {
+  if (_fmUploading) return;
   document.getElementById("fmUploadFolderInput").click();
 }
 
 export async function fmDoUpload(input) {
   const files = input.files;
-  if (!files || files.length === 0) return;
+  if (!files || files.length === 0 || _fmUploading) return;
+  _fmUploading = true;
   const fd = new FormData();
   for (let i = 0; i < files.length; i++) {
     fd.append("files", files[i]);
   }
-  const d = await api(
-    "/api/files/upload?path=" + encodeURIComponent(_fmCurrentPath),
-    {
-      method: "POST",
-      body: fd,
-    },
-  );
+  // 进度胶囊：底部居中，随上传进度更新，完成即移除
+  const pill = document.createElement("div");
+  pill.className = "fm-upload-pill";
+  pill.textContent = t("fm_uploading").replace("{p}", "0");
+  document.body.appendChild(pill);
+  const d = await new Promise((resolve) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", "/api/files/upload?path=" + encodeURIComponent(_fmCurrentPath));
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable) {
+        const pct = Math.round((e.loaded / e.total) * 100);
+        pill.textContent = t("fm_uploading").replace("{p}", String(pct));
+      }
+    };
+    xhr.onload = () => {
+      try { resolve(JSON.parse(xhr.responseText)); } catch (_) { resolve(null); }
+    };
+    xhr.onerror = () => resolve(null);
+    xhr.send(fd);
+  });
+  pill.remove();
   if (d && d.success) {
     toast(t("upload_success") + " (" + d.count + ")", "ok");
     fmBrowse(_fmCurrentPath);
   } else {
-    toast(d?.error || t("upload_failed"), "er");
+    toast((d && d.error) || t("upload_failed"), "er");
   }
+  _fmUploading = false;
   input.value = "";
 }
 
@@ -960,7 +979,7 @@ export async function fmDelete(path) {
     toast(t("delete_success"), "ok");
     fmBrowse(_fmCurrentPath);
   } else {
-    toast(d?.error || t("delete_failed"), "er");
+    toast(friendlyError(d?.error) || t("delete_failed"), "er");
   }
 }
 
@@ -992,7 +1011,7 @@ export async function fmRename(path) {
     toast(t("rename_success"), "ok");
     fmBrowse(_fmCurrentPath);
   } else {
-    toast(d?.error || t("rename_failed"), "er");
+    toast(friendlyError(d?.error) || t("rename_failed"), "er");
   }
 }
 
@@ -1020,7 +1039,7 @@ export async function fmChmod(path) {
     toast(t("action_completed"), "ok");
     fmBrowse(_fmCurrentPath);
   } else {
-    toast(d?.error || t("action_failed"), "er");
+    toast(friendlyError(d?.error) || t("action_failed"), "er");
   }
 }
 
@@ -1095,7 +1114,7 @@ export async function fmDecompress(path) {
     toast(t("action_completed"), "ok");
     fmBrowse(_fmCurrentPath);
   } else {
-    toast(d?.error || t("action_failed"), "er");
+    toast(friendlyError(d?.error) || t("action_failed"), "er");
   }
 }
 

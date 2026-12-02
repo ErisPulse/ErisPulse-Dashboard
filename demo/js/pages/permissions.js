@@ -1,3 +1,4 @@
+import { fmtTime } from "../core/utils.js";
 // ErisPulse Dashboard – pages/permissions
 
 export async function loadAuditLog() {
@@ -41,7 +42,7 @@ export async function loadAuditLog() {
     .slice()
     .reverse()
     .map((log) => {
-      const tm = new Date(log.timestamp * 1000).toLocaleString(getLocale());
+      const tm = fmtTime(log.timestamp, "datetime");
       const actionKey = "action_" + log.action;
       const actionLabel =
         t(actionKey) !== actionKey ? t(actionKey) : esc(log.action);

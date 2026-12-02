@@ -85,8 +85,13 @@ export function go(name, el, opts) {
   const page = document.getElementById("p-" + name);
   if (page) {
     page.classList.add("active");
-    page.classList.add("anim-enter");
-    setTimeout(() => page.classList.remove("anim-enter"), 850);
+    // 入场标记只打在切页瞬间已存在的节点上；之后异步插入的节点不播入场
+    page.querySelectorAll(".stat-card, .card, .list-row, .ev-item, .about-feature").forEach(function (n) {
+      n.classList.add("anim-in");
+    });
+    setTimeout(function () {
+      page.querySelectorAll(".anim-in").forEach(function (n) { n.classList.remove("anim-in"); });
+    }, 700);
   }
   if (el) {
     el.classList.add("active");
