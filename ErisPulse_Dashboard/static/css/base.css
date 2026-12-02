@@ -6,12 +6,10 @@
 }
 
 
+/* 颜色 token 统一零特指度（:where）：内置明暗档之间按书写顺序层叠，
+   主题包的 :root 规则不必拼特指度即可覆写 */
 /* Light */
-[data-theme="light"],
-:root,
-[data-ui-style="eris"][data-theme="light"],
-[data-ui-style="eris"]:root,
-[data-ui-style="classic"][data-theme="light"] {
+:where([data-theme="light"], :root) {
     --bg-p: #f6f7f9;
     --bg-s: #eef0f3;
     --bg-t: #ffffff;
@@ -54,9 +52,7 @@
 }
 
 /* Dark */
-[data-theme="dark"],
-[data-ui-style="eris"][data-theme="dark"],
-[data-ui-style="classic"][data-theme="dark"] {
+:where([data-theme="dark"]) {
     --bg-p: #0f1115;
     --bg-s: #161a20;
     --bg-t: #1c2027;
@@ -99,9 +95,7 @@
 
 }
 @media (prefers-color-scheme: dark) {
-    [data-theme="auto"],
-    [data-ui-style="eris"][data-theme="auto"],
-    [data-ui-style="classic"][data-theme="auto"] {
+    :where([data-theme="auto"]) {
         --bg-p: #0f1115;
         --bg-s: #161a20;
         --bg-t: #1c2027;
@@ -141,8 +135,7 @@
 }
 
 /* OLED */
-[data-oled="on"][data-theme="dark"],
-[data-ui-style="eris"][data-oled="on"][data-theme="dark"] {
+:where([data-oled="on"][data-theme="dark"]) {
     --bg-p: #000000;
     --bg-s: #000000;
     --bg-t: #0a0d12;
@@ -155,8 +148,7 @@
     --accent-soft: color-mix(in srgb, var(--accent) 18%, transparent);
 }
 @media (prefers-color-scheme: dark) {
-    [data-oled="on"][data-theme="auto"],
-    [data-ui-style="eris"][data-oled="on"][data-theme="auto"] {
+    :where([data-oled="on"][data-theme="auto"]) {
         --bg-p: #000000;
         --bg-s: #000000;
         --bg-t: #0a0d12;
@@ -662,113 +654,95 @@ html[data-anim="off"] .splash-bar span {
     background-clip: content-box;
 }
 
-/* ── 标准档（默认） ── */
+/* ── 背景图模式：表面半透明 ──
+   实色别名取 html 层当前主题的 token（主题包覆写同一层即可生效），透明度按档位定义在 html，
+   二者在 body 层调和成半透明表面——同元素内引用自身会构成循环，故经别名分两层 */
+:root {
+    --bg-p-o: var(--bg-p);
+    --bg-s-o: var(--bg-s);
+    --bg-t-o: var(--bg-t);
+}
 html.bg-image {
-    --bg-p: color-mix(in srgb, #f6f7f9 30%, transparent);
-    --bg-s: color-mix(in srgb, #eef0f3 62%, transparent);
-    --bg-t: color-mix(in srgb, #ffffff 82%, transparent);
+    --bg-a-p: 30%;
+    --bg-a-s: 62%;
+    --bg-a-t: 82%;
 }
 html[data-theme="dark"].bg-image {
-    --bg-p: color-mix(in srgb, #0f1115 28%, transparent);
-    --bg-s: color-mix(in srgb, #161a20 62%, transparent);
-    --bg-t: color-mix(in srgb, #1c2027 82%, transparent);
+    --bg-a-p: 28%;
 }
 @media (prefers-color-scheme: dark) {
     html[data-theme="auto"].bg-image {
-        --bg-p: color-mix(in srgb, #0f1115 28%, transparent);
-        --bg-s: color-mix(in srgb, #161a20 62%, transparent);
-        --bg-t: color-mix(in srgb, #1c2027 82%, transparent);
+        --bg-a-p: 28%;
     }
 }
 /* ── 轻档：表面收紧、更接近实底 ── */
 html.bg-image.bg-level-soft {
-    --bg-p: color-mix(in srgb, #f6f7f9 45%, transparent);
-    --bg-s: color-mix(in srgb, #eef0f3 78%, transparent);
-    --bg-t: color-mix(in srgb, #ffffff 92%, transparent);
+    --bg-a-p: 45%;
+    --bg-a-s: 78%;
+    --bg-a-t: 92%;
 }
 html[data-theme="dark"].bg-image.bg-level-soft {
-    --bg-p: color-mix(in srgb, #0f1115 42%, transparent);
-    --bg-s: color-mix(in srgb, #161a20 78%, transparent);
-    --bg-t: color-mix(in srgb, #1c2027 92%, transparent);
+    --bg-a-p: 42%;
 }
 @media (prefers-color-scheme: dark) {
     html[data-theme="auto"].bg-image.bg-level-soft {
-        --bg-p: color-mix(in srgb, #0f1115 42%, transparent);
-        --bg-s: color-mix(in srgb, #161a20 78%, transparent);
-        --bg-t: color-mix(in srgb, #1c2027 92%, transparent);
+        --bg-a-p: 42%;
     }
 }
 /* ── 强档：全线更透，背景图持续可见 ── */
 html.bg-image.bg-level-strong {
-    --bg-p: color-mix(in srgb, #f6f7f9 20%, transparent);
-    --bg-s: color-mix(in srgb, #eef0f3 50%, transparent);
-    --bg-t: color-mix(in srgb, #ffffff 72%, transparent);
+    --bg-a-p: 20%;
+    --bg-a-s: 50%;
+    --bg-a-t: 72%;
 }
 html[data-theme="dark"].bg-image.bg-level-strong {
-    --bg-p: color-mix(in srgb, #0f1115 18%, transparent);
-    --bg-s: color-mix(in srgb, #161a20 50%, transparent);
-    --bg-t: color-mix(in srgb, #1c2027 72%, transparent);
+    --bg-a-p: 18%;
 }
 @media (prefers-color-scheme: dark) {
     html[data-theme="auto"].bg-image.bg-level-strong {
-        --bg-p: color-mix(in srgb, #0f1115 18%, transparent);
-        --bg-s: color-mix(in srgb, #161a20 50%, transparent);
-        --bg-t: color-mix(in srgb, #1c2027 72%, transparent);
+        --bg-a-p: 18%;
     }
 }
 html[data-oled="on"][data-theme="dark"].bg-image {
-    --bg-p: color-mix(in srgb, #000000 20%, transparent);
-    --bg-s: color-mix(in srgb, #0a0d12 60%, transparent);
-    --bg-t: color-mix(in srgb, #0a0d12 92%, transparent);
+    --bg-a-p: 20%;
+    --bg-a-s: 60%;
+    --bg-a-t: 92%;
 }
 @media (prefers-color-scheme: dark) {
     html[data-oled="on"][data-theme="auto"].bg-image {
-        --bg-p: color-mix(in srgb, #000000 20%, transparent);
-        --bg-s: color-mix(in srgb, #0a0d12 60%, transparent);
-        --bg-t: color-mix(in srgb, #0a0d12 92%, transparent);
+        --bg-a-p: 20%;
+        --bg-a-s: 60%;
+        --bg-a-t: 92%;
     }
 }
 html[data-oled="on"][data-theme="dark"].bg-image.bg-level-soft {
-    --bg-p: color-mix(in srgb, #000000 32%, transparent);
-    --bg-s: color-mix(in srgb, #0a0d12 75%, transparent);
-    --bg-t: color-mix(in srgb, #0a0d12 96%, transparent);
+    --bg-a-p: 32%;
+    --bg-a-s: 75%;
+    --bg-a-t: 96%;
 }
 @media (prefers-color-scheme: dark) {
     html[data-oled="on"][data-theme="auto"].bg-image.bg-level-soft {
-        --bg-p: color-mix(in srgb, #000000 32%, transparent);
-        --bg-s: color-mix(in srgb, #0a0d12 75%, transparent);
-        --bg-t: color-mix(in srgb, #0a0d12 96%, transparent);
+        --bg-a-p: 32%;
+        --bg-a-s: 75%;
+        --bg-a-t: 96%;
     }
 }
 html[data-oled="on"][data-theme="dark"].bg-image.bg-level-strong {
-    --bg-p: color-mix(in srgb, #000000 14%, transparent);
-    --bg-s: color-mix(in srgb, #0a0d12 50%, transparent);
-    --bg-t: color-mix(in srgb, #0a0d12 88%, transparent);
+    --bg-a-p: 14%;
+    --bg-a-s: 50%;
+    --bg-a-t: 88%;
 }
 @media (prefers-color-scheme: dark) {
     html[data-oled="on"][data-theme="auto"].bg-image.bg-level-strong {
-        --bg-p: color-mix(in srgb, #000000 14%, transparent);
-        --bg-s: color-mix(in srgb, #0a0d12 50%, transparent);
-        --bg-t: color-mix(in srgb, #0a0d12 88%, transparent);
+        --bg-a-p: 14%;
+        --bg-a-s: 50%;
+        --bg-a-t: 88%;
     }
 }
-/* cel 皮肤例外：纸面风格保持不透明（档位对其无效） */
-html[data-ui-style="cel"].bg-image {
-    --bg-p: #fafaf5;
-    --bg-s: #ffffff;
-    --bg-t: #ffffff;
-}
-html[data-ui-style="cel"][data-theme="dark"].bg-image {
-    --bg-p: #14161d;
-    --bg-s: #1b1e27;
-    --bg-t: #20242f;
-}
-@media (prefers-color-scheme: dark) {
-    html[data-ui-style="cel"][data-theme="auto"].bg-image {
-        --bg-p: #14161d;
-        --bg-s: #1b1e27;
-        --bg-t: #20242f;
-    }
+html.bg-image body {
+    --bg-p: color-mix(in srgb, var(--bg-p-o) var(--bg-a-p), transparent);
+    --bg-s: color-mix(in srgb, var(--bg-s-o) var(--bg-a-s), transparent);
+    --bg-t: color-mix(in srgb, var(--bg-t-o) var(--bg-a-t), transparent);
 }
 
 html.bg-image .modal-box,
@@ -781,12 +755,6 @@ html.bg-image.bg-level-strong .node-dropdown {
     -webkit-backdrop-filter: blur(16px);
     backdrop-filter: blur(16px);
 }
-html[data-ui-style="cel"].bg-image .modal-box,
-html[data-ui-style="cel"].bg-image .node-dropdown {
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-}
-
 html[data-ui-style="eris"].bg-image[data-bg-effect="frosted"] .header,
 html[data-ui-style="eris"].bg-image[data-bg-effect="frosted"] .sidebar,
 html[data-ui-style="eris"].bg-image[data-bg-effect="frosted"] .card,
@@ -801,12 +769,9 @@ html[data-ui-style="eris"].bg-image[data-bg-effect="misty"] .stat-card {
     -webkit-backdrop-filter: blur(8px) saturate(1.05);
     backdrop-filter: blur(8px) saturate(1.05);
 }
-/* 雾感：表面再收实一档，配合加深遮罩形成雾面 */
-html[data-ui-style="eris"].bg-image[data-bg-effect="misty"] {
-    --bg-p: color-mix(in srgb, var(--bg-p) 82%, #ffffff);
-}
-html[data-ui-style="eris"][data-theme="dark"].bg-image[data-bg-effect="misty"] {
-    --bg-p: color-mix(in srgb, var(--bg-p) 82%, #0a0d12);
+/* 雾感：页面底色再收实一档，配合加深遮罩形成雾面 */
+html.bg-image[data-bg-effect="misty"] {
+    --bg-a-p: 82%;
 }
 @media (max-width: 768px) {
     html.bg-image[data-bg-effect="frosted"] .header,
