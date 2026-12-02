@@ -510,6 +510,66 @@ var _FRAMEWORK_VERSIONS = ["2.12.2", "2.12.1", "2.12.0", "2.11.2", "2.11.1", "2.
             installed_at: Date.now() / 1000 - 86400 * 3
         }
     ];
+    // 外观配置（设置-外观 与 全局外观同步）
+    API_MAP['/api/appearance'] = function (opts) {
+        if (opts && opts.method === 'PUT') return _json({ success: true });
+        return _json({ appearance: { bg_image: '', bg_level: 'soft', accent: '#4aa3dd', font: '', density: 'default' } });
+    };
+    API_MAP['/api/appearance/upload'] = function () { return _json({ success: true, url: '/Dashboard/static/res/appearance/demo-bg.png' }); };
+    API_MAP['/api/fonts/upload'] = function () { return _json({ success: true, url: '/Dashboard/static/res/appearance/fonts/demo.woff2', name: 'demo.woff2' }); };
+    API_MAP['/api/fonts/delete'] = function () { return _json({ success: true }); };
+    API_MAP['/api/i18n/language'] = function (opts) {
+        if (opts && opts.method === 'POST') return _json({ success: true });
+        return _json({ language: 'zh' });
+    };
+    // SDK 能力探测：demo 全量开启，功能入口全亮
+    API_MAP['/api/capabilities'] = function () {
+        return _json({ capabilities: {
+            ssl_reload: true, config_get_all: true, config_delete: true, adapter_meta: true,
+            adapter_connection: true, dump_state: true, connections: true, transcript: true,
+            module_shadow: true, module_commands: true, storage_tables: true, i18n_sync: true
+        } });
+    };
+    API_MAP['/api/diagnostics'] = function () {
+        return _json({ framework: { version: '2.12.2', python_version: '3.13.18' }, adapters: {}, modules: {}, sdk_state: { ok: true }, audit_recent: [], timestamp: Date.now() / 1000 });
+    };
+    API_MAP['/api/health'] = function () { return _json({ ok: true, uptime_seconds: 3600 }); };
+    API_MAP['/api/connections'] = function () {
+        return _json({ supported: true, connections: [
+            { id: 'conn_1', namespace: 'yunhu', owner: 'Adapter', kind: 'websocket', meta: {} },
+            { id: 'conn_2', namespace: 'email', owner: 'Adapter', kind: 'polling', meta: {} }
+        ], stats: { total: 2, active: 2 } });
+    };
+    API_MAP['/api/connections/close'] = function () { return _json({ success: true }); };
+    API_MAP['/api/storage/tables'] = function () {
+        return _json({ backend: 'sqlite', tables: [
+            { name: 'kv', rows: 128, builtin: true },
+            { name: 'events', rows: 512, builtin: false }
+        ], total: 2 });
+    };
+    API_MAP['/api/storage/table'] = function (opts, url) {
+        return _json({ columns: ['key', 'value'], rows: [], total: 0, page: 1, size: 20 });
+    };
+    API_MAP['/api/storage/table/clear'] = function () { return _json({ success: true }); };
+    API_MAP['/api/security/keys'] = function () {
+        return _json({ keys: [
+            { id: 'main', name: '主令牌', role: 'admin', enabled: true, value_masked: 'epk_0M****bw', pages: null },
+            { id: 'key_viewer', name: '只读密钥', role: 'viewer', enabled: true, value_masked: 'epk_9X****Aq', pages: ['dashboard', 'bots'] }
+        ] });
+    };
+    API_MAP['/api/transcript'] = function () { return _json({ supported: true, session: 'demo', n: 0, messages: [] }); };
+    API_MAP['/api/transcript/info'] = function () { return _json({ supported: true, enabled: true, max_per_session: 200, ttl_hours: 24, overridden: false }); };
+    API_MAP['/api/transcript/retention'] = function () { return _json({ supported: true, retention: { max_per_session: 200, ttl_hours: 24 } }); };
+    API_MAP['/api/transcript/sessions'] = function () { return _json({ supported: true, sessions: [] }); };
+    API_MAP['/api/transcript/trace'] = function () { return _json({ supported: true, chain: [] }); };
+    API_MAP['/api/transcript/clear'] = function () { return _json({ success: true, removed: 0 }); };
+    API_MAP['/api/master'] = function (opts) {
+        if (opts && opts.method === 'PUT') return _json({ success: true });
+        return _json({ name: 'master', owner: {}, master: ['10001'], global_key_supported: true, platforms: { qq: ['10001'] } });
+    };
+    API_MAP['/api/master/candidates'] = function () { return _json([{ user: '10001', platform: 'qq', user_id: '10001', nickname: 'Demo' }]); };
+    API_MAP['/api/ownership'] = function () { return _json({ supported: true, owners: [], orphans: [] }); };
+
     API_MAP['/api/packages/git'] = function () {
         return _json({
             packages: _mockGitPkgs,

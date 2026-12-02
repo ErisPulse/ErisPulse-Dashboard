@@ -47,6 +47,8 @@
     no_ws_routes: "暫無 WebSocket 路由",
     no_data: "暫無資料",
     requires_auth: "需認證",
+    routes_export_title: "匯出 API 路由",
+    routes_export_btn: "匯出 MD",
     active: "活躍",
     inactive: "未活躍",
     loaded_status: "已載入",
