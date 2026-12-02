@@ -1,10 +1,10 @@
 import { cmpVer } from "../core/utils.js";
-import { moduleIcon } from "../core/api.js";
+import { moduleIcon, ensureStoreIndex, setStoreIndex } from "../core/api.js";
 // ErisPulse Dashboard – pages/store
 
 export function debounceStore() {
   clearTimeout(_storeTimer);
-  _storeTimer = setTimeout(loadStore, 300);
+  _storeTimer = setTimeout(function () { if (_storeItems) renderStore(); else loadStore(); }, 300);
 }
 
 const STORE_CACHE_KEY = "__ep_store_v2__",
@@ -132,7 +132,7 @@ export function _renderStoreCategories(pk) {
       host.querySelectorAll(".store-cat-chip").forEach(function (b) {
         b.classList.toggle("active", b === btn);
       });
-      loadStore();
+      renderStore();
     };
   });
 }
@@ -173,7 +173,7 @@ export function _renderStoreTags(data) {
       emptyText: t("no_matches"),
       countLabel: t("ep_selected"),
       onChange: function () {
-        loadStore();
+        renderStore();
       },
     });
   } else {
@@ -223,19 +223,16 @@ function _storeInstalledFrom(instResp) {
  */
 async function _storeFetch(forceRefresh) {
   var remotePackages = null;
-  if (!forceRefresh) {
-    try {
-      var c = JSON.parse(localStorage.getItem(STORE_CACHE_KEY));
-      if (c && c.packages && Date.now() - c.ts < STORE_CACHE_TTL) remotePackages = c.packages;
-    } catch (e) {}
-  }
-  if (!remotePackages) {
-    // 后端对 ?force=true 跳过服务端缓存；「强制刷新」需同时穿透两层缓存
-    var resp = await api("/api/store/remote" + (forceRefresh ? "?force=true" : ""));
+  if (forceRefresh) {
+    // 带 ?force=true 穿透后端缓存，并同步全局单例
+    var resp = await api("/api/store/remote?force=true");
     if (resp && resp.packages) {
       remotePackages = resp.packages;
+      setStoreIndex(remotePackages);
       localStorage.setItem(STORE_CACHE_KEY, JSON.stringify({ ts: Date.now(), packages: remotePackages }));
     }
+  } else {
+    remotePackages = await ensureStoreIndex();
   }
   var instResp = await api("/api/packages");
   if (!remotePackages) return null;
@@ -445,6 +442,11 @@ function _storeBindGrid() {
       if (it) openPkgDetail(it.name, it.package, it.type);
     }
   });
+}
+
+/** 清除全部卡片的安装中状态（安装任务结束时调用） */
+export function clearStoreBusy() {
+  document.querySelectorAll(".store-card.is-busy").forEach(function (c) { c.classList.remove("is-busy"); });
 }
 
 /** 入口：取数（首次/强制）→ 重建控件（数据变化时）→ 渲染 */
