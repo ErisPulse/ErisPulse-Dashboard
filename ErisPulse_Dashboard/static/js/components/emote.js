@@ -85,12 +85,37 @@ export function applyEmoteImages(root) {
 // 首页实时卡里的紧凑空态保持纯文字，不让首屏同时闪好几张动图
 var _SKIP_EMPTY = { "ev-empty-mini": 1, "ev-filter-empty": 1 };
 
+// 贴纸卡台面上的三颗四角星（参考部署视频的立牌）
+export var MASCOT_SPARKS_HTML = [1, 2, 3]
+  .map(function (n) {
+    return (
+      '<svg class="mascot-spark s' +
+      n +
+      '" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 0c.9 6.9 4.3 10.1 12 12-7.7 1.9-11.1 5.1-12 12-.9-6.9-4.3-10.1-12-12C7.7 10.1 11.1 6.9 12 0z"/></svg>'
+    );
+  })
+  .join("");
+
+// 贴纸卡：粗框 + 粉晕圈 + 斜纹台 + 星星，里面放一张表情。
+// 表情包是半身像，单独摆在页面上显得孤零，放进卡里才有“舞台”
+export function mascotCardHtml(name, cls) {
+  if (!mascotEnabled()) return "";
+  return (
+    '<span class="mascot-card ' +
+    (cls || "mascot-card-sm") +
+    '"><span class="mascot-card-stage">' +
+    MASCOT_SPARKS_HTML +
+    emoteImgHtml(name, 96) +
+    "</span></span>"
+  );
+}
+
 export function decorateEmptyState(el) {
   if (!el || el.querySelector(".empty-mascot")) return;
   var name = el.getAttribute("data-emote") || "blank";
   if (name === "none" || !mascotEnabled()) return;
   for (var cls in _SKIP_EMPTY) if (el.classList.contains(cls)) return;
-  el.insertAdjacentHTML("afterbegin", emoteImgHtml(name, 76));
+  el.insertAdjacentHTML("afterbegin", mascotCardHtml(name));
 }
 
 var _observer = null;

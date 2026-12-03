@@ -96,6 +96,8 @@
     auth_label: "訪問令牌",
     auth_placeholder: "請輸入令牌",
     auth_hint: "令牌儲存在配置中的 <code>Dashboard.token</code>",
+    login_welcome: "歡迎回來～",
+    login_welcome_desc: "輸入存取權杖，進入 ErisPulse 控制台",
     login: "登入",
     cancel: "取消",
     ok: "確定",

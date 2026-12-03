@@ -601,66 +601,169 @@ select.form-select::-ms-expand {
     margin-bottom: 10px;
 }
 
-/* 看板娘表情：emote.js 在空状态出现时注入，顶替上面的线性图标 */
-.empty-state .empty-mascot {
-    width: 76px;
-    height: 76px;
-    margin-bottom: 8px;
+/* ══ 看板娘贴纸卡（参考部署视频的立牌）：粗框 + 粉晕圈 + 斜纹台 + 四角星 ══
+   表情包是半身像，单独摆在页面上显得孤零，放进卡里才有“舞台”。
+   用法：<div class="mascot-card"><div class="mascot-card-stage">…星星…<img data-emote></div></div>
+   尺寸由 --mc-size 控制（默认 240px）；空状态用 .mascot-card-sm（132px），
+   由 emote.js 在空状态出现时注入，顶替上面的线性图标 */
+.mascot-card {
+    --mc-size: 240px;
+    position: relative;
+    display: inline-block;
+    flex: none;
+    width: var(--mc-size);
+    padding: calc(var(--mc-size) * 0.035);
+    border-radius: calc(var(--mc-size) * 0.14);
+    background: var(--mc-frame);
+    box-shadow:
+        0 0 0 3px var(--mc-halo),
+        0 14px 30px -16px var(--mc-halo);
+}
+
+.mascot-card-stage {
+    position: relative;
+    display: block;
+    aspect-ratio: 1;
+    overflow: hidden;
+    border-radius: calc(var(--mc-size) * 0.1);
+    background: repeating-linear-gradient(
+        135deg,
+        var(--mc-sky-2) 0 calc(var(--mc-size) * 0.075),
+        var(--mc-sky) calc(var(--mc-size) * 0.075) calc(var(--mc-size) * 0.15)
+    );
+}
+
+.mascot-card-stage > img {
+    position: absolute;
+    left: 7%;
+    top: 7%;
+    display: block;
+    width: 86%;
+    height: 86%;
     object-fit: contain;
+    object-position: center bottom;
 }
 
-.empty-state.tr-session-empty .empty-mascot {
-    width: 52px;
-    height: 52px;
+/* 选择器带上 .mascot-card：空状态里的 .empty-state svg 规则会把星星压成 44px 灰图标 */
+.mascot-card .mascot-spark {
+    position: absolute;
+    margin: 0;
+    width: calc(var(--mc-size) * 0.12);
+    height: calc(var(--mc-size) * 0.12);
+    color: var(--mc-spark);
+    pointer-events: none;
 }
 
-/* 首页健康卡：表情与旁边的圆环仪表同排，收小一号 */
-#dashHealthRows .empty-state .empty-mascot {
-    width: 56px;
-    height: 56px;
+.mascot-card .mascot-spark.s1 {
+    right: 9%;
+    top: 13%;
 }
 
-/* 仅在看板娘开启时由表情顶替线性图标 */
-html:not([data-mascot="off"]) .empty-state:has(> .empty-mascot) > svg {
-    display: none;
+.mascot-card .mascot-spark.s2 {
+    left: 8%;
+    top: 40%;
+    width: calc(var(--mc-size) * 0.065);
+    height: calc(var(--mc-size) * 0.065);
+    color: var(--mc-spark-2);
 }
 
-/* 关闭看板娘（设置 › 外观 › 看板娘表情）：表情全部隐藏，线性图标 / 字标 / 下载图标回归 */
-[data-mascot="off"] .empty-mascot,
-[data-mascot="off"] .login-mascot,
-[data-mascot="off"] .palette-empty-mascot,
-[data-mascot="off"] .fw-update-popup-icon > img {
-    display: none;
+.mascot-card .mascot-spark.s3 {
+    right: 15%;
+    bottom: 32%;
+    width: calc(var(--mc-size) * 0.075);
+    height: calc(var(--mc-size) * 0.075);
+    color: var(--mc-spark-2);
 }
 
-[data-mascot="off"] .conn-panel .status-icon-frames {
+.mascot-card-sm {
+    --mc-size: 132px;
+}
+
+.empty-state .mascot-card {
+    margin-bottom: 14px;
+}
+
+/* 小尺寸场景（会话列表、首页健康行）：不铺台面，退化为裸表情 */
+.empty-state.tr-session-empty .mascot-card,
+#dashHealthRows .mascot-card {
+    --mc-size: 52px;
+    padding: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    margin-bottom: 0;
+}
+
+#dashHealthRows .mascot-card {
+    --mc-size: 56px;
+}
+
+.empty-state.tr-session-empty .mascot-card-stage,
+#dashHealthRows .mascot-card-stage {
+    overflow: visible;
+    border-radius: 0;
     background: none;
 }
 
-/* 看板娘是白发：浅色主题的白卡片上轮廓会糊，垫一层次级底；
-   深色主题卡片本身够暗，不垫 */
-.conn-panel .status-icon-frames,
-.login-mascot,
+.empty-state.tr-session-empty .mascot-spark,
+#dashHealthRows .mascot-spark {
+    display: none;
+}
+
+/* 裸表情是白发：浅色主题的白卡片上轮廓会糊，垫一层次级底；深色主题卡片本身够暗，不垫 */
 .palette-empty-mascot,
-.empty-state .empty-mascot {
+.empty-state.tr-session-empty .empty-mascot,
+#dashHealthRows .empty-mascot {
     border-radius: var(--radius-lg);
     background: var(--bg-s);
 }
 
-[data-theme="dark"] .conn-panel .status-icon-frames,
-[data-theme="dark"] .login-mascot,
 [data-theme="dark"] .palette-empty-mascot,
-[data-theme="dark"] .empty-state .empty-mascot {
+[data-theme="dark"] .empty-state.tr-session-empty .empty-mascot,
+[data-theme="dark"] #dashHealthRows .empty-mascot {
     background: none;
 }
 
 @media (prefers-color-scheme: dark) {
-    [data-theme="auto"] .conn-panel .status-icon-frames,
-    [data-theme="auto"] .login-mascot,
     [data-theme="auto"] .palette-empty-mascot,
-    [data-theme="auto"] .empty-state .empty-mascot {
+    [data-theme="auto"] .empty-state.tr-session-empty .empty-mascot,
+    [data-theme="auto"] #dashHealthRows .empty-mascot {
         background: none;
     }
+}
+
+/* 顶栏连接状态位同款：4px 框 + 粉晕圈，斜纹台面透在表情的透明处 */
+html:not([data-mascot="off"]) .conn-panel .status-icon-frames {
+    padding: 4px;
+    border-radius: var(--radius-xl);
+    background: repeating-linear-gradient(
+        135deg,
+        var(--mc-sky-2) 0 10px,
+        var(--mc-sky) 10px 20px
+    );
+    box-shadow:
+        inset 0 0 0 4px var(--mc-frame),
+        0 0 0 3px var(--mc-halo);
+}
+
+html:not([data-mascot="off"]) .conn-panel .status-icon-frames > img {
+    top: 4px;
+    left: 4px;
+    width: calc(100% - 8px);
+    height: calc(100% - 8px);
+}
+
+/* 仅在看板娘开启时由表情顶替线性图标 */
+html:not([data-mascot="off"]) .empty-state:has(.empty-mascot) > svg {
+    display: none;
+}
+
+/* 关闭看板娘（设置 › 外观 › 看板娘表情）：表情全部隐藏，线性图标 / 字标 / 下载图标回归 */
+[data-mascot="off"] .empty-state .mascot-card,
+[data-mascot="off"] .login-mascot-col,
+[data-mascot="off"] .palette-empty-mascot,
+[data-mascot="off"] .fw-update-popup-icon > img {
+    display: none;
 }
 
 .empty-state h3 {

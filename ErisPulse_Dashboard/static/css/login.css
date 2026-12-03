@@ -1,5 +1,6 @@
 /* ErisPulse Dashboard – login */
-/* 视觉语言：surface 卡 + 1px 边框 + 克制阴影 + 弹入动画 */
+/* 视觉参考「ErisPulse 部署视频」：天蓝底 + 对角飘带 + 四角星，
+   左侧表单、右侧看板娘贴纸卡——表情包放进卡里才有“舞台” */
 .login-overlay {
     position: fixed;
     inset: 0;
@@ -11,7 +12,7 @@
     opacity: 0;
     pointer-events: none;
     transition: opacity 0.2s;
-    background: var(--bg-p);
+    background: var(--login-field);
     overflow: hidden;
 }
 
@@ -20,100 +21,104 @@
     pointer-events: auto;
 }
 
-.login-decor {
-    display: none;
-}
-
+.login-decor,
 .login-bg-loader {
     display: none;
 }
 
-/* ══ 背景层：accent 派生的扁平 blur 圆 + 点阵，只做质感不引入新色相 ══ */
+/* ══ 背景层：左上、右下各两条对角飘带 + 几颗四角星 ══ */
 .login-bg {
     position: absolute;
     inset: 0;
     pointer-events: none;
+    overflow: hidden;
 }
 
-.login-orb {
+.login-ribbon {
     position: absolute;
-    border-radius: 50%;
-    filter: blur(80px);
-    opacity: 0.16;
+    width: 72vw;
+    height: 9vw;
+    border-radius: 999px;
+    background: var(--login-ribbon);
+    transform: rotate(-35deg);
 }
 
-.login-orb-a {
-    width: 460px;
-    height: 460px;
-    left: -120px;
-    top: -140px;
-    background: color-mix(in srgb, var(--accent) 42%, transparent);
-    animation: loginDrift 20s ease-in-out infinite alternate;
+.login-ribbon.tl-a {
+    left: -16vw;
+    top: 3vh;
 }
 
-.login-orb-b {
-    width: 380px;
-    height: 380px;
-    right: -100px;
-    bottom: -120px;
-    background: color-mix(in srgb, var(--accent) 26%, transparent);
-    animation: loginDrift 26s ease-in-out infinite alternate-reverse;
+.login-ribbon.tl-b {
+    left: -10vw;
+    top: calc(3vh + 11vw);
+    height: 3vw;
+    background: var(--login-ribbon-2);
 }
 
-@keyframes loginDrift {
-    from {
-        transform: translate(0, 0) scale(1);
-    }
-    to {
-        transform: translate(60px, 40px) scale(1.12);
-    }
+.login-ribbon.br-a {
+    right: -16vw;
+    bottom: 3vh;
 }
 
-.login-dots {
+.login-ribbon.br-b {
+    right: -10vw;
+    bottom: calc(3vh + 11vw);
+    height: 3vw;
+    background: var(--login-ribbon-2);
+}
+
+.login-spark {
     position: absolute;
-    inset: 0;
-    background-image: radial-gradient(
-        color-mix(in srgb, var(--tx-p) 14%, transparent) 1px,
-        transparent 1px
-    );
-    background-size: 26px 26px;
-    mask-image: radial-gradient(ellipse at center, black 30%, transparent 75%);
-    -webkit-mask-image: radial-gradient(
-        ellipse at center,
-        black 30%,
-        transparent 75%
-    );
+    color: var(--mc-spark);
 }
 
-/* 暗色/OLED 下降低光斑透明度 */
-[data-theme="dark"] .login-orb {
-    opacity: 0.12;
+.login-spark.p1 {
+    width: 44px;
+    height: 44px;
+    right: 7vw;
+    top: 9vh;
 }
 
-@media (prefers-color-scheme: dark) {
-    [data-theme="auto"] .login-orb {
-        opacity: 0.12;
-    }
+.login-spark.p2 {
+    width: 18px;
+    height: 18px;
+    right: 5vw;
+    top: calc(9vh + 54px);
+    color: var(--mc-spark-2);
 }
 
-[data-oled="on"][data-theme="dark"] .login-orb {
-    opacity: 0.1;
+.login-spark.p3 {
+    width: 34px;
+    height: 34px;
+    left: 6vw;
+    bottom: 17vh;
 }
 
-/* ══ 登录卡：悬浮卡语言（radius 20 / surface 底 / 1px 边框 / shadow-hover） ══ */
+.login-spark.p4 {
+    width: 14px;
+    height: 14px;
+    left: 9vw;
+    bottom: calc(17vh - 18px);
+    color: var(--mc-spark-2);
+}
+
+/* ══ 登录卡：左表单 + 右贴纸卡；粉色描边 + 外圈亮环 + 投影 ══ */
 .login-card {
     position: relative;
     z-index: 2;
     width: 100%;
-    max-width: 380px;
+    max-width: 780px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 264px;
+    align-items: center;
+    gap: 44px;
+    padding: 40px 44px;
     background: var(--bg-t);
-    border: 1px solid var(--bd);
+    border: 2px solid var(--mc-edge);
     border-radius: var(--radius-xl);
-    box-shadow: var(--shadow-hover);
-    padding: 30px 28px;
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
+    box-shadow:
+        0 0 0 6px var(--login-ribbon),
+        0 30px 70px -22px rgba(58, 74, 110, 0.5);
 }
 
 /* 每次显示时弹入（scale 0.96 + 上移 8px → 归位） */
@@ -132,37 +137,80 @@
     }
 }
 
-/* 登录卡头部：看板娘在上、字标在下。看板娘是半身像，底边紧贴字标会糊成一团，
-   两者之间留出明确间隔；字标比原先放大一档，和看板娘的体量相称 */
-.login-avatar {
+.login-form {
     display: flex;
     flex-direction: column;
-    align-items: center;
-    gap: 10px;
+    gap: 12px;
+    min-width: 0;
+}
+
+.login-logo {
+    width: 132px;
+    height: auto;
+    object-fit: contain;
+    margin-bottom: 4px;
+}
+
+.login-title {
+    font-family: var(--font-display);
+    font-size: 28px;
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: 0.01em;
+    color: var(--login-ink);
+}
+
+.login-sub {
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--tx-s);
     margin-bottom: 6px;
 }
 
-.login-avatar img {
-    width: 96px;
-    height: auto;
-    object-fit: contain;
+.login-mascot-col {
+    display: flex;
+    justify-content: center;
 }
 
-.login-avatar .login-mascot {
-    width: 84px;
-    height: 84px;
+.login-mascot-col .mascot-card {
+    --mc-size: 256px;
 }
 
-/* 关闭看板娘：字标单独居中，补回原先方图留白带来的上下间距 */
-[data-mascot="off"] .login-avatar {
-    padding: 22px 0 18px;
+/* 关闭看板娘：贴纸卡整列收起，登录卡回到单列表单 */
+[data-mascot="off"] .login-card {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 420px;
+}
+
+/* 窄屏：贴纸卡收到表单上方并缩小，文案居中 */
+@media (max-width: 720px) {
+    .login-card {
+        grid-template-columns: minmax(0, 1fr);
+        max-width: 400px;
+        padding: 26px 22px 22px;
+        gap: 18px;
+    }
+
+    .login-mascot-col {
+        order: -1;
+    }
+
+    .login-mascot-col .mascot-card {
+        --mc-size: 136px;
+    }
+
+    .login-logo,
+    .login-title,
+    .login-sub {
+        align-self: center;
+        text-align: center;
+    }
 }
 
 /* 输入框：居中、略放大，焦点为 accent 柔光环（0 0 0 3.5px accent-soft） */
 .login-card .ep-input {
-    padding: 11px 14px;
+    padding: 12px 14px;
     font-size: 14px;
-    text-align: center;
 }
 
 .login-card .ep-input:focus {
@@ -304,7 +352,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .login-orb,
     .login-card {
         animation: none;
     }

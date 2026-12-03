@@ -96,6 +96,8 @@
     auth_label: "Токен доступа",
     auth_placeholder: "Введите токен",
     auth_hint: "Токен хранится в конфигурации <code>Dashboard.token</code>",
+    login_welcome: "С возвращением",
+    login_welcome_desc: "Введите токен доступа, чтобы открыть консоль ErisPulse",
     login: "Войти",
     cancel: "Отмена",
     ok: "OK",

@@ -203,13 +203,14 @@ var _FRAMEWORK_VERSIONS = ["2.12.2", "2.12.1", "2.12.0", "2.11.2", "2.11.1", "2.
 
     API_MAP['/api/auth/status'] = function () {
         var tk = localStorage.getItem('__ep_tk__');
-        return _json({ authenticated: tk === DEMO_TOKEN });
+        return _json({ authenticated: !!tk });
     };
 
     API_MAP['/api/auth'] = function (opts) {
         try {
             var body = JSON.parse(opts.body);
-            if (body.token === DEMO_TOKEN) {
+            // 演示站点不做校验：任意非空令牌都能进入，免得访客被挡在登录页
+            if (body.token && String(body.token).trim()) {
                 return _json({ success: true });
             }
         } catch (e) { }
@@ -426,16 +427,6 @@ var _FRAMEWORK_VERSIONS = ["2.12.2", "2.12.1", "2.12.0", "2.11.2", "2.11.1", "2.
         return _json({ content: '# ErisPulse Configuration\n[ErisPulse.server]\nhost = "0.0.0.0"\nport = 8000\nauto_start = true\n\n[ErisPulse.logger]\nlevel = "INFO"\nformat = "rich"\nmemory_limit = 1000\n\n[ErisPulse.event.command]\nprefix = "/"\ncase_sensitive = true\nallow_space_prefix = false\nmust_at_bot = false\n\n[Dashboard]\ntitle = "ErisPulse Dashboard"\nmax_event_log = 500\n' });
     };
 
-    API_MAP['/api/storage'] = function () {
-        return _json({
-            storage: {
-                '__ep_events__': '[{"type":"message","platform":"qq"}]',
-                '__ep_audit__': '[]',
-                '__ep_command_rules__': '{}',
-                'custom_data': '{"key":"value"}'
-            }
-        });
-    };
 
     API_MAP['/api/storage'] = function (opts) {
         if (opts && opts.method === 'POST') return _json({ success: true });
@@ -511,17 +502,7 @@ var _FRAMEWORK_VERSIONS = ["2.12.2", "2.12.1", "2.12.0", "2.11.2", "2.11.1", "2.
         }
     ];
     // 外观配置（设置-外观 与 全局外观同步）
-    API_MAP['/api/appearance'] = function (opts) {
-        if (opts && opts.method === 'PUT') return _json({ success: true });
-        return _json({ appearance: { bg_image: '', bg_level: 'soft', accent: '#4aa3dd', font: '', density: 'default' } });
-    };
     API_MAP['/api/appearance/upload'] = function () { return _json({ success: true, url: '/Dashboard/static/res/appearance/demo-bg.png' }); };
-    API_MAP['/api/fonts/upload'] = function () { return _json({ success: true, url: '/Dashboard/static/res/appearance/fonts/demo.woff2', name: 'demo.woff2' }); };
-    API_MAP['/api/fonts/delete'] = function () { return _json({ success: true }); };
-    API_MAP['/api/i18n/language'] = function (opts) {
-        if (opts && opts.method === 'POST') return _json({ success: true });
-        return _json({ language: 'zh' });
-    };
     // SDK 能力探测：demo 全量开启，功能入口全亮
     API_MAP['/api/capabilities'] = function () {
         return _json({ capabilities: {
@@ -533,7 +514,6 @@ var _FRAMEWORK_VERSIONS = ["2.12.2", "2.12.1", "2.12.0", "2.11.2", "2.11.1", "2.
     API_MAP['/api/diagnostics'] = function () {
         return _json({ framework: { version: '2.12.2', python_version: '3.13.18' }, adapters: {}, modules: {}, sdk_state: { ok: true }, audit_recent: [], timestamp: Date.now() / 1000 });
     };
-    API_MAP['/api/health'] = function () { return _json({ ok: true, uptime_seconds: 3600 }); };
     API_MAP['/api/connections'] = function () {
         return _json({ supported: true, connections: [
             { id: 'conn_1', namespace: 'yunhu', owner: 'Adapter', kind: 'websocket', meta: {} },
@@ -563,11 +543,6 @@ var _FRAMEWORK_VERSIONS = ["2.12.2", "2.12.1", "2.12.0", "2.11.2", "2.11.1", "2.
     API_MAP['/api/transcript/sessions'] = function () { return _json({ supported: true, sessions: [] }); };
     API_MAP['/api/transcript/trace'] = function () { return _json({ supported: true, chain: [] }); };
     API_MAP['/api/transcript/clear'] = function () { return _json({ success: true, removed: 0 }); };
-    API_MAP['/api/master'] = function (opts) {
-        if (opts && opts.method === 'PUT') return _json({ success: true });
-        return _json({ name: 'master', owner: {}, master: ['10001'], global_key_supported: true, platforms: { qq: ['10001'] } });
-    };
-    API_MAP['/api/master/candidates'] = function () { return _json([{ user: '10001', platform: 'qq', user_id: '10001', nickname: 'Demo' }]); };
     API_MAP['/api/ownership'] = function () { return _json({ supported: true, owners: [], orphans: [] }); };
 
     API_MAP['/api/packages/git'] = function () {
@@ -701,7 +676,10 @@ var _FRAMEWORK_VERSIONS = ["2.12.2", "2.12.1", "2.12.0", "2.11.2", "2.11.1", "2.
         } catch (e) { }
         return _json({ success: true });
     };
-    API_MAP['/api/i18n/language'] = function (opts) { return _json({ success: true }); };
+    API_MAP['/api/i18n/language'] = function (opts) {
+        if (opts && opts.method === 'POST') return _json({ success: true });
+        return _json({ language: 'zh' });
+    };
     API_MAP['/api/restart'] = function () { return _json({ success: true }); };
     API_MAP['/api/modules/action'] = function () { return _json({ success: true }); };
 
@@ -1485,17 +1463,28 @@ var _FRAMEWORK_VERSIONS = ["2.12.2", "2.12.1", "2.12.0", "2.11.2", "2.11.1", "2.
     window.__DEMO_MODE__ = true;
     window.__DEMO_TOKEN__ = DEMO_TOKEN;
 
-    // Demo 登录页提示 token（applyI18n 会覆盖 authHint，需监听并恢复）
+    // Demo 登录页提示（applyI18n 会覆盖 authHint，需监听并恢复）：
+    // 演示站点接受任意令牌，提示里再给一个“一键进入”，免得访客还得打字
     function _demoHintHTML() {
-        return '<div style="padding:8px 12px;border-radius:8px;background:color-mix(in srgb,#f59e0b 12%,transparent);border:1px solid color-mix(in srgb,#f59e0b 30%,transparent);font-size:12px;color:#f59e0b;margin-top:4px">演示密码 / Demo Token: <code style="font-weight:700;user-select:all;cursor:pointer" onclick="document.getElementById(\'loginInput\').value=\'demo\'">demo</code> — 点击自动填入</div>';
+        return '<span>Demo 演示站点：输入任意令牌即可进入 · '
+            + '<a href="#" id="demoOneClick" style="color:var(--accent);font-weight:600;text-decoration:none">一键进入 / One-click sign in</a></span>';
+    }
+    function _demoSignIn() {
+        var input = document.getElementById('loginInput');
+        if (input) input.value = 'demo-' + Math.random().toString(36).slice(2, 10);
+        if (typeof doLogin === 'function') doLogin();
     }
     function _applyDemoHint() {
         var hint = document.getElementById('authHint');
         if (!hint) return;
         var app = document.querySelector('.app');
         if (app && app.classList.contains('authed')) return;
-        if (hint.innerHTML.indexOf('Demo Token') !== -1) return;
-        hint.innerHTML = _demoHintHTML();
+        if (hint.innerHTML.indexOf('demoOneClick') === -1) hint.innerHTML = _demoHintHTML();
+        var btn = document.getElementById('demoOneClick');
+        if (btn && !btn.__hooked) {
+            btn.__hooked = true;
+            btn.addEventListener('click', function (e) { e.preventDefault(); _demoSignIn(); });
+        }
     }
     function _showDemoTokenHint() {
         var hint = document.getElementById('authHint');
@@ -1504,7 +1493,7 @@ var _FRAMEWORK_VERSIONS = ["2.12.2", "2.12.1", "2.12.0", "2.11.2", "2.11.1", "2.
             return;
         }
         var input = document.getElementById('loginInput');
-        if (input && !input.value) input.placeholder = 'demo';
+        if (input && !input.value) input.placeholder = '任意内容即可 / anything works';
         _applyDemoHint();
         if (window.MutationObserver && !hint.__demoObserver) {
             hint.__demoObserver = new MutationObserver(function () { _applyDemoHint(); });
@@ -1512,7 +1501,6 @@ var _FRAMEWORK_VERSIONS = ["2.12.2", "2.12.1", "2.12.0", "2.11.2", "2.11.1", "2.
         }
     }
     setTimeout(_showDemoTokenHint, 500);
-
     (function () {
         function _toggleDemoBanner() {
             var app = document.querySelector('.app');
@@ -1522,6 +1510,15 @@ var _FRAMEWORK_VERSIONS = ["2.12.2", "2.12.1", "2.12.0", "2.11.2", "2.11.1", "2.
             var dismissed = false;
             try { dismissed = sessionStorage.getItem('ep_demo_banner_dismissed') === '1'; } catch (e) {}
             banner.style.display = show && !dismissed ? 'flex' : 'none';
+        }
+        var _dismiss = document.getElementById('demoBannerDismiss');
+        if (_dismiss && !_dismiss.__hooked) {
+            _dismiss.__hooked = true;
+            _dismiss.addEventListener('click', function () {
+                try { sessionStorage.setItem('ep_demo_banner_dismissed', '1'); } catch (e) {}
+                var b = document.getElementById('demoBanner');
+                if (b) b.style.display = 'none';
+            });
         }
         var _appEl = document.querySelector('.app');
         if (_appEl) {

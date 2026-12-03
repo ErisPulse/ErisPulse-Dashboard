@@ -50,22 +50,27 @@ html = html.replace("/Dashboard/static/", "")
 mock = '<script src="mock.js"></script>\n'
 html = html.replace("</body>", mock + "</body>", 1)
 
-banner = (
-    '<div id="demoBanner" style="display:none;position:fixed;left:12px;bottom:12px;'
-    "z-index:9000;max-width:min(92vw,360px);padding:7px 8px 7px 14px;"
-    "background:linear-gradient(90deg,rgba(245,158,11,.95),rgba(239,68,68,.95));"
-    "color:#fff;border-radius:14px;font-size:12px;font-weight:600;line-height:1.5;"
-    "box-shadow:0 4px 14px rgba(0,0,0,.22);align-items:center;gap:8px;"
-    'backdrop-filter:blur(4px)">'
-    '<span style="flex:1">⚠ Demo Mode — All data is simulated. '
-    '<a href="https://github.com/ErisPulse/ErisPulse-Dashboard" target="_blank" rel="noopener" '
-    'style="color:#fff;text-decoration:underline;white-space:nowrap">View Source</a></span>'
-    '<button onclick="(function(b){try{sessionStorage.setItem(\'ep_demo_banner_dismissed\',\'1\')}catch(e){}b.parentElement.style.display=\'none\'})(this)" '
-    'aria-label="Dismiss" style="cursor:pointer;flex:none;width:20px;height:20px;border:none;'
-    "border-radius:50%;background:rgba(255,255,255,.25);color:#fff;font-size:11px;font-weight:700;"
-    'font-family:inherit;padding:0;display:flex;align-items:center;justify-content:center">✕</button>'
-    "</div>\n"
-)
+# Demo 提示：右下角一枚与主题同色的小胶囊，点 ✕ 关掉（关闭逻辑在 mock.js）
+banner = """<style>
+#demoBanner{display:none;position:fixed;right:14px;bottom:14px;z-index:9000;
+  align-items:center;gap:8px;max-width:min(88vw,320px);padding:6px 8px 6px 12px;
+  background:color-mix(in srgb,var(--bg-t) 92%,transparent);border:1px solid var(--bd);
+  border-radius:999px;font-size:12px;line-height:1.5;color:var(--tx-s);
+  box-shadow:0 6px 18px -10px rgba(0,0,0,.45);backdrop-filter:blur(6px)}
+#demoBanner .demo-banner-text{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#demoBanner .demo-banner-link{color:var(--accent);text-decoration:none;font-weight:600;white-space:nowrap}
+#demoBanner #demoBannerDismiss{flex:none;width:18px;height:18px;padding:0;border:none;border-radius:50%;
+  background:transparent;color:var(--tx-t);font:inherit;font-size:12px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center}
+#demoBanner #demoBannerDismiss:hover{background:var(--bg-s);color:var(--tx-p)}
+@media (max-width: 640px){#demoBanner{left:10px;right:10px;bottom:10px;max-width:none}}
+</style>
+<div id="demoBanner">
+<span class="demo-banner-text"><span aria-hidden="true">✦</span> 演示数据 · All data is simulated</span>
+<a class="demo-banner-link" href="https://github.com/ErisPulse/ErisPulse-Dashboard" target="_blank" rel="noopener">源码</a>
+<button type="button" id="demoBannerDismiss" aria-label="Dismiss">✕</button>
+</div>
+"""
 html = html.replace("<body>", "<body>" + banner, 1)
 
 with open(os.path.join(demo, "index.html"), "w", encoding="utf-8") as f:
