@@ -192,11 +192,14 @@
   .ep-subnav-aside,
   .settings-aside {
     position: sticky;
-    top: 14px;
+    /* top 取 0：页面（滚动容器）自带顶部内边距，Chromium 会把 top 叠加在内边距之外——
+       右栏比左栏高时左栏被压低 14px，切到矮面板又弹回，看起来像在跳 */
+    top: 0;
     align-self: start;
     display: flex;
     flex-direction: column;
-    max-height: calc(100dvh - 28px);
+    /* 可视高度 = 视口 − 顶栏与外壳间隙（≈98）− 页面顶部内边距（32）− 底部间隙（18） */
+    max-height: calc(100dvh - 148px);
   }
 
   .ep-subnav-nav,
