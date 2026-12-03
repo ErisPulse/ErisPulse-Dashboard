@@ -797,6 +797,8 @@
     settings_remember_groups_desc: "ページ更新後もナビグループの展開/折りたたみ状態を保持",
     settings_refresh_interval: "更新間隔",
     settings_anim_style: "アニメーション",
+    settings_mascot: "マスコットのリアクション",
+    settings_mascot_desc: "接続状態・ログインカード・空の状態にマスコットのアニメーションを表示します。オフにするとシンプルなアイコンになります",
     settings_anim_mix: "ミックス",
     settings_anim_subtle: "標準",
     settings_anim_playful: "プレイフル",

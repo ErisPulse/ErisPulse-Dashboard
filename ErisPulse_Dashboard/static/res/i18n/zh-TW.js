@@ -797,6 +797,8 @@
     settings_remember_groups_desc: "刷新頁面後保持導航分組的展開/收起狀態",
     settings_refresh_interval: "重新整理間隔",
     settings_anim_style: "動畫效果",
+    settings_mascot: "看板娘表情",
+    settings_mascot_desc: "在連線狀態、登入頁與空狀態顯示動圖表情；關閉後使用簡潔的圖示",
     settings_anim_mix: "混合",
     settings_anim_subtle: "標準",
     settings_anim_playful: "活潑",

@@ -755,6 +755,29 @@
     height: 18px;
 }
 
+/* 看板娘（礼物）与下载图标二选一：开启时用礼物、不垫警示色圆底（浅色主题垫次级底，
+   白发在白卡片上会糊）；关闭后回到原来的下载图标 */
+html:not([data-mascot="off"]) .fw-update-popup-icon > svg {
+    display: none;
+}
+
+html:not([data-mascot="off"]) .fw-update-popup-icon:has(> img) {
+    width: 36px;
+    height: 36px;
+    border-radius: var(--radius-md);
+    background: var(--bg-s);
+}
+
+html:not([data-mascot="off"])[data-theme="dark"] .fw-update-popup-icon:has(> img) {
+    background: none;
+}
+
+@media (prefers-color-scheme: dark) {
+    html:not([data-mascot="off"])[data-theme="auto"] .fw-update-popup-icon:has(> img) {
+        background: none;
+    }
+}
+
 .fw-update-popup-text {
     font-size: 13px;
     color: var(--tx-p);

@@ -20,6 +20,7 @@ import * as m_components_lang_hint from "./components/lang-hint.js";
 import * as m_components_install_guide from "./components/install-guide.js";
 import * as m_components_search_palette from "./components/search-palette.js";
 import * as m_components_onboarding_card from "./components/onboarding-card.js";
+import * as m_components_emote from "./components/emote.js";
 import * as m_components_first_run from "./components/first-run-setup.js";import * as m_components_status_icon from "./components/status-icon.js";
 import * as m_components_ws_inspector from "./components/ws-inspector.js";
 import * as m_core_router from "./core/router.js";
@@ -67,6 +68,7 @@ const __namespaces = [
   m_components_install_guide,
   m_components_search_palette,
   m_components_onboarding_card,
+  m_components_emote,
   m_components_status_icon,
   m_components_ws_inspector,
   m_core_router,
@@ -99,6 +101,9 @@ for (const ns of __namespaces) Object.assign(window, ns);
 // ── 启动语句──
 (async function () {
   applyTheme(getTheme());
+  // 看板娘开关先落根节点，再初始化表情（<img data-emote> 填源、空状态补图）；
+  // 放在等字典之前，登录卡上的表情不等到语言包加载完才出现
+  if (typeof initEmotes === "function") initEmotes();
   applyUiStyle(getUiStyle());
   applyOled(getOled());
   applyFont(getFont());

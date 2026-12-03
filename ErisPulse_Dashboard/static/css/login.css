@@ -132,17 +132,30 @@
     }
 }
 
-/* logo 直接展示，不做圆形包裹 */
+/* 登录卡头部：看板娘在上、字标在下。看板娘是半身像，底边紧贴字标会糊成一团，
+   两者之间留出明确间隔；字标比原先放大一档，和看板娘的体量相称 */
 .login-avatar {
     display: flex;
-    justify-content: center;
-    margin-bottom: 4px;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 6px;
 }
 
 .login-avatar img {
-    width: 84px;
+    width: 96px;
     height: auto;
     object-fit: contain;
+}
+
+.login-avatar .login-mascot {
+    width: 84px;
+    height: 84px;
+}
+
+/* 关闭看板娘：字标单独居中，补回原先方图留白带来的上下间距 */
+[data-mascot="off"] .login-avatar {
+    padding: 22px 0 18px;
 }
 
 /* 输入框：居中、略放大，焦点为 accent 柔光环（0 0 0 3.5px accent-soft） */

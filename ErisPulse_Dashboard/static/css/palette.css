@@ -224,6 +224,14 @@
     font-size: 13px;
 }
 
+/* 搜不到时的看板娘（问号） */
+.palette-empty-mascot {
+    display: block;
+    width: 56px;
+    height: 56px;
+    margin: 0 auto 6px;
+}
+
 .palette-foot {
     flex: none;
     display: flex;

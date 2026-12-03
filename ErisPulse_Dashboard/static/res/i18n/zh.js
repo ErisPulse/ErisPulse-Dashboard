@@ -808,6 +808,8 @@
     settings_remember_groups_desc: "刷新页面后保持导航分组的展开/收起状态",
     settings_refresh_interval: "刷新间隔",
     settings_anim_style: "动画效果",
+    settings_mascot: "看板娘表情",
+    settings_mascot_desc: "在连接状态、登录页与空状态显示动图表情；关闭后使用简洁的图标",
     settings_anim_mix: "混合",
     settings_anim_subtle: "标准",
     settings_anim_playful: "活泼",

@@ -107,6 +107,9 @@ class RoutesMixin:
                 if _not_modified(request, file_path):
                     return Response(status_code=304)
                 ct, _ = _mimetypes.guess_type(str(file_path))
+                # Python 3.10 的 mimetypes 不认识 .webp（看板娘动图），兜底成图片类型
+                if not ct and file_path.suffix.lower() == ".webp":
+                    ct = "image/webp"
                 return Response(
                     content=_read_cached(file_path),
                     media_type=ct or "application/octet-stream",

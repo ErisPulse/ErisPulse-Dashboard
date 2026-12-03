@@ -60,6 +60,8 @@ export async function doLogin() {
     } else {
       toast(t("invalid_token"), "er");
     }
+    // 看板娘跟着撇嘴一会儿，再回到挥手
+    if (typeof loginMascotReact === "function") loginMascotReact();
     inp.select();
   }
   btn.disabled = false;

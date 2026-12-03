@@ -797,6 +797,8 @@
     settings_remember_groups_desc: "Сохранять развернутое/свернутое состояние групп после обновления",
     settings_refresh_interval: "Интервал обновления",
     settings_anim_style: "Анимация",
+    settings_mascot: "Реакции маскота",
+    settings_mascot_desc: "Показывать анимированные реакции маскота в статусе подключения, на экране входа и в пустых состояниях; отключите, чтобы оставить обычные значки",
     settings_anim_mix: "Смешанный",
     settings_anim_subtle: "Стандартная",
     settings_anim_playful: "Игривая",
