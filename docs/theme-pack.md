@@ -15,6 +15,9 @@
 
 主题包**不替换**内置风格，而是后置覆盖——未命中选择器的规则完全继承当前风格。
 
+主题包是**库**：可以同时保存多个，一次启用一个；「选择主题」中点选即切换，
+卡面按钮可单独配置（有 config 声明时）或移除。
+
 ## 2. 包结构
 
 ### zip 形态
@@ -115,13 +118,15 @@ window.ErisPulseThemePack = {
 ## 5. 加载机制
 
 1. 导入：读入文件 → 解包校验 → 确认对话框（显示名称 / 作者 / 版本 / 是否含 JS）
-   → `localStorage["ep_theme_pack"] = { name, meta, zip(包体字节 base64), config(当前值) }`。
+   → 追加进主题库 `localStorage["ep_theme_packs"]`
+   （`[{id, name, meta, zip(包体字节 base64), config(当前值), added_at}]`，单包 base64 ≤ 4MB），
+   启用中的主题记在 `localStorage["ep_theme_pack_active"]`。
 2. 应用：`#epThemePackVars`（配置变量层）→ `#epThemePack`（theme.css）注入
    `<head>` 末尾；theme.js 注入 `<body>` 并调用 `apply(ctx)`。
-3. 开机：`main.js` 启动序列 `themepackRestore()` 解包并挂到 `window._epActiveThemePack`
-   （配置表单与缩略图依赖它），启用状态下注入，配置一并恢复。
-4. 选择「经典」= 停用主题包（移除注入，包与配置保留，可再启用）；
-   「清除主题」= 调用 `remove()` 后删除本机存储。
+3. 开机：`main.js` 启动序列 `themepackRestore()` 解包主题库并按启用项注入，配置一并恢复；
+   旧版单主题记录（`ep_theme_pack`）自动迁移进库。
+4. 选择「经典」= 停用主题包（移除注入，主题库保留）；移除单个主题包时若它正在启用则回落经典；
+   同一包体重复导入不产生第二条记录。
 
 ## 6. 编写指南
 

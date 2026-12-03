@@ -2093,6 +2093,47 @@ button.set-row:hover .set-chevron {
     height: 96px;
     flex: none;
 }
+/* 卡面角落的操作（配置 / 移除）：鼠标悬停显示，触屏常显 */
+.theme-pick-tools {
+    position: absolute;
+    top: 7px;
+    left: 7px;
+    z-index: 3;
+    display: flex;
+    gap: 4px;
+}
+.theme-pick-tools button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.5);
+    color: #fff;
+    font-size: 12px;
+    line-height: 1;
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity 0.15s ease, background-color 0.15s ease;
+}
+.theme-pick-card:hover .theme-pick-tools button,
+.theme-pick-tools button:focus-visible {
+    opacity: 1;
+}
+.theme-pick-tools button.cfg:hover {
+    background: var(--accent-fill);
+}
+.theme-pick-tools button:not(.cfg):hover {
+    background: var(--er-c);
+}
+@media (hover: none) {
+    .theme-pick-tools button {
+        opacity: 1;
+    }
+}
 .theme-pick-meta {
     padding: 7px 10px 8px;
     border-top: 1px solid var(--bd);

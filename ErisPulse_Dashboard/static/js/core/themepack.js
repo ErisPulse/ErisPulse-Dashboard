@@ -1,15 +1,20 @@
 // ErisPulse Dashboard – core/themepack
-// 主题包：zip（theme.json 清单 + theme.css + 可选 theme.js + assets/）或单个 .css 文件
-//（清单写在文件顶部注释内，字段同 theme.json），叠加在内置界面之上。
+// 主题包库：可导入多个主题包（zip：theme.json 清单 + theme.css + 可选 theme.js + assets/；
+// 或单个 .css 文件，清单写在文件顶部注释内），叠加在内置界面之上，一次启用一个。
 // 主题包拥有完整的 JS/CSS 执行权限——导入前必须经用户确认来源。
 // 纯前端解压：手工解析 zip 中央目录 + DecompressionStream("deflate-raw")。
 
 var TP_STYLE_ID = "epThemePack";
 var TP_SCRIPT_ID = "epThemePackScript";
 var TP_VARS_ID = "epThemePackVars";
-var TP_STORE_KEY = "ep_theme_pack";
-var TP_ENABLED_KEY = "ep_theme_pack_enabled";
+var TP_LIST_KEY = "ep_theme_packs"; // [{id, name, meta, zip(包体字节 base64), config(当前值), added_at}]
+var TP_ACTIVE_KEY = "ep_theme_pack_active"; // 启用中的主题包 id；空串 = 经典
+var TP_LEGACY_STORE_KEY = "ep_theme_pack"; // 旧版单主题记录（启动时迁移进主题库）
+var TP_LEGACY_ENABLED_KEY = "ep_theme_pack_enabled";
 var TP_ASSET_PREFIX = "assets/";
+
+// 已解包的运行时对象：{id: pack}（配置表单与缩略图依赖）
+var _tpRuntime = {};
 
 function _tpB64FromBytes(bytes) {
   var bin = "";
@@ -204,18 +209,168 @@ export async function themepackBuild(buffer, fallbackName) {
   };
 }
 
-// 读取本机存储的主题记录：{ name, meta, zip(包体字节 base64), config(当前配置值) }
-export function themepackStored() {
-  var raw = null;
-  try { raw = localStorage.getItem(TP_STORE_KEY); } catch (e) {}
-  if (!raw) return null;
+// ════════════════ 主题库（localStorage） ════════════════
+
+function _tpReadList() {
   try {
-    var stored = JSON.parse(raw);
-    return stored && typeof stored === "object" ? stored : null;
+    var list = JSON.parse(localStorage.getItem(TP_LIST_KEY) || "[]");
+    if (!Array.isArray(list)) return [];
+    return list.filter(function (p) {
+      return p && p.id && p.zip;
+    });
   } catch (e) {
-    return null;
+    return [];
   }
 }
+
+function _tpWriteList(list) {
+  localStorage.setItem(TP_LIST_KEY, JSON.stringify(list));
+}
+
+function _tpNewId() {
+  try {
+    if (typeof crypto !== "undefined" && crypto.randomUUID) return crypto.randomUUID();
+  } catch (e) {}
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+}
+
+// 旧版单主题记录 → 主题库（包体已在库中则只清旧键）
+function _tpMigrateLegacy() {
+  var raw = null;
+  try { raw = localStorage.getItem(TP_LEGACY_STORE_KEY); } catch (e) {}
+  if (raw) {
+    try {
+      var old = JSON.parse(raw);
+      if (old && old.zip) {
+        var list = _tpReadList();
+        var same = list.filter(function (p) { return p.zip === old.zip; })[0];
+        if (!same) {
+          same = {
+            id: _tpNewId(),
+            name: old.name || "",
+            meta: old.meta || {},
+            zip: old.zip,
+            config: old.config || {},
+            added_at: Date.now(),
+          };
+          list.push(same);
+          _tpWriteList(list);
+        }
+        if (!localStorage.getItem(TP_ACTIVE_KEY))
+          localStorage.setItem(
+            TP_ACTIVE_KEY,
+            localStorage.getItem(TP_LEGACY_ENABLED_KEY) === "0" ? "" : same.id,
+          );
+      }
+    } catch (e) {}
+    localStorage.removeItem(TP_LEGACY_STORE_KEY);
+    localStorage.removeItem(TP_LEGACY_ENABLED_KEY);
+  }
+}
+
+// 登记运行时对象；同一 id 重建时释放旧包的资源 blob
+function _tpSetRuntime(id, pack) {
+  _tpDisposeRuntime(id);
+  pack.id = id;
+  _tpRuntime[id] = pack;
+}
+
+function _tpDisposeRuntime(id) {
+  var old = _tpRuntime[id];
+  if (!old) return;
+  Object.keys(old.assets || {}).forEach(function (k) {
+    try { URL.revokeObjectURL(old.assets[k]); } catch (e) {}
+  });
+  delete _tpRuntime[id];
+}
+
+// 主题库记录列表
+export function themepackList() {
+  return _tpReadList();
+}
+
+export function themepackGet(id) {
+  return _tpReadList().filter(function (p) { return p.id === id; })[0] || null;
+}
+
+// 已解包的运行时对象（开机 / 导入后可用）
+export function themepackRuntime(id) {
+  return (id && _tpRuntime[id]) || null;
+}
+
+export function themepackRegisterRuntime(id, pack) {
+  _tpSetRuntime(id, pack);
+}
+
+// 启用中的主题包 id；空串 = 经典
+export function themepackActiveId() {
+  try {
+    return localStorage.getItem(TP_ACTIVE_KEY) || "";
+  } catch (e) {
+    return "";
+  }
+}
+
+// 入库：单包 base64 ≤ 4MB；包体已在库中时直接返回已有记录（不重复占空间）
+export function themepackAdd(buffer, pack) {
+  var b64 = _tpB64FromBytes(new Uint8Array(buffer));
+  if (b64.length > 4 * 1024 * 1024)
+    throw new Error("主题包过大（base64 超过 4MB），请精简包内容");
+  var list = _tpReadList();
+  var existing = list.filter(function (p) { return p.zip === b64; })[0];
+  if (existing) return existing;
+  var record = {
+    id: _tpNewId(),
+    name: pack.name,
+    meta: pack.meta || {},
+    zip: b64,
+    config: {},
+    added_at: Date.now(),
+  };
+  list.push(record);
+  try {
+    _tpWriteList(list);
+  } catch (e) {
+    throw new Error("浏览器存储空间不足，请先移除不用的主题");
+  }
+  return record;
+}
+
+// 从主题库移除一个主题包；移除的是启用中的主题时回落经典
+export function themepackDelete(id) {
+  var list = _tpReadList();
+  if (!list.some(function (p) { return p.id === id; })) return;
+  _tpWriteList(
+    list.filter(function (p) {
+      return p.id !== id;
+    }),
+  );
+  _tpDisposeRuntime(id);
+  if (themepackActiveId() === id) themepackSetActive("");
+}
+
+export function themepackRemoveAll() {
+  themepackList().forEach(function (p) {
+    themepackDelete(p.id);
+  });
+}
+
+// 启用指定主题包（空串 = 经典：移除注入，主题库保留）
+export function themepackSetActive(id) {
+  try {
+    localStorage.setItem(TP_ACTIVE_KEY, id || "");
+  } catch (e) {}
+  var pack = themepackRuntime(id);
+  if (!pack) {
+    themepackRemove();
+    if (id) themepackRestore();
+    return;
+  }
+  var stored = themepackGet(id);
+  themepackApply(pack, (stored && stored.config) || {});
+}
+
+// ════════════════ 应用 ════════════════
 
 // 配置默认值：声明 schema → 用户未保存时的初始值对象
 function _tpConfigDefaults(schema) {
@@ -277,25 +432,26 @@ export function themepackApply(pack, values) {
   }
 }
 
-// 配置保存：更新变量层、通知 onConfigChange、持久化当前值
-export function themepackConfigSave(values) {
-  var stored = themepackStored();
-  if (!stored) return;
-  stored.config = values;
+// 配置保存：写回主题库记录；该主题正在启用时更新变量层并通知 onConfigChange
+export function themepackConfigSave(id, values) {
+  var list = _tpReadList();
+  var record = list.filter(function (p) { return p.id === id; })[0];
+  if (!record) return;
+  record.config = values;
   try {
-    localStorage.setItem(TP_STORE_KEY, JSON.stringify(stored));
+    _tpWriteList(list);
   } catch (e) {}
+  if (themepackActiveId() !== id) return;
   var varsEl = document.getElementById(TP_VARS_ID);
-  if (varsEl) {
-    var schema = window._epActiveThemePack && window._epActiveThemePack.config;
-    varsEl.textContent = themepackConfigVars(schema, values);
-  }
+  var pack = themepackRuntime(id);
+  if (varsEl && pack) varsEl.textContent = themepackConfigVars(pack.config, values);
   var entry = window.ErisPulseThemePack;
   if (entry && typeof entry.onConfigChange === "function") {
     try { entry.onConfigChange(values); } catch (e) {}
   }
 }
 
+// 移除页面上的主题注入（主题库不受影响）
 export function themepackRemove() {
   var entry = window.ErisPulseThemePack;
   if (entry && typeof entry.remove === "function") {
@@ -309,77 +465,39 @@ export function themepackRemove() {
   if (script) script.remove();
 }
 
-// 持久化：包体字节（zip 或 css）存 base64（≤4MB，超出建议改用自定义 CSS）
-export function themepackSave(buffer, name, configValues, meta) {
-  var b64 = _tpB64FromBytes(new Uint8Array(buffer));
-  if (b64.length > 4 * 1024 * 1024)
-    throw new Error("主题包过大（base64 超过 4MB），请精简包内容");
-  localStorage.setItem(
-    TP_STORE_KEY,
-    JSON.stringify({
-      name: name,
-      meta: meta || {},
-      zip: b64,
-      config: configValues || {},
-    }),
-  );
-}
-
-export function themepackClear() {
-  localStorage.removeItem(TP_STORE_KEY);
-  localStorage.removeItem(TP_ENABLED_KEY);
-  window._epActiveThemePack = null;
-  themepackRemove();
-}
-
-// 主题启用 / 停用：停用仅移除注入，包数据与配置保留，可再次启用
-export function isThemePackEnabled() {
-  try {
-    return localStorage.getItem(TP_ENABLED_KEY) !== "0";
-  } catch (e) {
-    return true;
-  }
-}
-
-export function setThemePackEnabled(on) {
-  try {
-    localStorage.setItem(TP_ENABLED_KEY, on ? "1" : "0");
-  } catch (e) {}
-  if (!on) {
-    themepackRemove();
-    return;
-  }
-  var pack = window._epActiveThemePack;
-  if (!pack) {
-    themepackRestore();
-    return;
-  }
-  var stored = themepackStored();
-  themepackApply(pack, (stored && stored.config) || {});
-}
-
-// 开机恢复：解包并挂到 window._epActiveThemePack（配置表单与缩略图依赖它），
-// 仅在启用状态下注入；旧记录只存文件名时按清单元信息回填
+// 开机恢复：旧记录迁移 → 逐个解包挂到运行时表（配置表单与缩略图依赖）→ 只注入启用中的；
+// 记录缺元信息或名称仍是文件名时按清单回填
 export async function themepackRestore() {
-  var stored = themepackStored();
-  if (!stored) return;
-  try {
-    var pack = await themepackBuild(_tpBytesFromB64(stored.zip).buffer, stored.name);
-    window._epActiveThemePack = pack;
-    if (!stored.meta || stored.name !== pack.name) {
-      localStorage.setItem(
-        TP_STORE_KEY,
-        JSON.stringify({
-          name: pack.name,
-          meta: pack.meta,
-          zip: stored.zip,
-          config: stored.config || {},
-        }),
-      );
+  _tpMigrateLegacy();
+  var list = _tpReadList();
+  var changed = false;
+  for (var i = 0; i < list.length; i++) {
+    var record = list[i];
+    try {
+      var pack = await themepackBuild(_tpBytesFromB64(record.zip).buffer, record.name);
+      _tpSetRuntime(record.id, pack);
+      if (!record.meta || !record.meta.name || record.name !== pack.name) {
+        record.name = pack.name;
+        record.meta = pack.meta;
+        changed = true;
+      }
+    } catch (e) {
+      console.debug("themepack restore failed:", e);
     }
-    if (isThemePackEnabled()) themepackApply(pack, stored.config);
-  } catch (e) {
-    console.debug("themepack restore failed:", e);
+  }
+  if (changed) {
+    try { _tpWriteList(list); } catch (e) {}
+  }
+  var active = themepackActiveId();
+  if (active) {
+    var current = themepackRuntime(active);
+    if (current) {
+      var stored = themepackGet(active);
+      themepackApply(current, (stored && stored.config) || {});
+    } else {
+      // 记录损坏无法解包：回落经典，避免每次启动都卡在无效的启用项上
+      try { localStorage.setItem(TP_ACTIVE_KEY, ""); } catch (e) {}
+    }
   }
   window.dispatchEvent(new Event("ep-themepack-ready"));
 }
