@@ -1189,7 +1189,8 @@
     width: 100%;
     margin-top: 0;
     position: sticky;
-    top: 16px;
+    /* top 取 0，原因同设置页左栏（ep-subnav.css）：避免右栏变高时导航被压低 */
+    top: 0;
 }
 
 .scope-nav-item {
