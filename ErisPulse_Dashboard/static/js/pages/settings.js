@@ -1680,6 +1680,8 @@ export async function loadAutoBackup() {
   }
   const st = await api("/api/backup/auto");
   if (!st || st.error) return;
+  // 引导卡的可选步骤（开启自动备份）据此判定完成
+  window._autoBackupState = st;
   _applyAutoBackupState(st, false);
 }
 

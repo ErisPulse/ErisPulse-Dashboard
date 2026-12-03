@@ -3669,89 +3669,32 @@
                         </div>
 
                         <div id="perm-master-tab" class="tab-section" style="display: none">
-                            <div class="perm-stats">
-                                <div class="stat-card">
-                                    <div class="stat-meta">
-                                        <div class="stat-val" id="masterStatTotal">0</div>
-                                        <div class="stat-label" data-i18n="master_stat_total"></div>
-                                    </div>
-                                </div>
-                                <div class="stat-card">
-                                    <div class="stat-meta">
-                                        <div class="stat-val" id="masterStatGlobal">0</div>
-                                        <div class="stat-label" data-i18n="master_stat_global"></div>
-                                    </div>
-                                </div>
-                                <div class="stat-card">
-                                    <div class="stat-meta">
-                                        <div class="stat-val" id="masterStatPlatform">0</div>
-                                        <div class="stat-label" data-i18n="master_stat_platform"></div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div class="perm-master-layout">
-                                <div class="perm-master-list">
-                                    <div class="card perm-card">
-                                        <div class="card-header">
-                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-                                            <span data-i18n="master_list"></span>
-                                            <span class="chip chip-pr" id="masterCount"></span>
-                                            <div class="header-actions">
-                                                <div class="perm-filter">
-                                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-                                                    <input id="masterFilter" class="perm-filter-input" data-i18n-placeholder="master_filter_ph" oninput="onMasterFilterInput()">
-                                                </div>
-                                                <button class="btn-icon" onclick="loadMaster()" data-i18n-title="refresh" title="">
-                                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"/></svg>
-                                                </button>
-                                                <button class="btn btn-primary btn-sm" onclick="toggleMasterEditor()">
-                                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;margin-right:4px"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-                                                    <span data-i18n="master_add"></span>
-                                                </button>
-                                            </div>
+                            <div class="card perm-card master-card">
+                                <div class="card-header">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                                    <span data-i18n="master_list"></span>
+                                    <span class="master-stat" id="masterStatText"></span>
+                                    <div class="header-actions">
+                                        <div class="perm-filter">
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                                            <input id="masterFilter" class="perm-filter-input" data-i18n-placeholder="master_filter_ph" oninput="onMasterFilterInput()">
                                         </div>
-                                        <div id="masterListBody" class="perm-list-body"></div>
+                                        <button class="btn-icon" onclick="loadMaster()" data-i18n-title="refresh" title="">
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"/></svg>
+                                        </button>
                                     </div>
                                 </div>
-                                <div class="perm-master-detail">
-                                    <div id="masterDist" class="master-dist"></div>
-                                    <div class="card perm-card" id="masterEditorCard" style="display: none">
-                                        <div class="card-header">
-                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
-                                            <span data-i18n="master_add_title"></span>
-                                            <div class="header-actions">
-                                                <button class="btn-icon" onclick="toggleMasterEditor()">
-                                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-                                                </button>
-                                            </div>
-                                        </div>
-                                        <div class="perm-editor-body">
-                                            <div class="scope-editor-grid">
-                                                <div class="scope-editor-field">
-                                                    <label data-i18n="master_global"></label>
-                                                    <select id="masterAddPlatform" class="fw-input" onchange="onMasterAddPlatformChange()">
-                                                        <option value="" data-i18n="master_global"></option>
-                                                    </select>
-                                                </div>
-                                                <div class="scope-editor-field">
-                                                    <label data-i18n="master_user_id_placeholder"></label>
-                                                    <input id="masterAddId" class="fw-input" data-i18n-placeholder="master_user_id_placeholder" onkeydown="if(event.key==='Enter'){addMasterFromForm();event.preventDefault()}">
-                                                </div>
-                                                <div class="scope-editor-field" style="justify-content: flex-end">
-                                                    <button class="btn btn-secondary btn-sm" onclick="openMasterCandidates()" title="recent senders" data-i18n-title="master_pick_recent">
-                                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;margin-right:4px"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
-                                                        <span data-i18n="master_pick_recent"></span>
-                                                    </button>
-                                                    <button class="btn btn-primary btn-sm" onclick="addMasterFromForm()">
-                                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;margin-right:4px"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-                                                        <span data-i18n="master_add"></span>
-                                                    </button>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
+                                <div class="master-add-row">
+                                    <select id="masterAddPlatform" class="fw-input master-add-platform" onchange="onMasterAddPlatformChange()">
+                                        <option value="" data-i18n="master_global"></option>
+                                    </select>
+                                    <input id="masterAddId" class="fw-input master-add-input" data-i18n-placeholder="master_user_id_placeholder" onkeydown="if(event.key==='Enter'){addMasterFromForm();event.preventDefault()}">
+                                    <button class="btn btn-secondary btn-sm" onclick="openMasterCandidates()" title="recent senders" data-i18n-title="master_pick_recent">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
+                                    </button>
+                                    <button class="btn btn-primary btn-sm" onclick="addMasterFromForm()" data-i18n="master_add"></button>
                                 </div>
+                                <div id="masterListBody" class="perm-list-body"></div>
                             </div>
                         </div>
 

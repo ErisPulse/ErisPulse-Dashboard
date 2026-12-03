@@ -394,19 +394,21 @@ export function renderMasterConfig() {
   var countEl = document.getElementById("masterCount");
   if (countEl) countEl.textContent = _masterEntries.length;
 
-  // Update stats
+  // 头部统计：一行汇总（全局 / 平台）
   var globalCount = 0;
   var platformCount = 0;
   for (var i = 0; i < _masterEntries.length; i++) {
     if (_masterEntries[i].platform) platformCount++;
     else globalCount++;
   }
-  var statTotal = document.getElementById("masterStatTotal");
-  var statGlobal = document.getElementById("masterStatGlobal");
-  var statPlatform = document.getElementById("masterStatPlatform");
-  if (statTotal) statTotal.textContent = _masterEntries.length;
-  if (statGlobal) statGlobal.textContent = globalCount;
-  if (statPlatform) statPlatform.textContent = platformCount;
+  var statText = document.getElementById("masterStatText");
+  if (statText)
+    statText.textContent = _masterEntries.length
+      ? t("master_stat_summary")
+          .replace("{total}", String(_masterEntries.length))
+          .replace("{global}", String(globalCount))
+          .replace("{platform}", String(platformCount))
+      : "";
 
   // 平台分布可视化
   var distEl = document.getElementById("masterDist");
@@ -450,7 +452,7 @@ export function renderMasterConfig() {
       '<div class="perm-empty">' +
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="52" height="52" style="color:var(--accent);opacity:0.5"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z"/></svg>' +
       '<div class="perm-empty-title">' + t("master_empty") + "</div>" +
-      '<button class="btn btn-primary btn-sm" style="margin-top:14px" onclick="toggleMasterEditor()">' +
+      '<button class="btn btn-primary btn-sm" style="margin-top:14px" onclick="document.getElementById(\'masterAddId\').focus()">' +
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;margin-right:4px"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>' +
       t("master_add") +
       "</button>" +
@@ -611,7 +613,7 @@ export function onMasterAddPlatformChange() {
   // Replace select with text input for custom platform
   var wrapper = sel.parentElement;
   sel.outerHTML =
-    '<input id="masterAddPlatform" class="fw-input" style="width:150px;flex-shrink:0;font-size:13px" placeholder="' + t("master_add_platform") +
+    '<input id="masterAddPlatform" class="fw-input master-add-platform" placeholder="' + t("master_add_platform") +
     '" data-custom="1">';
   var newInput = document.getElementById("masterAddPlatform");
   if (newInput) newInput.focus();
@@ -666,18 +668,6 @@ export function removeMasterEntry(idx) {
   );
 }
 
-export function toggleMasterEditor() {
-  var card = document.getElementById("masterEditorCard");
-  if (!card) return;
-  var show = card.style.display === "none";
-  card.style.display = show ? "" : "none";
-  if (show) {
-    renderMasterAddPlatformOptions();
-    var idInput = document.getElementById("masterAddId");
-    if (idInput) idInput.focus();
-  }
-}
-
 export async function loadMaster() {
   var filterEl = document.getElementById("masterFilter");
   if (filterEl) filterEl.value = "";
@@ -695,6 +685,8 @@ export async function loadMaster() {
   } catch (e) {}
   initMasterState(d.master || {}, platforms);
   renderMasterConfig();
+  // 引导卡的可选步骤（设置主人）据此判定完成
+  try { localStorage.setItem("ep_master_onboard_done", _masterEntries.length ? "1" : "0"); } catch (e) {}
 }
 
 export function collectMasterEntries() {

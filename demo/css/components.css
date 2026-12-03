@@ -1078,19 +1078,21 @@ select.form-select::-ms-expand {
 
 /* ════════════════ 首页新手引导清单 ════════════════ */
 
+/* 首页引导卡：与设置页同语言的清单卡（hairline 行 + 序号圆点），不再是染色面板 */
 .onboarding-card {
     margin-bottom: 20px;
-    border: 1px solid color-mix(in srgb, var(--accent) 24%, var(--bd));
+    border: 1px solid var(--bd);
     border-radius: var(--radius-lg);
-    background: color-mix(in srgb, var(--accent) 4%, var(--bg-t));
-    padding: 14px 16px;
+    background: var(--bg-t);
+    padding: 12px 0 0;
+    overflow: hidden;
 }
 
 .onboarding-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 10px;
+    padding: 2px 16px 10px;
 }
 
 .onboarding-head-texts {
@@ -1121,7 +1123,6 @@ select.form-select::-ms-expand {
 .onboarding-steps {
     display: flex;
     flex-direction: column;
-    gap: 8px;
 }
 
 .onboarding-step {
@@ -1130,10 +1131,18 @@ select.form-select::-ms-expand {
     gap: 10px;
     font-size: 13px;
     color: var(--tx-s);
+    padding: 8px 16px;
 }
 
-/* 步骤圆点语言统一：未完成 = 中性细环 + 序号；完成 = ok 细环 + 对勾。
-   （原先未完成是 accent 实底块，与完成态的细环风格脱节） */
+.onboarding-step + .onboarding-step {
+    border-top: 1px solid color-mix(in srgb, var(--bd) 50%, transparent);
+}
+
+.onboarding-step.done {
+    padding-block: 5px;
+}
+
+/* 步骤圆点语言统一：未完成 = 中性细环 + 序号；可选 = 细环 + 加号；完成 = ok 细环 + 对勾 */
 .onboarding-step .onboarding-check {
     flex: none;
     width: 20px;
@@ -1159,20 +1168,43 @@ select.form-select::-ms-expand {
     color: var(--tx-t);
 }
 
-.onboarding-step .btn {
-    flex: none;
-    margin-left: 2px;
-}
-
 .onboarding-step-label {
     flex: 1;
     min-width: 0;
 }
 
+/* 可选步骤完成后的撤销标记按钮 */
+.onboarding-undo {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: none;
+    color: var(--tx-t);
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity 0.15s ease, color 0.15s ease;
+}
+
+.onboarding-step:hover .onboarding-undo,
+.onboarding-undo:focus-visible {
+    opacity: 1;
+}
+
+.onboarding-undo:hover {
+    color: var(--tx-p);
+}
+
 .onboarding-foot {
-    margin-top: 12px;
-    padding-top: 12px;
-    border-top: 1px dashed color-mix(in srgb, var(--bd) 60%, transparent);
+    margin-top: 10px;
+    padding: 10px 16px;
+    border-top: 1px solid color-mix(in srgb, var(--bd) 50%, transparent);
+    background: color-mix(in srgb, var(--bg-s) 45%, transparent);
     font-size: 12px;
     color: var(--tx-s);
     display: flex;
@@ -1190,8 +1222,11 @@ select.form-select::-ms-expand {
 }
 
 @media (max-width: 768px) {
-    .onboarding-card {
-        padding: 12px;
+    .onboarding-head,
+    .onboarding-step,
+    .onboarding-foot {
+        padding-left: 12px;
+        padding-right: 12px;
     }
 
     .onboarding-step {
