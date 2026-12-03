@@ -4,7 +4,8 @@
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width,initial-scale=1.0" />
         <title>ErisPulse Dashboard</title>
-        <link rel="icon" href="/Dashboard/static/res/erispulse_logo_hp.png" />
+        <link rel="icon" type="image/png" sizes="128x128" href="/Dashboard/static/res/favicon.png" />
+        <link rel="apple-touch-icon" href="/Dashboard/static/res/favicon.png" />
         <script>
             (function () {
                 var t = localStorage.getItem("ep_theme");
@@ -24,7 +25,7 @@
         </script>
         <link
             rel="stylesheet"
-            href="/Dashboard/static/res/vendor/codemirror/lib/codemirror.min.css?v=209"
+            href="/Dashboard/static/res/vendor/codemirror/lib/codemirror.min.css?v=210"
         />
         <link
             rel="stylesheet"
@@ -34,32 +35,32 @@
             rel="stylesheet"
             href="/Dashboard/static/res/vendor/codemirror/addon/hint/show-hint.min.css"
         />
-        <link rel="stylesheet" href="/Dashboard/static/css/base.css?v=209" />
-        <link rel="stylesheet" href="/Dashboard/static/css/layout.css?v=209" />
-        <link rel="stylesheet" href="/Dashboard/static/css/components.css?v=209" />
-        <link rel="stylesheet" href="/Dashboard/static/css/palette.css?v=209" />
-        <link rel="stylesheet" href="/Dashboard/static/css/ep-components.css?v=209" />
-        <link rel="stylesheet" href="/Dashboard/static/css/dashboard.css?v=209" />
-        <link rel="stylesheet" href="/Dashboard/static/css/events.css?v=209" />
-        <link rel="stylesheet" href="/Dashboard/static/css/transcript.css?v=209" />
-        <link rel="stylesheet" href="/Dashboard/static/css/bots.css?v=209" />
-        <link rel="stylesheet" href="/Dashboard/static/css/store.css?v=209" />
-        <link rel="stylesheet" href="/Dashboard/static/css/config.css?v=209" />
-        <link rel="stylesheet" href="/Dashboard/static/css/modules.css?v=209" />
-        <link rel="stylesheet" href="/Dashboard/static/css/logs.css?v=209" />
-        <link rel="stylesheet" href="/Dashboard/static/css/api-routes.css?v=209" />
-        <link rel="stylesheet" href="/Dashboard/static/css/permissions.css?v=209" />
-        <link rel="stylesheet" href="/Dashboard/static/css/files.css?v=209" />
-        <link rel="stylesheet" href="/Dashboard/static/css/framework.css?v=209" />
-        <link rel="stylesheet" href="/Dashboard/static/css/cluster.css?v=209" />
-        <link rel="stylesheet" href="/Dashboard/static/css/topology.css?v=209" />
-        <link rel="stylesheet" href="/Dashboard/static/css/ep-subnav.css?v=209" />
-        <link rel="stylesheet" href="/Dashboard/static/css/settings.css?v=209" />
-        <link rel="stylesheet" href="/Dashboard/static/css/login.css?v=209" />
-        <link rel="stylesheet" href="/Dashboard/static/css/overrides.css?v=209" />
+        <link rel="stylesheet" href="/Dashboard/static/css/base.css?v=210" />
+        <link rel="stylesheet" href="/Dashboard/static/css/layout.css?v=210" />
+        <link rel="stylesheet" href="/Dashboard/static/css/components.css?v=210" />
+        <link rel="stylesheet" href="/Dashboard/static/css/palette.css?v=210" />
+        <link rel="stylesheet" href="/Dashboard/static/css/ep-components.css?v=210" />
+        <link rel="stylesheet" href="/Dashboard/static/css/dashboard.css?v=210" />
+        <link rel="stylesheet" href="/Dashboard/static/css/events.css?v=210" />
+        <link rel="stylesheet" href="/Dashboard/static/css/transcript.css?v=210" />
+        <link rel="stylesheet" href="/Dashboard/static/css/bots.css?v=210" />
+        <link rel="stylesheet" href="/Dashboard/static/css/store.css?v=210" />
+        <link rel="stylesheet" href="/Dashboard/static/css/config.css?v=210" />
+        <link rel="stylesheet" href="/Dashboard/static/css/modules.css?v=210" />
+        <link rel="stylesheet" href="/Dashboard/static/css/logs.css?v=210" />
+        <link rel="stylesheet" href="/Dashboard/static/css/api-routes.css?v=210" />
+        <link rel="stylesheet" href="/Dashboard/static/css/permissions.css?v=210" />
+        <link rel="stylesheet" href="/Dashboard/static/css/files.css?v=210" />
+        <link rel="stylesheet" href="/Dashboard/static/css/framework.css?v=210" />
+        <link rel="stylesheet" href="/Dashboard/static/css/cluster.css?v=210" />
+        <link rel="stylesheet" href="/Dashboard/static/css/topology.css?v=210" />
+        <link rel="stylesheet" href="/Dashboard/static/css/ep-subnav.css?v=210" />
+        <link rel="stylesheet" href="/Dashboard/static/css/settings.css?v=210" />
+        <link rel="stylesheet" href="/Dashboard/static/css/login.css?v=210" />
+        <link rel="stylesheet" href="/Dashboard/static/css/overrides.css?v=210" />
 
-                <script src="/Dashboard/static/res/vendor/marked/marked.min.js?v=209"></script>
-                                <script src="/Dashboard/static/res/vendor/purify.min.js?v=209"></script>
+                <script src="/Dashboard/static/res/vendor/marked/marked.min.js?v=210"></script>
+                                <script src="/Dashboard/static/res/vendor/purify.min.js?v=210"></script>
     </head>
 
     <body>
@@ -5747,73 +5748,78 @@
 
         <div class="login-overlay" id="loginOv">
             <div class="login-bg" aria-hidden="true">
-                <div class="login-orb login-orb-a"></div>
-                <div class="login-orb login-orb-b"></div>
-                <div class="login-dots"></div>
+                <i class="login-ribbon tl-a"></i>
+                <i class="login-ribbon tl-b"></i>
+                <i class="login-ribbon br-a"></i>
+                <i class="login-ribbon br-b"></i>
+                <svg class="login-spark p1" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 0c.9 6.9 4.3 10.1 12 12-7.7 1.9-11.1 5.1-12 12-.9-6.9-4.3-10.1-12-12C7.7 10.1 11.1 6.9 12 0z"/></svg>
+                <svg class="login-spark p2" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 0c.9 6.9 4.3 10.1 12 12-7.7 1.9-11.1 5.1-12 12-.9-6.9-4.3-10.1-12-12C7.7 10.1 11.1 6.9 12 0z"/></svg>
+                <svg class="login-spark p3" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 0c.9 6.9 4.3 10.1 12 12-7.7 1.9-11.1 5.1-12 12-.9-6.9-4.3-10.1-12-12C7.7 10.1 11.1 6.9 12 0z"/></svg>
+                <svg class="login-spark p4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 0c.9 6.9 4.3 10.1 12 12-7.7 1.9-11.1 5.1-12 12-.9-6.9-4.3-10.1-12-12C7.7 10.1 11.1 6.9 12 0z"/></svg>
             </div>
             <div class="login-card">
-                <div class="login-avatar">
-                    <img
-                        class="login-mascot"
-                        id="loginMascot"
-                        data-emote="wave"
-                        width="84"
-                        height="84"
-                        alt=""
-                        aria-hidden="true"
+                <div class="login-form">
+                    <img class="login-logo" src="/Dashboard/static/res/erispulse_logo_hp.png" alt="ErisPulse" />
+                    <h1 class="login-title" data-i18n="login_welcome"></h1>
+                    <p class="login-sub" data-i18n="login_welcome_desc"></p>
+                    <input
+                        id="loginInput"
+                        type="password"
+                        class="ep-input"
+                        style="width: 100%"
+                        data-i18n-placeholder="auth_placeholder"
+                        onkeydown="if (event.key === 'Enter') doLogin();"
                     />
-                    <img
-                        class="login-logo"
-                        src="/Dashboard/static/res/erispulse_logo_hp.png"
-                        alt="ErisPulse"
-                    />
+                    <div class="login-hint" id="authHint"></div>
+                    <div class="login-actions">
+                        <button class="btn btn-primary" onclick="doLogin()" data-i18n="login"></button>
+                    </div>
+                    <div class="login-footer">
+                        <svg
+                            class="login-globe-icon"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                        >
+                            <circle cx="12" cy="12" r="10" />
+                            <line x1="2" y1="12" x2="22" y2="12" />
+                            <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+                        </svg>
+                        <select
+                            id="loginLangSelect"
+                            class="login-lang-select"
+                            onchange="
+                                applySettingLang(this.value);
+                                this.value = lang;
+                            "
+                        >
+                            <option value="en">English</option>
+                            <option value="zh">简体中文</option>
+                            <option value="zh-TW">繁體中文</option>
+                            <option value="ja">日本語</option>
+                            <option value="ru">Русский</option>
+                        </select>
+                    </div>
                 </div>
-                <input
-                    id="loginInput"
-                    type="password"
-                    class="ep-input"
-                    style="width: 100%"
-                    data-i18n-placeholder="auth_placeholder"
-                    onkeydown="if (event.key === 'Enter') doLogin();"
-                />
-                <div class="login-hint" id="authHint"></div>
-                <div class="login-actions">
-                    <button
-                        class="btn btn-primary"
-                        onclick="doLogin()"
-                        data-i18n="login"
-                    ></button>
-                </div>
-                <div class="login-footer">
-                    <svg
-                        class="login-globe-icon"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="2"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                    >
-                        <circle cx="12" cy="12" r="10" />
-                        <line x1="2" y1="12" x2="22" y2="12" />
-                        <path
-                            d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"
-                        />
-                    </svg>
-                    <select
-                        id="loginLangSelect"
-                        class="login-lang-select"
-                        onchange="
-                            applySettingLang(this.value);
-                            this.value = lang;
-                        "
-                    >
-                        <option value="en">English</option>
-                        <option value="zh">简体中文</option>
-                        <option value="zh-TW">繁體中文</option>
-                        <option value="ja">日本語</option>
-                        <option value="ru">Русский</option>
-                    </select>
+                <div class="login-mascot-col">
+                    <div class="mascot-card">
+                        <div class="mascot-card-stage">
+                            <svg class="mascot-spark s1" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 0c.9 6.9 4.3 10.1 12 12-7.7 1.9-11.1 5.1-12 12-.9-6.9-4.3-10.1-12-12C7.7 10.1 11.1 6.9 12 0z"/></svg>
+                            <svg class="mascot-spark s2" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 0c.9 6.9 4.3 10.1 12 12-7.7 1.9-11.1 5.1-12 12-.9-6.9-4.3-10.1-12-12C7.7 10.1 11.1 6.9 12 0z"/></svg>
+                            <svg class="mascot-spark s3" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 0c.9 6.9 4.3 10.1 12 12-7.7 1.9-11.1 5.1-12 12-.9-6.9-4.3-10.1-12-12C7.7 10.1 11.1 6.9 12 0z"/></svg>
+                            <img
+                                id="loginMascot"
+                                data-emote="wave"
+                                width="256"
+                                height="256"
+                                alt=""
+                                aria-hidden="true"
+                            />
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -6507,7 +6513,7 @@
                 </div>
             </div>
         </div>
-        <script src="/Dashboard/static/js/core/lazy-assets.js?v=209"></script>
-        <script type="module" src="/Dashboard/static/js/main.js?v=209"></script>
+        <script src="/Dashboard/static/js/core/lazy-assets.js?v=210"></script>
+        <script type="module" src="/Dashboard/static/js/main.js?v=210"></script>
     </body>
 </html>

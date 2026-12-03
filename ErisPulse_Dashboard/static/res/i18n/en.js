@@ -100,6 +100,8 @@
     auth_label: "Access Token",
     auth_placeholder: "Enter your token",
     auth_hint: "Token is stored in config at <code>Dashboard.token</code>",
+    login_welcome: "Welcome back",
+    login_welcome_desc: "Enter your access token to open the ErisPulse console",
     login: "Login",
     cancel: "Cancel",
     ok: "OK",

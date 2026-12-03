@@ -49,6 +49,18 @@
     --lk: #4aa3dd;
     --focus-ring: rgba(var(--accent-rgb), 0.25);
     --er-fill: #d32f2f;
+    /* 看板娘贴纸卡与登录页（参考部署视频：白粗框 + 粉晕圈 + 天蓝斜纹台 + 对角飘带） */
+    --mc-frame: #ffffff;
+    --mc-edge: #ff9ec7;
+    --mc-halo: rgba(244, 114, 166, 0.34);
+    --mc-sky: #bfe7fb;
+    --mc-sky-2: #e6f6ff;
+    --mc-spark: #4a90d9;
+    --mc-spark-2: #ffffff;
+    --login-field: #bfe7fb;
+    --login-ribbon: #f4fbff;
+    --login-ribbon-2: #d9f1fd;
+    --login-ink: #4a5a7a;
 }
 
 /* Dark */
@@ -88,6 +100,18 @@
     --lk: #6a9df0;
     --focus-ring: rgba(var(--accent-rgb), 0.32);
     --er-fill: #ef5350;
+    /* 看板娘贴纸卡与登录页：深色换成夜空蓝，粉晕圈降饱和 */
+    --mc-frame: #232936;
+    --mc-edge: #e98bb7;
+    --mc-halo: rgba(244, 114, 166, 0.22);
+    --mc-sky: #2a3a70;
+    --mc-sky-2: #202c58;
+    --mc-spark: #8fc2f5;
+    --mc-spark-2: #f2f7ff;
+    --login-field: #121831;
+    --login-ribbon: #1b2449;
+    --login-ribbon-2: #161e40;
+    --login-ink: #e6e9f0;
 }
 
 /* Auto */
@@ -131,6 +155,18 @@
         --lk: #6a9df0;
         --focus-ring: rgba(var(--accent-rgb), 0.32);
         --er-fill: #ef5350;
+    /* 看板娘贴纸卡与登录页：深色换成夜空蓝，粉晕圈降饱和 */
+    --mc-frame: #232936;
+    --mc-edge: #e98bb7;
+    --mc-halo: rgba(244, 114, 166, 0.22);
+    --mc-sky: #2a3a70;
+    --mc-sky-2: #202c58;
+    --mc-spark: #8fc2f5;
+    --mc-spark-2: #f2f7ff;
+    --login-field: #121831;
+    --login-ribbon: #1b2449;
+    --login-ribbon-2: #161e40;
+    --login-ink: #e6e9f0;
     }
 }
 

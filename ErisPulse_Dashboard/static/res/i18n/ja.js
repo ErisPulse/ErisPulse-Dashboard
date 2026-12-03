@@ -96,6 +96,8 @@
     auth_label: "アクセストークン",
     auth_placeholder: "トークンを入力",
     auth_hint: "トークンは設定の <code>Dashboard.token</code> に保存されています",
+    login_welcome: "おかえりなさい",
+    login_welcome_desc: "アクセストークンを入力して ErisPulse コンソールを開きます",
     login: "ログイン",
     cancel: "キャンセル",
     ok: "OK",
