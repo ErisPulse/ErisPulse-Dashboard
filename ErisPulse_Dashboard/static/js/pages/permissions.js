@@ -215,7 +215,7 @@ function renderCmdList() {
     : all;
   if (!cmds.length) {
     box.innerHTML =
-      '<div class="empty-state"><p>' + t("no_matches") + "</p></div>";
+      '<div class="empty-state" data-emote="question"><p>' + t("no_matches") + "</p></div>";
     return;
   }
   let html = "";

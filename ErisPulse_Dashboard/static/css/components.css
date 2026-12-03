@@ -601,6 +601,68 @@ select.form-select::-ms-expand {
     margin-bottom: 10px;
 }
 
+/* 看板娘表情：emote.js 在空状态出现时注入，顶替上面的线性图标 */
+.empty-state .empty-mascot {
+    width: 76px;
+    height: 76px;
+    margin-bottom: 8px;
+    object-fit: contain;
+}
+
+.empty-state.tr-session-empty .empty-mascot {
+    width: 52px;
+    height: 52px;
+}
+
+/* 首页健康卡：表情与旁边的圆环仪表同排，收小一号 */
+#dashHealthRows .empty-state .empty-mascot {
+    width: 56px;
+    height: 56px;
+}
+
+/* 仅在看板娘开启时由表情顶替线性图标 */
+html:not([data-mascot="off"]) .empty-state:has(> .empty-mascot) > svg {
+    display: none;
+}
+
+/* 关闭看板娘（设置 › 外观 › 看板娘表情）：表情全部隐藏，线性图标 / 字标 / 下载图标回归 */
+[data-mascot="off"] .empty-mascot,
+[data-mascot="off"] .login-mascot,
+[data-mascot="off"] .palette-empty-mascot,
+[data-mascot="off"] .fw-update-popup-icon > img {
+    display: none;
+}
+
+[data-mascot="off"] .conn-panel .status-icon-frames {
+    background: none;
+}
+
+/* 看板娘是白发：浅色主题的白卡片上轮廓会糊，垫一层次级底；
+   深色主题卡片本身够暗，不垫 */
+.conn-panel .status-icon-frames,
+.login-mascot,
+.palette-empty-mascot,
+.empty-state .empty-mascot {
+    border-radius: var(--radius-lg);
+    background: var(--bg-s);
+}
+
+[data-theme="dark"] .conn-panel .status-icon-frames,
+[data-theme="dark"] .login-mascot,
+[data-theme="dark"] .palette-empty-mascot,
+[data-theme="dark"] .empty-state .empty-mascot {
+    background: none;
+}
+
+@media (prefers-color-scheme: dark) {
+    [data-theme="auto"] .conn-panel .status-icon-frames,
+    [data-theme="auto"] .login-mascot,
+    [data-theme="auto"] .palette-empty-mascot,
+    [data-theme="auto"] .empty-state .empty-mascot {
+        background: none;
+    }
+}
+
 .empty-state h3 {
     font-size: 15px;
     font-weight: 600;
@@ -806,7 +868,8 @@ select.form-select::-ms-expand {
     height: 32px;
 }
 
-.status-icon-frames img {
+/* 每个状态一帧：看板娘是 <img> 动图，关闭看板娘时是带线性图标的 .status-icon-glyph */
+.status-icon-frames :is(img, .status-icon-glyph) {
     position: absolute;
     top: 0;
     left: 0;
@@ -817,9 +880,37 @@ select.form-select::-ms-expand {
     pointer-events: none;
 }
 
-.status-icon-frames img.active {
+.status-icon-frames :is(img, .status-icon-glyph).active {
     opacity: 1;
     z-index: 1;
+}
+
+/* 正式样式：中性圆槽 + 线性状态图标，颜色随状态（电源 / 对勾 / 警示） */
+.status-icon-frames .status-icon-glyph {
+    top: 50%;
+    left: 50%;
+    width: 64%;
+    height: 64%;
+    transform: translate(-50%, -50%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: var(--bg-s);
+    color: var(--tx-s);
+}
+
+.status-icon-frames .status-icon-glyph svg {
+    width: 46%;
+    height: 46%;
+}
+
+.status-icon-frames .status-icon-glyph[data-frame="1"] {
+    color: var(--ok-c);
+}
+
+.status-icon-frames .status-icon-glyph[data-frame="2"] {
+    color: var(--er-c);
 }
 
 .status-icon-label {
@@ -863,13 +954,13 @@ select.form-select::-ms-expand {
     }
 }
 
-.status-icon-frames img.crt-out {
+.status-icon-frames :is(img, .status-icon-glyph).crt-out {
     animation: crt-out 250ms steps(16) forwards;
     opacity: 1;
     z-index: 2;
 }
 
-.status-icon-frames img.crt-in {
+.status-icon-frames :is(img, .status-icon-glyph).crt-in {
     animation: crt-in 250ms steps(16) forwards;
     opacity: 1;
     z-index: 3;

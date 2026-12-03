@@ -808,6 +808,8 @@
     settings_remember_groups_desc: "Keep nav groups expanded/collapsed after page refresh",
     settings_refresh_interval: "Refresh Interval",
     settings_anim_style: "Animations",
+    settings_mascot: "Mascot reactions",
+    settings_mascot_desc: "Show animated mascot reactions in the connection status, sign-in card and empty states; turn off for plain icons",
     settings_anim_mix: "Mixed",
     settings_anim_subtle: "Standard",
     settings_anim_playful: "Playful",

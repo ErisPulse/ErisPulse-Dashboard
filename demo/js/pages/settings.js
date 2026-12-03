@@ -308,6 +308,7 @@ export async function resetSettingsGroup(group) {
       applySettingOled(false);
       localStorage.removeItem("ep_anim_style");
       applySettingAnimStyle("mix");
+      applySettingMascot(true);
       break;
     case "font":
       localStorage.removeItem("ep_font");
@@ -676,6 +677,7 @@ export function applyGlobalAppearanceData(app) {
     var oledEl = document.getElementById("settingsOled");
     if (oledEl) oledEl.checked = app.oled;
   }
+  if (app.mascot !== undefined) applySettingMascot(!!app.mascot);
   if (app.bg_color) {
     applyBgColor(app.bg_color);
   }
@@ -707,6 +709,7 @@ export function collectAppearanceData() {
     ui_style: getUiStyle(),
     font: getFont(),
     oled: getOled(),
+    mascot: mascotEnabled(),
     bg_color: getSetting("bg_color", ""),
     bg_image: getSetting("bg_image", ""),
     bg_tile: getSetting("bg_tile", "0") === "1",
@@ -1001,6 +1004,7 @@ export function exportAppearancePrefs() {
     ui_style: getUiStyle(),
     font: getFont(),
     oled: getOled(),
+    mascot: mascotEnabled(),
     bg_color: getSetting("bg_color", ""),
     bg_image: getSetting("bg_image", ""),
     bg_tile: getSetting("bg_tile", "0") === "1",
@@ -1046,6 +1050,7 @@ export function importAppearancePrefs() {
           localStorage.setItem("ep_oled", d.oled ? "on" : "off");
           applyOled(d.oled);
         }
+        if (d.mascot !== undefined) applySettingMascot(!!d.mascot);
         if (d.bg_color) applyBgColor(d.bg_color);
         if (d.bg_image) {
           setSetting("bg_image", d.bg_image);
@@ -1122,6 +1127,8 @@ export function syncSettingsUI() {
   });
   var oledEl = document.getElementById("settingsOled");
   if (oledEl) oledEl.checked = getOled();
+  var mascotEl = document.getElementById("settingsMascot");
+  if (mascotEl) mascotEl.checked = mascotEnabled();
   var autoCard = document.querySelector('.theme-card[data-theme-card="auto"]');
   if (autoCard) {
     var eff = getEffectiveTheme();
@@ -1467,6 +1474,16 @@ export function applyAnimStyle(style) {
 export function applySettingAnimStyle(val) {
   localStorage.setItem("ep_anim_style", val);
   applyAnimStyle(val);
+}
+
+// 看板娘表情总开关：默认开启；关闭后界面回到正式样式（线性图标 / 字标）
+export function applySettingMascot(on) {
+  setSetting("mascot", on ? "on" : "off");
+  applyMascot(on);
+  // 顶栏状态位是看板娘动图还是正式图标，在创建时就定了，切换后重建
+  if (typeof rebuildHeaderStatusIcon === "function") rebuildHeaderStatusIcon();
+  var el = document.getElementById("settingsMascot");
+  if (el) el.checked = on;
 }
 
 // 滚动条显隐档位：always / hover / hidden（默认 hidden，滚动时才浮现的细条不占空间）

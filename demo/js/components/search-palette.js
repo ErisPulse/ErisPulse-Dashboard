@@ -369,7 +369,12 @@ export function renderPalette(query) {
   }
 
   if (!_paletteFlat.length) {
-    html.push('<div class="palette-empty">' + esc(t("palette_empty")) + "</div>");
+    // 看板娘：搜不到时一脸问号
+    var mascot =
+      typeof emoteImgHtml === "function"
+        ? emoteImgHtml("question", 56, "palette-empty-mascot")
+        : "";
+    html.push('<div class="palette-empty">' + mascot + esc(t("palette_empty")) + "</div>");
   }
   listEl.innerHTML = html.join("");
   _paletteActiveIdx = 0;

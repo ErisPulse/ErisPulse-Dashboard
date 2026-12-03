@@ -157,10 +157,23 @@
 | Toast | 右下角，radius 14，滑入；成功/危险语义变体 |
 | 模态 | 遮罩 `--modal`；卡片 radius 18-20 + 弹入动画；点击遮罩关闭 |
 | 下拉/菜单 | radius 12 + `--shadow-hover` + 弹入；挂 body 定位 |
-| 空状态 | 居中图标（stroke SVG，`--tx-t`）+ 一句话 + 可选行动按钮；**每个列表页必须有** |
+| 空状态 | 居中图标（stroke SVG，`--tx-t`）+ 一句话 + 可选行动按钮；**每个列表页必须有**；默认由看板娘表情顶替线性图标，需要线性图标时加 `data-emote="none"` |
+| 看板娘表情 `.empty-mascot` / `<img data-emote>` | 透明底动图 WebP（显示尺寸 ×2 出图、15fps、质量 75、近似重复帧已合并）；空状态出现时自动注入，`data-emote` 指定表情；首页紧凑空态（`.ev-empty-mini` / `.ev-filter-empty`）不注入；系统「减少动态效果」时自动换静态首帧；浅色主题垫 `--bg-s` 圆角底，深色不垫 |
 | 加载态 | 骨架占位（`--bg-s` 块 + 呼吸动画）优先于 spinner |
 | 滚动条 | 全局镂空胶囊（transparent border + background-clip），hover 变 accent |
 | 图标 | stroke SVG、viewBox 24、stroke-width 2、linecap/join round；导航内 15-16px |
+
+### 4.1 看板娘表情
+
+看板娘动图只出现在三类位置：**状态表达**（顶栏连接状态面板、登录卡、首页健康卡）、**空状态**、**一次性提示**（更新弹窗）。toast、表格行、按钮、导航里不放——首屏同时播放的动图不超过两处。
+
+- 取图一律走 `emoteImgHtml(name, size)` 或 `<img data-emote="name">`，不手拼 `res/emote/` 路径：减少动态效果的静态回退、浅色主题垫底都只在这条入口上生效
+- 现有表情：`wave` 挥手（欢迎）、`cry` 哭（出错）、`blank` 呆（暂无数据）、`question` 问号（搜不到）、`gift` 礼物（有新版本）；连接状态三态在 `res/conn/`
+- 新增表情：源图裁掉四周透明边后按显示尺寸 2 倍出图，同时产出 `名字.webp`（动图）与 `名字-static.webp`（静态首帧，取循环 65% 处——道具多在中后段才出现），两者成对入库
+- 状态面板这类常驻位按状态懒加载：初始态立即取图，其余状态切换到时再取
+- 模块视图（iframe）里没有这套注入，模块自带的空状态保持线性图标
+- **总开关**：设置 › 外观 ›「看板娘表情」（`ep_setting_mascot`，默认开启，随全局外观同步 / 导出）。关闭后根节点挂 `data-mascot="off"`，界面整体回到正式样式——表情全部隐藏且不再取图，空状态回到线性图标，连接状态位换成 `.status-icon-glyph`（中性圆槽 + 电源 / 对勾 / 警示），登录卡只留字标，更新弹窗回到下载图标。任何新表情都必须能被这个开关关掉：只经由上面的入口出图，不要绕开
+- 顶栏连接状态卡片在状态变化时停留 3.6 秒（看完一轮最长的动图再多一点），鼠标停在卡片上时不收起
 
 ---
 
@@ -190,7 +203,8 @@ Dashboard 通过 `sdk.register_view(...)`（见 `docs/module-view-registration.m
 4. **组件复用清单**（有现成的不要手写）：
    - 状态徽章 → `.chip chip-ok/wr/er`（勿自造 pill）
    - 统计卡 → `.stat-card`（icon + `.stat-val` + `.stat-label`），数字自动等宽
-   - 空态 → `.empty-state`（+ 可选 `.empty-action` 按钮）
+   - 空态 → `.empty-state`（自动带看板娘表情，`data-emote` 指定表情；+ 可选 `.empty-action` 按钮）
+   - 看板娘表情 → `emoteImgHtml(name, size)` 或 `<img data-emote="name">`（可用表情见 §4.1），勿手拼图片路径
    - 页内导航 tab → `.view-toggle.pkg-tabs > .view-btn.pkg-tab`（激活态全站统一 accent-soft，见 overrides.css）
    - 互斥选项（非导航）→ `.settings-seg`
 5. **pill 密度红线**：一张实体卡上状态类 pill ≤ 2 个。连接态用头像角标点表达，运行态才用 pill（参考 bots 页）。
