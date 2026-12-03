@@ -315,7 +315,7 @@ export async function resetSettingsGroup(group) {
       initFontSelector();
       break;
     case "advanced":
-      themepackClear();
+      themepackRemoveAll();
       resetFullCustomTheme();
       localStorage.removeItem("ep_setting_custom_css");
       var cssEl = document.getElementById("epCustomCss");
@@ -679,11 +679,10 @@ export function applyGlobalAppearanceData(app) {
   if (app.bg_color) {
     applyBgColor(app.bg_color);
   }
+  // 壁纸只做「有则覆盖」：远端快照缺壁纸不等于要求本机清除（主题与壁纸是两套独立设置）
   if (app.bg_image) {
     setSetting("bg_image", app.bg_image);
     applyBgImage(app.bg_image);
-  } else {
-    clearBgImage();
   }
   if (app.bg_tile !== undefined) {
     setSetting("bg_tile", app.bg_tile ? "1" : "0");
@@ -1625,36 +1624,213 @@ export async function importBackup(input) {
   }
   input.value = "";
   try {
-    const text = await file.text();
-    const data = JSON.parse(text);
-    let result = await api("/api/backup/import", {
+    await _importBackupData(JSON.parse(await file.text()));
+  } catch (e) {
+    toast(t("import_failed") + ": " + e.message, "er");
+  }
+}
+
+// 备份数据 → 导入接口（上传文件与自动备份的恢复共用）
+async function _importBackupData(data) {
+  let result = await api("/api/backup/import", {
+    method: "POST",
+    body: JSON.stringify(data),
+  });
+  // 目标表已有数据时服务端已中止（配置与 KV 都还没动）：问清楚才清空重导
+  if (result && result.error === "tables_not_empty") {
+    const yes = await confirm2(
+      t("backup_overwrite_title"),
+      t("backup_overwrite_text").replace(
+        "{tables}",
+        esc((result.tables || []).join(", ")),
+      ),
+    );
+    if (!yes) return;
+    result = await api("/api/backup/import?overwrite=true", {
       method: "POST",
       body: JSON.stringify(data),
     });
-    // 目标表已有数据时服务端已中止（配置与 KV 都还没动）：问清楚才清空重导
-    if (result && result.error === "tables_not_empty") {
-      const yes = await confirm2(
-        t("backup_overwrite_title"),
-        t("backup_overwrite_text").replace(
-          "{tables}",
-          esc((result.tables || []).join(", ")),
-        ),
+  }
+  if (result && result.success !== undefined) {
+    showBackupResult(result);
+    loadConfig();
+    loadFrameworkConfig();
+  } else {
+    toast(t("import_failed") + ": " + (result?.error || ""), "er");
+  }
+}
+
+// ════════════════ 自动备份（配置与存储定时落盘；备份卡可下载 / 恢复 / 删除） ════════════════
+var _autoBackupHooked = false;
+
+export async function loadAutoBackup() {
+  if (!authed) return;
+  const box = document.getElementById("autoBackupFiles");
+  if (box && !_autoBackupHooked) {
+    _autoBackupHooked = true;
+    box.addEventListener("click", function (ev) {
+      const btn = ev.target.closest ? ev.target.closest("[data-ab]") : null;
+      if (!btn) return;
+      const name = btn.closest(".auto-backup-file").getAttribute("data-name");
+      const act = btn.getAttribute("data-ab");
+      if (act === "download") downloadAutoBackup(name);
+      else if (act === "restore") restoreAutoBackup(name);
+      else if (act === "delete") deleteAutoBackup(name);
+    });
+  }
+  const st = await api("/api/backup/auto");
+  if (!st || st.error) return;
+  _applyAutoBackupState(st, false);
+}
+
+function _applyAutoBackupState(st, dirty) {
+  const inputs = { autoBackupInterval: st.interval_hours, autoBackupKeep: st.keep };
+  Object.keys(inputs).forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.value = inputs[id];
+  });
+  const en = document.getElementById("autoBackupEnabled");
+  if (en) en.checked = !!st.enabled;
+  const dir = document.getElementById("autoBackupDir");
+  if (dir) dir.textContent = st.dir || "-";
+  _renderAutoBackupStatus(st);
+  _renderAutoBackupFiles(st.files);
+  autoBackupDirty(dirty);
+}
+
+function _renderAutoBackupStatus(st) {
+  const el = document.getElementById("autoBackupStatus");
+  if (!el) return;
+  if (st.last_error) {
+    el.textContent = t("auto_backup_failed") + " " + st.last_error;
+    el.classList.add("is-error");
+    return;
+  }
+  el.classList.remove("is-error");
+  const last = st.last_backup || (st.files && st.files[0] && st.files[0].mtime);
+  el.textContent =
+    t("auto_backup_last") +
+    " " +
+    (last ? new Date(last * 1000).toLocaleString() : t("auto_backup_never"));
+}
+
+function _fmtBackupSize(bytes) {
+  if (bytes == null) return "-";
+  if (bytes < 1024) return bytes + " B";
+  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
+  return (bytes / 1024 / 1024).toFixed(1) + " MB";
+}
+
+function _renderAutoBackupFiles(files) {
+  const box = document.getElementById("autoBackupFiles");
+  if (!box) return;
+  files = files || [];
+  if (!files.length) {
+    box.innerHTML = '<div class="auto-backup-empty">' + esc(t("auto_backup_empty")) + "</div>";
+    return;
+  }
+  box.innerHTML = files
+    .map(function (f) {
+      const name = esc(f.name);
+      return (
+        '<div class="auto-backup-file" data-name="' + name + '">' +
+        '<span class="auto-backup-file-name" title="' + name + '">' + name + "</span>" +
+        '<span class="auto-backup-file-meta">' + _fmtBackupSize(f.size) + " · " +
+        new Date(f.mtime * 1000).toLocaleString() + "</span>" +
+        '<span class="auto-backup-file-actions">' +
+        '<button class="btn btn-secondary btn-xs" data-ab="download">' + esc(t("download")) + "</button>" +
+        '<button class="btn btn-secondary btn-xs" data-ab="restore">' + esc(t("auto_backup_restore")) + "</button>" +
+        '<button class="btn btn-secondary btn-xs" data-ab="delete">' + esc(t("delete")) + "</button>" +
+        "</span></div>"
       );
-      if (!yes) return;
-      result = await api("/api/backup/import?overwrite=true", {
-        method: "POST",
-        body: JSON.stringify(data),
-      });
-    }
-    if (result && result.success !== undefined) {
-      showBackupResult(result);
-      loadConfig();
-      loadFrameworkConfig();
-    } else {
-      toast(t("import_failed") + ": " + (result?.error || ""), "er");
-    }
+    })
+    .join("");
+}
+
+// 有未保存改动时才可点保存
+export function autoBackupDirty(dirty = true) {
+  const btn = document.getElementById("autoBackupSaveBtn");
+  if (btn) btn.disabled = !dirty;
+}
+
+export async function saveAutoBackupSettings() {
+  if (!authed) return showLogin();
+  const d = await api("/api/backup/auto", {
+    method: "POST",
+    body: JSON.stringify({
+      enabled: document.getElementById("autoBackupEnabled").checked,
+      interval_hours: parseInt(document.getElementById("autoBackupInterval").value, 10),
+      keep: parseInt(document.getElementById("autoBackupKeep").value, 10),
+    }),
+  });
+  if (d && d.success) {
+    _applyAutoBackupState(d, false);
+    toast(t("config_saved"), "ok");
+  } else {
+    toast(t("backup_failed") + ": " + (d?.error || ""), "er");
+  }
+}
+
+export async function runAutoBackupNow() {
+  if (!authed) return showLogin();
+  toast(t("backup_exporting"));
+  const d = await api("/api/backup/auto/run", { method: "POST" });
+  if (d && d.success) {
+    _applyAutoBackupState(d, false);
+    toast(t("auto_backup_done") + " · " + d.name, "ok");
+  } else {
+    toast(t("backup_failed") + ": " + (d?.error || ""), "er");
+  }
+}
+
+async function _fetchAutoBackup(name) {
+  const data = await api("/api/backup/auto/file?name=" + encodeURIComponent(name));
+  if (!data || data.error) toast(t("backup_failed"), "er");
+  return data && !data.error ? data : null;
+}
+
+export async function downloadAutoBackup(name) {
+  if (!authed) return showLogin();
+  const data = await _fetchAutoBackup(name);
+  if (!data) return;
+  const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+// 恢复：与上传导入走同一流程（含「目标表非空」二次确认）
+export async function restoreAutoBackup(name) {
+  if (!authed) return showLogin();
+  const ok = await confirm2(
+    t("auto_backup_restore"),
+    t("auto_backup_restore_confirm") + "<br><br><strong>" + esc(name) + "</strong>",
+  );
+  if (!ok) return;
+  const data = await _fetchAutoBackup(name);
+  if (!data) return;
+  try {
+    await _importBackupData(data);
   } catch (e) {
     toast(t("import_failed") + ": " + e.message, "er");
+  }
+}
+
+export async function deleteAutoBackup(name) {
+  if (!authed) return showLogin();
+  const ok = await confirm2(t("auto_backup_delete"), esc(name));
+  if (!ok) return;
+  const d = await api("/api/backup/auto/delete", {
+    method: "POST",
+    body: JSON.stringify({ name }),
+  });
+  if (d && d.success) {
+    _applyAutoBackupState(d, false);
+    toast(t("delete_success"), "ok");
+  } else {
+    toast(t("backup_failed") + ": " + (d?.error || ""), "er");
   }
 }
 
@@ -1774,6 +1950,8 @@ export async function _applySyncedSettings(st) {
   window._syncMuted = true;
   try {
     Object.keys(st).forEach(function (k) {
+      // 远端壁纸为空时不落盘也不清除：快照来自未设壁纸的设备 / 刷新后的自己，都会带空值
+      if (k === "ep_setting_bg_image" && !st[k]) return;
       localStorage.setItem(k, st[k]);
       var fn = SYNC_APPLIERS[k];
       if (fn) {
@@ -1830,23 +2008,31 @@ export async function applyThemePackFile(input) {
       ],
     );
     if (choice !== 'apply') return;
-    // 先落盘再启用：启用时按存储记录里的配置值应用，旧主题的 remove() 钩子在应用前执行
-    themepackSave(buf, pack.name, null, meta);
-    window._epActiveThemePack = pack;
-    setThemePackEnabled(true);
+    // 入库并启用：同一包体已在库中时不重复入库，只切换过去
+    var record = themepackAdd(buf, pack);
+    var exists = !!themepackRuntime(record.id);
+    if (!exists) themepackRegisterRuntime(record.id, pack);
+    // 旧主题的 remove() 钩子在应用时执行；配置按库里的记录取
+    themepackSetActive(record.id);
     syncThemePackUI();
-    toast(t('theme_pack_done'), 'ok');
+    toast(t(exists ? 'theme_pack_exists' : 'theme_pack_done'), 'ok');
   } catch (e) {
     toast(t('theme_pack_invalid') + ': ' + e.message, 'er');
   }
 }
 
-// 主题配置表单：按清单的 config 声明渲染为设置行，保存即生效并持久化
-export async function openThemePackConfig() {
-  if (!window._epActiveThemePack) await themepackRestore();
-  var schema = (window._epActiveThemePack && window._epActiveThemePack.config) || {};
+// 主题配置表单：按清单的 config 声明渲染为设置行；保存写回该主题的记录，正在启用时即时生效
+var _tpConfigTarget = "";
+
+export async function openThemePackConfig(id) {
+  var target = id || themepackActiveId();
+  if (!target) return;
+  if (!themepackRuntime(target)) await themepackRestore();
+  var pack = themepackRuntime(target);
+  var schema = (pack && pack.config) || {};
   if (!Object.keys(schema).length) return;
-  var stored = themepackStored();
+  _tpConfigTarget = target;
+  var stored = themepackGet(target);
   var values = (stored && stored.config) || {};
   var row = function (title, control, block) {
     return (
@@ -1902,7 +2088,8 @@ export function closeThemePackConfig() {
 }
 
 export function saveThemePackConfig() {
-  var schema = (window._epActiveThemePack && window._epActiveThemePack.config) || {};
+  var pack = themepackRuntime(_tpConfigTarget);
+  var schema = (pack && pack.config) || {};
   var values = {};
   document.querySelectorAll('#themePackConfigOverlay .tp-cfg').forEach(function (el) {
     var k = el.getAttribute('data-k');
@@ -1911,16 +2098,18 @@ export function saveThemePackConfig() {
     else if (type === 'number') values[k] = parseFloat(el.value) || 0;
     else values[k] = el.value;
   });
-  themepackConfigSave(values);
+  themepackConfigSave(_tpConfigTarget, values);
   closeThemePackConfig();
   syncThemePackUI();
   toast(t('theme_pack_done'), 'ok');
 }
 
-export async function clearThemePack() {
-  var stored = themepackStored();
-  if (!(await confirm2(t('theme_pack_clear'), (stored && stored.name) || ''))) return;
-  themepackClear();
+// 从主题库移除主题（启用中的主题被移除时回落经典）
+export async function removeThemePack(id) {
+  var stored = themepackGet(id);
+  if (!stored) return;
+  if (!(await confirm2(t('theme_pack_remove'), esc(stored.name)))) return;
+  themepackDelete(id);
   syncThemePackUI();
   toast(t('theme_pack_cleared'), 'ok');
 }
@@ -2045,8 +2234,7 @@ function _miniDashDoc(pack) {
   });
   var css = _miniTokenCss();
   if (pack) {
-    var stored = themepackStored();
-    css += themepackConfigVars(pack.config, (stored && stored.config) || {}) + (pack.css || "");
+    css += themepackConfigVars(pack.config, _themeConfigValues(pack.id)) + (pack.css || "");
   }
   return (
     '<!doctype html><html' + attrs + '><head><meta charset="utf-8"><style>' +
@@ -2073,29 +2261,32 @@ function _themePaneActive() {
   return !!document.querySelector('.settings-pane.active[data-pane="sub-advanced"]');
 }
 
-// 主题卡片网格 + 大预览：经典与已导入主题各一张卡，缩略图按各自样式实时渲染；内容未变时跳过
+// 主题卡片网格 + 大预览：经典 + 主题库里的每个主题各一张卡，缩略图按各自样式实时渲染；内容未变时跳过
 var _themeRenderSig = "";
+
+function _themeMetaLine(meta) {
+  return [meta.author, meta.version ? "v" + meta.version : ""].filter(Boolean).join(" · ");
+}
+
+function _themeConfigValues(id) {
+  var stored = themepackGet(id);
+  return (stored && stored.config) || {};
+}
 
 export function renderThemeCards() {
   var grid = document.getElementById("themeCardGrid");
   if (!grid) return;
-  var stored = themepackStored();
-  var pack = window._epActiveThemePack;
-  var hasPack = !!(stored && stored.name);
-  var activeId = hasPack && isThemePackEnabled() ? "pack" : "builtin";
-  var meta = (pack && pack.meta) || (stored && stored.meta) || {};
+  var activeId = themepackActiveId();
   var cards = [
-    { id: "builtin", name: t("settings_style_classic"), sub: "ErisPulse · " + t("theme_pack_builtin"), desc: "" },
+    { id: "", name: t("settings_style_classic"), sub: "ErisPulse · " + t("theme_pack_builtin"), desc: "" },
   ];
-  if (hasPack) {
-    cards.push({
-      id: "pack",
-      name: stored.name,
-      sub: [meta.author, meta.version ? "v" + meta.version : ""].filter(Boolean).join(" · "),
-      desc: meta.description || "",
-    });
-  }
-  var docs = { builtin: _miniDashDoc(null), pack: hasPack ? _miniDashDoc(pack) : "" };
+  var docs = { "": _miniDashDoc(null) };
+  themepackList().forEach(function (p) {
+    var pack = themepackRuntime(p.id);
+    var meta = (pack && pack.meta) || p.meta || {};
+    cards.push({ id: p.id, name: p.name, sub: _themeMetaLine(meta), desc: meta.description || "" });
+    docs[p.id] = _miniDashDoc(pack);
+  });
   var sig = JSON.stringify([activeId, cards, docs]);
   if (sig === _themeRenderSig) return;
   _themeRenderSig = sig;
@@ -2107,20 +2298,21 @@ export function renderThemeCards() {
     card.className = "theme-pick-card" + (c.id === activeId ? " active" : "");
     card.title = c.name;
     card.onclick = function () { selectThemeSelection(c.id); };
-    card.appendChild(_themeShot(c.id === "pack" ? pack : null));
+    card.appendChild(_themeShot(c.id ? themepackRuntime(c.id) : null));
     var metaBox = document.createElement("div");
     metaBox.className = "theme-pick-meta";
     metaBox.innerHTML = '<div class="theme-pick-name"></div><div class="theme-pick-sub"></div>';
     metaBox.children[0].textContent = c.name;
     metaBox.children[1].textContent = c.sub;
     card.appendChild(metaBox);
+    if (c.id) card.appendChild(_themeCardTools(c.id));
     grid.appendChild(card);
   });
 
   // 大预览 = 当前生效的主题
-  var act = activeId === "pack" ? cards[1] : cards[0];
+  var act = cards.filter(function (c) { return c.id === activeId; })[0] || cards[0];
   var shot = document.getElementById("themePreviewShot");
-  if (shot) shot.setAttribute("srcdoc", docs[activeId]);
+  if (shot) shot.setAttribute("srcdoc", docs[act.id]);
   var nameEl = document.getElementById("themePreviewName");
   if (nameEl) nameEl.textContent = act.name;
   var subEl = document.getElementById("themePreviewSub");
@@ -2132,10 +2324,39 @@ export function renderThemeCards() {
   }
 }
 
-// 主题选择：经典 = 停用主题包注入（包与配置保留）；主题 = 启用
+// 卡面角落的操作：配置（有 config 声明时）/ 移除
+function _themeCardTools(id) {
+  var tools = document.createElement("span");
+  tools.className = "theme-pick-tools";
+  var pack = themepackRuntime(id);
+  if (pack && pack.config && Object.keys(pack.config).length) {
+    var cfg = document.createElement("button");
+    cfg.type = "button";
+    cfg.className = "cfg";
+    cfg.title = t("theme_pack_config");
+    cfg.textContent = "\u2699";
+    cfg.onclick = function (ev) {
+      ev.stopPropagation();
+      openThemePackConfig(id);
+    };
+    tools.appendChild(cfg);
+  }
+  var del = document.createElement("button");
+  del.type = "button";
+  del.title = t("theme_pack_remove");
+  del.textContent = "\u00d7";
+  del.onclick = function (ev) {
+    ev.stopPropagation();
+    removeThemePack(id);
+  };
+  tools.appendChild(del);
+  return tools;
+}
+
+// 主题选择：经典 = 不启用任何主题包（主题库保留）；主题包 = 启用
 export function selectThemeSelection(id) {
-  setThemePackEnabled(id === "pack");
-  if (id !== "pack") {
+  themepackSetActive(id);
+  if (!id) {
     localStorage.setItem("ep_ui_style", "eris");
     applyUiStyle("eris");
   }
@@ -2151,23 +2372,21 @@ function _hookThemePackReady() {
 }
 
 export function syncThemePackUI() {
-  var stored = themepackStored();
-  var hasPack = !!(stored && stored.name);
-  var enabled = hasPack && isThemePackEnabled();
+  var activeId = themepackActiveId();
+  var active = activeId ? themepackGet(activeId) : null;
   var rowVal = document.getElementById("themeRowValue");
-  if (rowVal) rowVal.textContent = enabled ? stored.name : t("settings_style_classic");
-  // 有配置声明的主题显示「主题配置」行，副标题列出可调项
-  var schema = (window._epActiveThemePack && window._epActiveThemePack.config) || {};
+  if (rowVal) rowVal.textContent = active ? active.name : t("settings_style_classic");
+  // 「主题配置」行针对启用中的主题；副标题列出可调项
+  var pack = activeId ? themepackRuntime(activeId) : null;
+  var schema = (pack && pack.config) || {};
   var keys = Object.keys(schema);
   var cfgRow = document.getElementById("themePackConfigRow");
-  if (cfgRow) cfgRow.style.display = hasPack && keys.length ? "" : "none";
+  if (cfgRow) cfgRow.style.display = active && keys.length ? "" : "none";
   var cfgSub = document.getElementById("themePackConfigSub");
   if (cfgSub)
     cfgSub.textContent = keys
       .map(function (k) { return (schema[k] || {}).label || k; })
       .join(" · ");
-  var clearBtn = document.getElementById("themePackClearBtn");
-  if (clearBtn) clearBtn.style.display = hasPack ? "inline-flex" : "none";
   // 缩略图只在主题子界面可见时渲染
   if (_themePaneActive()) renderThemeCards();
 }
