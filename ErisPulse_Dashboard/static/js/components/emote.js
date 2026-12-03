@@ -64,7 +64,9 @@ export function emoteImgHtml(name, size, cls) {
     s +
     '" height="' +
     s +
-    '" alt="" aria-hidden="true" loading="lazy" decoding="async">'
+    // 不加 loading="lazy"：src 由脚本按需填，浏览器会对离屏懒加载图替换成占位符
+    //（控制台会有 "[Intervention] Images loaded lazily..."），自己控制取图时机更稳
+    '" alt="" aria-hidden="true" decoding="async">'
   );
 }
 

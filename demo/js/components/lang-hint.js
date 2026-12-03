@@ -3,6 +3,15 @@
 
 var LANG_HINT_DISMISS_KEY = "ep_langhint_dismissed";
 
+// 语言码归一：框架可能返回 zh-CN / en-US 这类地区码，界面侧是 zh / en / zh-TW。
+// 只比主语言（繁体单独算），否则 zh 与 zh-CN、en 与 en-US 会被判成不一致而误报
+function _normLang(code) {
+  var c = String(code || "").trim().toLowerCase().replace(/_/g, "-");
+  if (!c) return "";
+  if (c === "zh-tw" || c === "zh-hk" || c === "zh-hant") return "zh-tw";
+  return c.split("-")[0];
+}
+
 // 前端语言码 → 框架语言码（与 /api/i18n/language POST 的映射一致）
 function _toFrameworkLang(dashLang) {
   if (dashLang === "zh") return "zh-CN";
@@ -15,7 +24,7 @@ export function checkFrameworkLangSync() {
     if (!d || !d.language) return;
     var dash = _toFrameworkLang(lang);
     var fw = d.language;
-    if (dash === fw) {
+    if (_normLang(dash) === _normLang(fw)) {
       clearLangHint();
       return;
     }

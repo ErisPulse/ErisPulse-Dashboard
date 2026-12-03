@@ -120,7 +120,9 @@ check("恢复动图", mod.emoteSrc("wave") === "/Dashboard/static/res/emote/wave
 const html = mod.emoteImgHtml("question", 56, "palette-empty-mascot");
 check("img 片段带 data-emote", html.includes('data-emote="question"'), html);
 check("img 片段带 src", html.includes('src="/Dashboard/static/res/emote/question.webp"'), html);
-check("img 片段惰性加载", html.includes('loading="lazy"'), html);
+// 刻意不用 loading="lazy"：src 由脚本按需填，懒加载会被浏览器替换成占位符
+check("img 片段不带 lazy（自行控制取图时机）", !html.includes('loading="lazy"'), html);
+check("img 片段异步解码", html.includes('decoding="async"'), html);
 check("img 片段装饰性（空 alt + aria-hidden）", html.includes('alt=""') && html.includes('aria-hidden="true"'), html);
 check("img 片段尺寸", html.includes('width="56"') && html.includes('class="palette-empty-mascot"'), html);
 

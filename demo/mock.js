@@ -676,9 +676,19 @@ var _FRAMEWORK_VERSIONS = ["2.12.2", "2.12.1", "2.12.0", "2.11.2", "2.11.1", "2.
         } catch (e) { }
         return _json({ success: true });
     };
+    // 框架语言：与界面语言同步（POST 写入）。缺省按框架习惯给 zh-CN，
+    // 早先这里写死 'zh'，与界面侧的 zh-CN 永远不等，每次进 demo 都弹语言不一致提示
+    var _mockFwLang = 'zh-CN';
     API_MAP['/api/i18n/language'] = function (opts) {
-        if (opts && opts.method === 'POST') return _json({ success: true });
-        return _json({ language: 'zh' });
+        if (opts && opts.method === 'POST') {
+            try {
+                var body = JSON.parse(opts.body || '{}');
+                var m = { zh: 'zh-CN', 'zh-TW': 'zh-TW', en: 'en', ja: 'ja', ru: 'ru' };
+                if (body.lang) _mockFwLang = m[body.lang] || body.lang;
+            } catch (e) { }
+            return _json({ success: true });
+        }
+        return _json({ language: _mockFwLang, supported: ['zh-CN', 'zh-TW', 'en', 'ja', 'ru'] });
     };
     API_MAP['/api/restart'] = function () { return _json({ success: true }); };
     API_MAP['/api/modules/action'] = function () { return _json({ success: true }); };
