@@ -1,0 +1,328 @@
+/* 天蓝飘带 · 主题包
+   取自 ErisPulse 部署视频的画面语言：
+   - 天蓝纸面，四角斜向飘带与四角星（装饰层由 theme.js 注入）
+   - 卡片纯白、粉色细描边、圆润大圆角，文字用墨蓝
+   - 强调色是粉，成功是青绿，终端/代码用深靛
+   颜色覆盖全部走 token，未命中的组件自动继承内置风格。 */
+
+/* ── 浅色（默认：视频里的白天画面） ── */
+:root,
+html[data-theme="light"] {
+    --bg-p: #cfeafd;
+    --bg-s: #e6f6ff;
+    --bg-t: #ffffff;
+
+    --tx-p: #3f4f6f;
+    --tx-s: #6f7d9e;
+    --tx-t: #98a5bd;
+
+    --bd: #c7e2f5;
+    --bd-h: #ffc0da;
+
+    --accent: #ef6ba6;
+    --accent-h: #e2558f;
+    --accent-rgb: 239, 107, 166;
+    --accent-fill: #ea5f9c;
+    --accent-fill-h: #d94f8b;
+    --accent-soft: color-mix(in srgb, var(--accent) 14%, transparent);
+
+    --ok-bg: #e4f8ee;
+    --ok-c: #2ba36b;
+    --ok-bd: #b7e7cd;
+    --er-bg: #ffe9f0;
+    --er-c: #d9466f;
+    --er-bd: #ffc4d7;
+    --wr-bg: #fff6e2;
+    --wr-c: #c98a06;
+    --wr-bd: #ffe1a6;
+    --pr-bg: #e6f3ff;
+    --pr-c: #3d84c9;
+    --pr-bd: #bfe0fb;
+    --sc-bg: #f4ecff;
+    --sc-c: #8b62c9;
+    --sc-bd: #ded0fb;
+
+    --sh: rgba(74, 90, 122, 0.08);
+    --modal: rgba(45, 62, 94, 0.42);
+    --shadow-hover: 0 12px 28px -16px rgba(74, 90, 122, 0.55);
+    --focus-ring: color-mix(in srgb, var(--accent) 26%, transparent);
+
+    /* 圆角：整站偏圆润 */
+    --radius-xs: 6px;
+    --radius-sm: 10px;
+    --radius-md: var(--tp-radius, 20px);
+    --radius-lg: calc(var(--tp-radius, 20px) + 4px);
+    --radius-xl: calc(var(--tp-radius, 20px) + 8px);
+
+    /* 登录页 / 贴纸卡同款色 */
+    --login-field: #bfe7fb;
+    --login-ribbon: #f4fbff;
+    --login-ribbon-2: #d9f1fd;
+    --login-ink: #3f4f6f;
+    --mc-frame: #ffffff;
+    --mc-edge: #ff9ec7;
+    --mc-halo: rgba(244, 114, 166, 0.34);
+    --mc-sky: #bfe7fb;
+    --mc-sky-2: #e6f6ff;
+    --mc-spark: #4a90d9;
+}
+
+/* ── 暗色（夜里的同一片天空） ── */
+html[data-theme="dark"] {
+    --bg-p: #0f1730;
+    --bg-s: #172242;
+    --bg-t: #1c2a4d;
+
+    --tx-p: #e7eefc;
+    --tx-s: #a7b4d4;
+    --tx-t: #7183a9;
+
+    --bd: #2a3a66;
+    --bd-h: #ff9ec7;
+
+    --accent: #ff9ec7;
+    --accent-h: #ffb7d6;
+    --accent-rgb: 255, 158, 199;
+    --accent-fill: #f472a6;
+    --accent-fill-h: #e25f95;
+    --accent-soft: color-mix(in srgb, var(--accent) 18%, transparent);
+
+    --ok-bg: #102c22;
+    --ok-c: #6fd6a1;
+    --ok-bd: #1e5c3c;
+    --er-bg: #3a1626;
+    --er-c: #ff8fae;
+    --er-bd: #7d2f4b;
+    --wr-bg: #33270f;
+    --wr-c: #f5c165;
+    --wr-bd: #6f5620;
+    --pr-bg: #122744;
+    --pr-c: #8cc0f5;
+    --pr-bd: #2b4a78;
+    --sc-bg: #2a1f45;
+    --sc-c: #c5a6f0;
+    --sc-bd: #4c3a74;
+
+    --sh: rgba(0, 0, 0, 0.5);
+    --modal: rgba(4, 8, 20, 0.72);
+    --shadow-hover: 0 14px 30px -16px rgba(0, 0, 0, 0.7);
+    --focus-ring: color-mix(in srgb, var(--accent) 30%, transparent);
+
+    --login-field: #121b38;
+    --login-ribbon: #1b2a52;
+    --login-ribbon-2: #16214a;
+    --login-ink: #e7eefc;
+    --mc-frame: #24325a;
+    --mc-edge: #ff9ec7;
+    --mc-halo: rgba(255, 158, 199, 0.22);
+    --mc-sky: #1d2a52;
+    --mc-sky-2: #16213f;
+    --mc-spark: #8fc2f5;
+}
+
+/* auto：跟系统，浅色时用浅色那套 */
+@media (prefers-color-scheme: light) {
+    html[data-theme="auto"] {
+        --bg-p: #cfeafd;
+        --bg-s: #e6f6ff;
+        --bg-t: #ffffff;
+        --tx-p: #3f4f6f;
+        --tx-s: #6f7d9e;
+        --tx-t: #98a5bd;
+        --bd: #c7e2f5;
+        --bd-h: #ffc0da;
+        --accent: #ef6ba6;
+        --accent-h: #e2558f;
+        --accent-rgb: 239, 107, 166;
+        --accent-fill: #ea5f9c;
+        --accent-fill-h: #d94f8b;
+        --login-field: #bfe7fb;
+        --login-ribbon: #f4fbff;
+        --login-ribbon-2: #d9f1fd;
+        --login-ink: #3f4f6f;
+        --mc-frame: #ffffff;
+        --mc-sky: #bfe7fb;
+        --mc-sky-2: #e6f6ff;
+    }
+}
+
+/* ── 卡片：白色浮在天空上，描边用淡蓝、hover 转粉 ── */
+.card,
+.stat-card,
+.bot-card,
+.pkg-row,
+.store-card,
+.settings-pane .card {
+    box-shadow: 0 10px 24px -20px rgba(45, 62, 94, 0.55);
+}
+
+.card-header {
+    border-bottom-color: color-mix(in srgb, var(--bd) 70%, transparent);
+}
+
+/* 主按钮：粉色实底 + 白字，圆角跟着卡片走 */
+.btn-primary {
+    background: var(--accent-fill);
+    border-color: var(--accent-fill);
+    color: #fff;
+}
+
+.btn-primary:hover {
+    background: var(--accent-fill-h);
+    border-color: var(--accent-fill-h);
+}
+
+/* 导航选中：粉色软底 + 粉字，图标同步 */
+.nav-item.active {
+    color: var(--accent);
+}
+
+.nav-item.active .nav-ico {
+    background: var(--accent-soft);
+}
+
+/* 页内 tab / 分段选中 */
+.pkg-tab.active,
+.view-btn.pkg-tab.active {
+    background: var(--accent-soft);
+    color: var(--accent);
+}
+
+/* 标题与卡片头用圆润字体（可在配置里关掉） */
+html[data-tp-font="rounded"] {
+    --font-display: "Hiragino Maru Gothic ProN", "Yuanti SC", "YouYuan", "PingFang SC",
+        "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+}
+
+html[data-tp-font="rounded"] .page-title,
+html[data-tp-font="rounded"] .card-header,
+html[data-tp-font="rounded"] .login-title {
+    font-weight: 700;
+    letter-spacing: 0;
+}
+
+/* ── 装饰层：飘带 + 四角星（theme.js 注入，纯装饰、不挡点击） ── */
+.tp-sky-decor {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+/* 装饰层压在静态内容下面：内容整体抬一层 */
+html[data-tp-decor="1"] .app {
+    position: relative;
+    z-index: 1;
+}
+
+.tp-sky-decor .tp-ribbon {
+    position: absolute;
+    width: 78vw;
+    height: 9vw;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--login-ribbon) 82%, transparent);
+    transform: rotate(-35deg);
+}
+
+.tp-sky-decor .tp-ribbon.r1 {
+    left: -18vw;
+    top: 2vh;
+}
+
+.tp-sky-decor .tp-ribbon.r2 {
+    left: -12vw;
+    top: calc(2vh + 11vw);
+    height: 3vw;
+    background: color-mix(in srgb, var(--login-ribbon-2) 85%, transparent);
+}
+
+.tp-sky-decor .tp-ribbon.r3 {
+    right: -18vw;
+    bottom: 2vh;
+}
+
+.tp-sky-decor .tp-ribbon.r4 {
+    right: -12vw;
+    bottom: calc(2vh + 11vw);
+    height: 3vw;
+    background: color-mix(in srgb, var(--login-ribbon-2) 85%, transparent);
+}
+
+html[data-tp-ribbon="vivid"] .tp-sky-decor .tp-ribbon {
+    background: var(--login-ribbon);
+    opacity: 1;
+}
+
+html[data-tp-ribbon="soft"] .tp-sky-decor .tp-ribbon {
+    opacity: 0.8;
+}
+
+/* 夜间把飘带压暗，免得抢镜 */
+html[data-theme="dark"] .tp-sky-decor .tp-ribbon {
+    opacity: 0.55;
+}
+
+html[data-tp-ribbon="none"] .tp-sky-decor .tp-ribbon {
+    display: none;
+}
+
+/* 四角星：内联 SVG，颜色跟强调色系 */
+.tp-sky-decor .tp-star {
+    position: absolute;
+    width: 26px;
+    height: 26px;
+    background: no-repeat center / contain
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 0c.9 6.9 4.3 10.1 12 12-7.7 1.9-11.1 5.1-12 12-.9-6.9-4.3-10.1-12-12C7.7 10.1 11.1 6.9 12 0z' fill='%234a90d9'/%3E%3C/svg%3E");
+    opacity: 0.9;
+}
+
+.tp-sky-decor .tp-star.t2,
+.tp-sky-decor .tp-star.t4 {
+    width: 14px;
+    height: 14px;
+    opacity: 0.7;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 0c.9 6.9 4.3 10.1 12 12-7.7 1.9-11.1 5.1-12 12-.9-6.9-4.3-10.1-12-12C7.7 10.1 11.1 6.9 12 0z' fill='%23ffffff'/%3E%3C/svg%3E");
+}
+
+html[data-theme="dark"] .tp-sky-decor .tp-star {
+    opacity: 0.75;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 0c.9 6.9 4.3 10.1 12 12-7.7 1.9-11.1 5.1-12 12-.9-6.9-4.3-10.1-12-12C7.7 10.1 11.1 6.9 12 0z' fill='%238fc2f5'/%3E%3C/svg%3E");
+}
+
+.tp-sky-decor .tp-star.t1 {
+    right: 7vw;
+    top: 9vh;
+}
+
+.tp-sky-decor .tp-star.t2 {
+    right: 5vw;
+    top: calc(9vh + 40px);
+}
+
+.tp-sky-decor .tp-star.t3 {
+    left: 6vw;
+    bottom: 16vh;
+}
+
+.tp-sky-decor .tp-star.t4 {
+    left: 9vw;
+    bottom: calc(16vh - 22px);
+}
+
+html[data-tp-stars="0"] .tp-sky-decor .tp-star {
+    display: none;
+}
+
+/* 手机端缩小装饰，别挡内容 */
+@media (max-width: 720px) {
+    .tp-sky-decor .tp-ribbon {
+        height: 14vw;
+    }
+
+    .tp-sky-decor .tp-star.t1,
+    .tp-sky-decor .tp-star.t3 {
+        width: 18px;
+        height: 18px;
+    }
+}

@@ -1,0 +1,13 @@
+{
+  "name": "天蓝飘带",
+  "author": "ErisPulse",
+  "version": "1.0.0",
+  "description": "部署视频同款：天蓝纸面 + 对角飘带 + 四角星，白色卡片配粉色描边与墨蓝字，圆润的标题与胶囊按钮",
+  "config": {
+    "accent": { "type": "color", "default": "#ef6ba6", "label": "强调色" },
+    "radius": { "type": "number", "default": 20, "min": 8, "max": 32, "unit": "px", "label": "卡片圆角" },
+    "ribbon": { "type": "select", "default": "soft", "options": ["none", "soft", "vivid"], "label": "飘带" },
+    "stars": { "type": "boolean", "default": true, "label": "四角星" },
+    "font": { "type": "select", "default": "rounded", "options": ["rounded", "system"], "label": "标题字体" }
+  }
+}

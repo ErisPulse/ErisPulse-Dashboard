@@ -192,6 +192,7 @@ ErisPulseThemePack.remove = function () {
 - `theme-pack-example/` —— 完整规范示例（config 声明 + JS 入口点 + assets 引用）
 - `theme-pack-cel/` —— 赛璐璐动画风（原内置风格转为主题包）
 - `theme-pack-md3/` —— Material 表面风
+- `theme-pack-sky/` —— 天蓝飘带（部署视频同款：飘带 + 四角星装饰层、粉色强调、墨蓝字）
 - `theme-pack-single.css` —— 单文件形态（顶部注释内嵌清单）
 
 ## 7. 与其他外观机制的关系
