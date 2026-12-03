@@ -394,22 +394,6 @@ export function renderMasterConfig() {
   var countEl = document.getElementById("masterCount");
   if (countEl) countEl.textContent = _masterEntries.length;
 
-  // 头部统计：一行汇总（全局 / 平台）
-  var globalCount = 0;
-  var platformCount = 0;
-  for (var i = 0; i < _masterEntries.length; i++) {
-    if (_masterEntries[i].platform) platformCount++;
-    else globalCount++;
-  }
-  var statText = document.getElementById("masterStatText");
-  if (statText)
-    statText.textContent = _masterEntries.length
-      ? t("master_stat_summary")
-          .replace("{total}", String(_masterEntries.length))
-          .replace("{global}", String(globalCount))
-          .replace("{platform}", String(platformCount))
-      : "";
-
   // 平台分布可视化
   var distEl = document.getElementById("masterDist");
   if (distEl) {
@@ -560,10 +544,10 @@ export function _masterProvidersHtml() {
       .map(function (p) {
         return (
           '<div class="perm-member">' +
-          '<span class="perm-member-avatar">ƒ</span>' +
+          '<span class="perm-member-avatar" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span>' +
           '<span class="perm-member-id">' + esc(p.name) + "</span>" +
           (p.owner
-            ? '<span class="scope-owner-chip">📦 ' + esc(p.owner) + "</span>"
+            ? '<span class="perm-member-owner">' + esc(p.owner) + "</span>"
             : "") +
           "</div>"
         );
@@ -582,13 +566,13 @@ export function _renderMasterProviders(container) {
 
 export function renderMasterTag(idx) {
   var entry = _masterEntries[idx];
-  var initial = (entry.userId || "?").trim().charAt(0).toUpperCase();
+  var ico = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>';
   return (
     '<div class="perm-member" data-uid="' + esc(entry.userId) + '">' +
-    '<span class="perm-member-avatar">' + esc(initial) + "</span>" +
+    '<span class="perm-member-avatar" aria-hidden="true">' + ico + "</span>" +
     '<span class="perm-member-id">' + esc(entry.userId) + "</span>" +
     '<button class="perm-member-remove" onclick="removeMasterEntry(' + idx + ')" title="' + t("master_remove") + '">' +
-    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>' +
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>' +
     "</button></div>"
   );
 }

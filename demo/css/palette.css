@@ -56,25 +56,24 @@
     }
 }
 
-/* 输入行 = 一体化横向搜索组件：图标/占位文字/Esc 徽标都在同一容器内，
-   内嵌场样式（bg-s 圆角）。域样式全部由整行承担 */
+/* 搜索输入行 */
 .palette-input-row {
     display: flex;
     align-items: center;
     gap: 10px;
-    margin: 10px 10px 0;
-    padding: 11px 14px;
-    background: var(--bg-s);
-    border-radius: var(--radius-md);
-    border: 1px solid transparent;
+    margin: 0;
+    padding: 14px 18px;
+    background: transparent;
+    border-radius: 0;
+    border: none;
+    border-bottom: 1px solid color-mix(in srgb, var(--bd) 70%, transparent);
     flex: none;
     cursor: text;
-    transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
 .palette-box:focus-within .palette-input-row {
-    background: var(--bg-t);
-    border-color: color-mix(in srgb, var(--bd) 60%, transparent);
+    background: transparent;
+    border-bottom-color: color-mix(in srgb, var(--accent) 25%, var(--bd));
 }
 
 /* 输入框自身不带任何域样式（环/边框归整行），点击穿透让整行可点 */
@@ -86,7 +85,9 @@
 #paletteInput {
     flex: 1;
     min-width: 0;
+    padding: 0;
     border: none;
+    border-radius: 0;
     outline: none;
     background: transparent;
     color: var(--tx-p);
