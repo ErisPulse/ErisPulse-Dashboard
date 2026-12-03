@@ -1,6 +1,7 @@
 // ErisPulse Dashboard – pages/config
 
 export async function loadConfig() {
+  loadAutoBackup();
   const c = await api("/api/config");
   if (c && c.config) {
     window._kvData = c.config;

@@ -597,6 +597,45 @@ var _FRAMEWORK_VERSIONS = ["2.12.2", "2.12.1", "2.12.0", "2.11.2", "2.11.1", "2.
         }
         return _json(_mockGitAuto);
     };
+    // 自动备份：内存态模拟（文件名为假数据）
+    var _mockAutoBackup = { enabled: true, interval_hours: 24, keep: 7, dir: '/opt/erispulse/data/backups', last_backup: Date.now() / 1000 - 86400, last_error: '', files: [
+        { name: 'erispulse-backup-20261201-040000.json', size: 48213, mtime: Date.now() / 1000 - 86400 },
+        { name: 'erispulse-backup-20261130-040000.json', size: 47980, mtime: Date.now() / 1000 - 86400 * 2 }
+    ] };
+    function _mockAutoBackupState(extra) {
+        var st = Object.assign({}, _mockAutoBackup, { files: _mockAutoBackup.files.map(function (f) { return Object.assign({}, f); }) });
+        return _json(Object.assign(st, extra || {}));
+    }
+    API_MAP['/api/backup/auto'] = function (opts) {
+        var b = {};
+        try { b = JSON.parse((opts && opts.body) || '{}'); } catch (e) { }
+        if (String((opts && opts.method) || 'GET').toUpperCase() === 'POST') {
+            if ('enabled' in b) _mockAutoBackup.enabled = !!b.enabled;
+            if ('interval_hours' in b) _mockAutoBackup.interval_hours = parseInt(b.interval_hours, 10) || 24;
+            if ('keep' in b) _mockAutoBackup.keep = parseInt(b.keep, 10) || 7;
+            return _mockAutoBackupState({ success: true });
+        }
+        return _mockAutoBackupState();
+    };
+    API_MAP['/api/backup/auto/run'] = function () {
+        var name = 'erispulse-backup-' + new Date().toISOString().slice(0, 19).replace(/[-:T]/g, '').replace(/(\d{8})(\d{6})/, '$1-$2') + '.json';
+        _mockAutoBackup.last_backup = Date.now() / 1000;
+        _mockAutoBackup.files.unshift({ name: name, size: 48300, mtime: Date.now() / 1000 });
+        _mockAutoBackup.files = _mockAutoBackup.files.slice(0, _mockAutoBackup.keep);
+        return _mockAutoBackupState({ success: true, name: name });
+    };
+    API_MAP['/api/backup/auto/file'] = function (opts, url) {
+        var name = decodeURIComponent((String(url).split('name=')[1] || '').split('&')[0]);
+        var hit = _mockAutoBackup.files.filter(function (f) { return f.name === name; })[0];
+        if (!hit) return _json({ error: 'backup not found' }, 404);
+        return _json({ version: '2.0', timestamp: hit.mtime, backend: 'sqlite', config: {}, storage: {}, tables: [], audit_log: [] });
+    };
+    API_MAP['/api/backup/auto/delete'] = function (opts) {
+        var name = '';
+        try { name = JSON.parse(opts.body || '{}').name || ''; } catch (e) { }
+        _mockAutoBackup.files = _mockAutoBackup.files.filter(function (f) { return f.name !== name; });
+        return _mockAutoBackupState({ success: true });
+    };
     API_MAP['/api/packages/git-upgrade'] = function (opts) {
         var url = '';
         try { url = JSON.parse(opts.body || '{}').git_url || ''; } catch (e) { }
