@@ -53,6 +53,9 @@ class MainBase:
         )
         self._command_rules: dict[str, dict] = {}
         self._command_middleware_func = None
+        self._auto_backup_last: float = 0.0
+        self._auto_backup_error: str = ""
+        self._auto_backup_wake = None
         self._registered_views: dict[str, dict] = {}
         self._registered_sections: dict[str, dict] = {}
         self._upload_tokens: dict[str, dict] = {}
@@ -98,6 +101,8 @@ class MainBase:
         pkg_mgr.config_getter = self._load_config
         pkg_mgr.auto_upgrade_runner = self._run_pip_upgrade
         asyncio.create_task(pkg_mgr.auto_update_loop())
+        # 配置与存储的定时备份：设置页可改，保存即按新间隔重排
+        asyncio.create_task(self._auto_backup_loop())
         # 注册框架 WebUI 主页入口（旧 SDK 无此 API 时跳过）
         home_entry = getattr(self.sdk.router, "register_home_entry", None)
         if home_entry is not None:

@@ -206,6 +206,79 @@
 
 /* ---- 备份卡内容行：说明文字独立成行，按钮组右对齐 ---- */
 
+/* 自动备份：开关 / 间隔 / 保留份数 + 备份文件列表（下载 / 恢复 / 删除） */
+.auto-backup {
+    margin-top: 14px;
+    padding: 12px 14px;
+    border: 1px solid var(--bd);
+    border-radius: var(--radius-md);
+    background: var(--bg-s);
+}
+/* 默认收起：摘要行点击展开（备份文件多时整张卡片会很高） */
+.auto-backup-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 10px;
+    cursor: pointer;
+    list-style: none;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--tx-p);
+}
+.auto-backup-head::-webkit-details-marker {
+    display: none;
+}
+.auto-backup-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+.auto-backup-chevron {
+    transition: transform 0.15s ease;
+    color: var(--tx-t);
+}
+.auto-backup[open] .auto-backup-chevron {
+    transform: rotate(90deg);
+}
+.auto-backup[open] .auto-backup-head {
+    margin-bottom: 8px;
+}
+.auto-backup-status { font-size: 12px; font-weight: 400; color: var(--tx-t); }
+.auto-backup-status.is-error { color: var(--er-c); }
+.auto-backup-body { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.auto-backup-body .settings-check-row { margin-top: 0; font-size: 12.5px; color: var(--tx-p); }
+.auto-backup-field { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--tx-s); }
+.auto-backup-field input { width: 84px; padding: 4px 8px; }
+.auto-backup-dir { margin-top: 8px; font-size: 12px; color: var(--tx-t); word-break: break-all; }
+.auto-backup-dir code { font-size: 11.5px; color: var(--tx-s); }
+.auto-backup-files { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+.auto-backup-file {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 12px;
+    padding: 7px 10px;
+    border: 1px solid var(--bd);
+    border-radius: var(--radius-sm);
+    background: var(--bg-t);
+    font-size: 12.5px;
+}
+.auto-backup-file-name {
+    flex: 1 1 220px;
+    min-width: 0;
+    font-family: var(--font-mono, Consolas, Monaco, monospace);
+    font-size: 12px;
+    color: var(--tx-p);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.auto-backup-file-meta { color: var(--tx-t); font-size: 11.5px; white-space: nowrap; }
+.auto-backup-file-actions { display: flex; gap: 6px; }
+.auto-backup-empty { font-size: 12px; color: var(--tx-t); }
+
 .cfg-backup-row {
     padding: 14px 20px 16px;
     display: flex;

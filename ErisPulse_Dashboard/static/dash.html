@@ -4259,6 +4259,21 @@
                                     </button>
                                     </div>
                                 </div>
+                                <details class="auto-backup">
+                                    <summary class="auto-backup-head">
+                                        <span class="auto-backup-title"><svg class="auto-backup-chevron" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg><span data-i18n="auto_backup_title"></span></span>
+                                        <span class="auto-backup-status" id="autoBackupStatus"></span>
+                                    </summary>
+                                    <div class="auto-backup-body">
+                                        <label class="settings-check-row"><input type="checkbox" id="autoBackupEnabled" onchange="autoBackupDirty()"/><span data-i18n="auto_backup_enabled"></span></label>
+                                        <label class="auto-backup-field"><span data-i18n="auto_backup_interval"></span><input type="number" class="ep-input" id="autoBackupInterval" min="1" max="720" onchange="autoBackupDirty()"/><span data-i18n="auto_backup_hours"></span></label>
+                                        <label class="auto-backup-field"><span data-i18n="auto_backup_keep"></span><input type="number" class="ep-input" id="autoBackupKeep" min="1" max="100" onchange="autoBackupDirty()"/><span data-i18n="auto_backup_copies"></span></label>
+                                        <button class="btn btn-secondary btn-sm" id="autoBackupSaveBtn" onclick="saveAutoBackupSettings()" data-i18n="save" disabled></button>
+                                        <button class="btn btn-primary btn-sm" onclick="runAutoBackupNow()" data-i18n="auto_backup_now"></button>
+                                    </div>
+                                    <div class="auto-backup-dir"><span data-i18n="auto_backup_dir"></span> <code id="autoBackupDir"></code></div>
+                                    <div class="auto-backup-files" id="autoBackupFiles"></div>
+                                </details>
                             </div>
                             <div class="card cfg-gap-card">
                                 <div class="card-header">
@@ -4917,7 +4932,6 @@
       <div class="bg-controls-col">
         <div class="bg-controls">
           <label class="btn btn-secondary btn-sm"><input type="file" accept=".zip,.css,application/zip,text/css" style="display:none" onchange="applyThemePackFile(this)"/><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px;vertical-align:middle"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg><span data-i18n="theme_pack_import"></span></label>
-          <button class="btn btn-secondary btn-sm" id="themePackClearBtn" style="display:none" onclick="clearThemePack()" data-i18n="theme_pack_clear"></button>
         </div>
         <div class="set-row" id="themePackConfigRow" style="display:none">
           <span class="set-main"><span class="set-title" data-i18n="theme_pack_config"></span><span class="set-sub" id="themePackConfigSub"></span></span>

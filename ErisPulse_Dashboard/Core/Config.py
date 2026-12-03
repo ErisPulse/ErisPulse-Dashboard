@@ -19,4 +19,8 @@ DASHBOARD_DEFAULT_CONFIG = {
     "git_auto_check": True,
     "git_auto_upgrade": False,
     "git_check_interval": 6,
+    # 配置与存储的定时备份（设置页可改）：间隔小时数 / 保留份数；目录缺省为工作目录下 data/backups
+    "auto_backup_enabled": True,
+    "auto_backup_interval": 24,
+    "auto_backup_keep": 7,
 }

@@ -631,6 +631,21 @@ class RoutesMixin:
         r.register_http_route(
             mn, "/api/backup/import", handler=self._api_backup_import, methods=["POST"]
         )
+        r.register_http_route(
+            mn, "/api/backup/auto", handler=self._api_backup_auto, methods=["GET"]
+        )
+        r.register_http_route(
+            mn, "/api/backup/auto", handler=self._api_backup_auto_set, methods=["POST"]
+        )
+        r.register_http_route(
+            mn, "/api/backup/auto/run", handler=self._api_backup_auto_run, methods=["POST"]
+        )
+        r.register_http_route(
+            mn, "/api/backup/auto/file", handler=self._api_backup_auto_file, methods=["GET"]
+        )
+        r.register_http_route(
+            mn, "/api/backup/auto/delete", handler=self._api_backup_auto_delete, methods=["POST"]
+        )
 
         r.register_http_route(
             mn, "/api/files/browse", handler=self._api_files_browse, methods=["GET"]

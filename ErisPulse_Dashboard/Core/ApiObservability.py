@@ -1,8 +1,11 @@
 """ApiObservabilityMixin：配置源码 / 日志 / 审计 / 生命周期 / 性能 / 路由 / 备份 API"""
 
+import asyncio
 import copy
+import json
 import os
 import time
+from pathlib import Path
 from typing import Any
 
 from fastapi import Request, Response
@@ -721,7 +724,8 @@ class ApiObservabilityMixin:
             callable(getattr(self.storage, name, None)) for name in (async_name, sync_name)
         )
 
-    async def _api_backup_export(self, request: Request) -> JSONResponse:
+    async def _build_backup(self) -> dict:
+        """组装完整备份：框架配置 + 全量 KV + KV 之外的全部表 + 近期审计"""
         # 优先公开 API 全量读取，旧 SDK 回退私有 _cache
         if hasattr(self.sdk.config, "getAllConfig"):
             config_data = dict(self.sdk.config.getAllConfig())
@@ -739,7 +743,7 @@ class ApiObservabilityMixin:
             else:
                 for key in keys:
                     storage_data[key] = await self._backup_kv("aget", "get", key)
-        backup = {
+        return {
             "version": "2.0",
             "timestamp": time.time(),
             "backend": self._storage_dialect_name(),
@@ -748,8 +752,243 @@ class ApiObservabilityMixin:
             "tables": await self._backup_export_tables(),
             "audit_log": self._audit_log[-100:],
         }
+
+    async def _api_backup_export(self, request: Request) -> JSONResponse:
+        backup = await self._build_backup()
         self._add_audit_log("backup_export", f"{len(backup['tables'])} tables", request)
         return JSONResponse(backup)
+
+    # ════════════════ 自动备份 ════════════════
+
+    AUTO_BACKUP_PREFIX = "erispulse-backup-"
+    # 失败后的重试间隔（秒）：目录不可写等故障不应以备份间隔的节奏刷日志
+    AUTO_BACKUP_RETRY = 300
+
+    def _auto_backup_dir(self) -> Path:
+        """备份目录：Dashboard.auto_backup_dir，缺省为工作目录下 data/backups"""
+        custom = ""
+        try:
+            custom = str(self.sdk.config.getConfig("Dashboard.auto_backup_dir") or "").strip()
+        except Exception:
+            custom = ""
+        return Path(custom).expanduser() if custom else Path.cwd() / "data" / "backups"
+
+    def _auto_backup_config(self) -> dict:
+        cfg = dict(self._load_config() or {})
+
+        def as_int(key: str, default: int, lo: int, hi: int) -> int:
+            try:
+                return max(lo, min(int(cfg.get(key, default)), hi))
+            except (TypeError, ValueError):
+                return default
+
+        raw = cfg.get("auto_backup_enabled", True)
+        if isinstance(raw, str):
+            raw = raw.strip().lower() in ("1", "true", "on", "yes")
+        return {
+            "enabled": bool(raw),
+            "interval_hours": as_int("auto_backup_interval", 24, 1, 24 * 30),
+            "keep": as_int("auto_backup_keep", 7, 1, 100),
+        }
+
+    def _auto_backup_state(self) -> dict:
+        state = dict(self._auto_backup_config())
+        state.update(
+            {
+                "dir": str(self._auto_backup_dir()),
+                "last_backup": self._auto_backup_last or None,
+                "last_error": self._auto_backup_error,
+                "files": self._list_auto_backups(),
+            }
+        )
+        return state
+
+    def _list_auto_backups(self) -> list:
+        items = []
+        folder = self._auto_backup_dir()
+        if folder.is_dir():
+            for path in folder.glob(self.AUTO_BACKUP_PREFIX + "*.json"):
+                try:
+                    stat = path.stat()
+                except OSError:
+                    continue
+                items.append(
+                    {"name": path.name, "size": stat.st_size, "mtime": stat.st_mtime}
+                )
+        items.sort(key=lambda item: item["mtime"], reverse=True)
+        return items
+
+    def _auto_backup_path(self, name: str) -> "Path | None":
+        """文件名校验：只接受本功能生成、位于备份目录内的备份文件"""
+        if not name or name != os.path.basename(name):
+            return None
+        if "/" in name or "\\" in name:
+            return None
+        if not (name.startswith(self.AUTO_BACKUP_PREFIX) and name.endswith(".json")):
+            return None
+        return self._auto_backup_dir() / name
+
+    async def run_auto_backup(self) -> dict:
+        """生成一份备份并按保留份数清理；失败只记录不抛出"""
+        try:
+            backup = await self._build_backup()
+            folder = self._auto_backup_dir()
+            folder.mkdir(parents=True, exist_ok=True)
+            stem = self.AUTO_BACKUP_PREFIX + time.strftime("%Y%m%d-%H%M%S")
+            target = folder / (stem + ".json")
+            # 同一秒内连续备份（手动与定时撞车）时顺延编号，不覆盖已有文件
+            seq = 1
+            while target.exists():
+                target = folder / f"{stem}-{seq}.json"
+                seq += 1
+            name = target.name
+            # 先写临时文件再改名：中断不会留下半截备份
+            tmp = folder / (name + ".part")
+            tmp.write_text(
+                json.dumps(backup, ensure_ascii=False, default=str), encoding="utf-8"
+            )
+            tmp.replace(target)
+            self._auto_backup_last = time.time()
+            self._auto_backup_error = ""
+            removed = self._prune_auto_backups()
+            info = {
+                "ok": True,
+                "name": name,
+                "size": target.stat().st_size,
+                "pruned": removed,
+            }
+            self._add_audit_log(
+                "auto_backup", f"{name} ({info['size']} bytes, pruned {removed})"
+            )
+            self.logger.info(f"Auto backup written: {target}")
+        except Exception as e:
+            self._auto_backup_error = str(e)
+            info = {"ok": False, "error": str(e)}
+            self.logger.error(f"Auto backup failed: {e}")
+        return info
+
+    def _prune_auto_backups(self) -> int:
+        keep = self._auto_backup_config()["keep"]
+        removed = 0
+        for item in self._list_auto_backups()[keep:]:
+            try:
+                os.remove(self._auto_backup_dir() / item["name"])
+                removed += 1
+            except OSError:
+                pass
+        return removed
+
+    def wake_auto_backup(self) -> None:
+        """设置变更 / 手动备份后唤醒，按新间隔重排"""
+        if self._auto_backup_wake is not None:
+            self._auto_backup_wake.set()
+
+    async def _auto_backup_sleep(self, seconds: float) -> None:
+        try:
+            await asyncio.wait_for(
+                self._auto_backup_wake.wait(), timeout=max(1, seconds)
+            )
+        except asyncio.TimeoutError:
+            pass
+
+    async def _auto_backup_loop(self) -> None:
+        """按固定时刻备份（上次备份时间 + 间隔）；保存设置立即按新间隔重排"""
+        self._auto_backup_wake = asyncio.Event()
+        newest = self._list_auto_backups()[:1]
+        if newest:
+            self._auto_backup_last = newest[0]["mtime"]
+        await self._auto_backup_sleep(60)
+        while True:
+            # 先清唤醒标记再读配置：备份期间的保存不会丢
+            self._auto_backup_wake.clear()
+            cfg = self._auto_backup_config()
+            if not cfg["enabled"]:
+                await self._auto_backup_sleep(60)
+                continue
+            due = (self._auto_backup_last or 0) + cfg["interval_hours"] * 3600
+            if time.time() >= due:
+                await self.run_auto_backup()
+                if self._auto_backup_error:
+                    due = time.time() + self.AUTO_BACKUP_RETRY
+                else:
+                    due = self._auto_backup_last + cfg["interval_hours"] * 3600
+            await self._auto_backup_sleep(due - time.time())
+
+    async def _api_backup_auto(self, request: Request) -> JSONResponse:
+        return JSONResponse(self._auto_backup_state())
+
+    async def _api_backup_auto_set(self, request: Request) -> JSONResponse:
+        """保存自动备份设置（启用 / 间隔 / 保留份数 / 目录），保存即生效"""
+        body = await request.json()
+        updates = {}
+        if "enabled" in body:
+            raw = body["enabled"]
+            updates["auto_backup_enabled"] = (
+                raw
+                if isinstance(raw, bool)
+                else str(raw).strip().lower() in ("1", "true", "on", "yes")
+            )
+        for field, key, lo, hi in (
+            ("interval_hours", "auto_backup_interval", 1, 24 * 30),
+            ("keep", "auto_backup_keep", 1, 100),
+        ):
+            if field not in body:
+                continue
+            try:
+                value = int(body[field])
+            except (TypeError, ValueError):
+                value = 0
+            if not lo <= value <= hi:
+                return JSONResponse(
+                    {"error": f"{field} must be between {lo} and {hi}"},
+                    status_code=400,
+                )
+            updates[key] = value
+        if "dir" in body:
+            dir_text = str(body["dir"]).strip()
+            if dir_text:
+                try:
+                    Path(dir_text).expanduser().mkdir(parents=True, exist_ok=True)
+                except Exception as e:
+                    return JSONResponse(
+                        {"error": f"backup dir not writable: {e}"}, status_code=400
+                    )
+            updates["auto_backup_dir"] = dir_text
+        if not updates:
+            return JSONResponse({"error": "nothing to update"}, status_code=400)
+        for key, value in updates.items():
+            self.sdk.config.setConfig(f"Dashboard.{key}", value, immediate=True)
+        self._add_audit_log(
+            "auto_backup_settings",
+            ", ".join(f"{k}={v}" for k, v in updates.items()),
+            request,
+        )
+        self.wake_auto_backup()
+        return JSONResponse({"success": True, **self._auto_backup_state()})
+
+    async def _api_backup_auto_run(self, request: Request) -> JSONResponse:
+        info = await self.run_auto_backup()
+        if not info.get("ok"):
+            return JSONResponse(
+                {"error": info.get("error", "backup failed")}, status_code=500
+            )
+        self.wake_auto_backup()
+        return JSONResponse({"success": True, **self._auto_backup_state()})
+
+    async def _api_backup_auto_file(self, request: Request) -> JSONResponse:
+        path = self._auto_backup_path(request.query_params.get("name", ""))
+        if path is None or not path.is_file():
+            return JSONResponse({"error": "backup not found"}, status_code=404)
+        return FileResponse(path, filename=path.name, media_type="application/json")
+
+    async def _api_backup_auto_delete(self, request: Request) -> JSONResponse:
+        body = await request.json()
+        path = self._auto_backup_path(str(body.get("name", "")))
+        if path is None or not path.is_file():
+            return JSONResponse({"error": "backup not found"}, status_code=404)
+        os.remove(path)
+        self._add_audit_log("auto_backup_delete", path.name, request)
+        return JSONResponse({"success": True, **self._auto_backup_state()})
 
     @staticmethod
     def _backup_config_without_storage(raw: Any) -> dict:
