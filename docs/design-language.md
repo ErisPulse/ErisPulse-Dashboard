@@ -148,7 +148,9 @@
 | 组件 | 规范要点 |
 |---|---|
 | 按钮 `.btn` | radius 10；primary = `--accent-fill` 实底白字；ghost = 透明+边框；hover `-1px` 上浮；cel 下硬阴影按压位移 |
-| 输入 `.ep-input/.ep-select` | radius 10；focus = accent 描边 + 3.5px 柔光环 |
+| 表单输入 `.ep-input/.ep-select` | radius 10；focus = accent 描边 + 3.5px 柔光环 |
+| 卡片头部搜索 | 无边框、直角、透明底；hover / focus-within 使用 `--bg-s`，输入本体不叠加聚焦光环 |
+| 全局搜索面板输入行 | 顶部通栏、直角；与结果列表以底部分隔线相接，圆角和聚焦描边由外层面板承担 |
 | 卡片 `.card` | `--bg-t` + 1px `--bd` + radius 16 + padding 18-20；hover 只加深边框色（可点卡片才上浮）；卡片头 = 标题左 + 操作右，底部 1px 分隔 |
 | 统计卡 `.stat-card` | radius 14；数值 `--tx-p` 大字重 + 标签 `--tx-t` 小字 |
 | 徽标/Chip | 胶囊 999；语义色三件套（低透明底+同色边+实色字） |
