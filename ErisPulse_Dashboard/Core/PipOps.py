@@ -39,6 +39,7 @@ class PipOpsMixin:
             if info and info.get("installed_version") == "pending" and not info.get("dist_name"):
                 asyncio.run_coroutine_threadsafe(pm.remove_git_package(gp), loop)
 
+    @staticmethod
     def _parse_installed_dists(lines) -> list:
         """
         从 pip 输出解析本次实际安装的发行名（"Successfully installed ..." 行）
