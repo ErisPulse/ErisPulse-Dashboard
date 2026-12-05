@@ -7,6 +7,19 @@
 
 ---
 
+## [2.9.1] - 2026/12/05
+
+**版本摘要**
+修复 2.9.0 的包管理安装回调崩溃：`PipOpsMixin._parse_installed_dists` 漏写 `@staticmethod`，git 直装 / 升级 / 离线安装成功后的回调在组合类上调用时把实例吞进参数，报 "takes 1 positional argument but 2 were given"，任务显示失败。
+
+**升级建议**
+- **强烈建议升级**：2.9.0 用户在包管理页安装 / 升级 Git 直装包与离线包会稳定失败，装完后热重载也不触发
+
+### 修复
+
+- @YingXinche
+  - 修正 `PipOpsMixin._parse_installed_dists` 漏写 `@staticmethod`：该无 self 前缀的方法组合进主模块后，`self.xxx(lines)` 会把实例塞进 lines 形参、真正参数变多余，git 直装 / 升级 / 离线安装的成功回调因此报 "takes 1 positional argument but 2 were given" 并标记任务失败；补装饰器并加绑定回归测试（类访问 / 实例访问 / 组合子类三路径 + 解析表）
+
 ## [2.9.0] - 2026/12/03
 
 **版本摘要**
