@@ -63,33 +63,53 @@ export async function _getCfgTomlMod() {
   return _cfgTomlMod;
 }
 
+// 初始化中的 Promise：ensureCodeMirror 是异步的，并发调用（进页加载 + 切到源码
+// 视图）会在 await 间隙各建一份编辑器，DOM 里叠出两个内容块
+var _cfgSourceCMPending = null;
+
 export async function _ensureCfgSourceCM() {
   if (_cfgSourceCM) return _cfgSourceCM;
-  var ta = document.getElementById("configSourceEditor");
-  if (!ta) return null;
-  if (typeof CodeMirror === "undefined") {
-    if (!window.ensureCodeMirror) return null;
-    try { await window.ensureCodeMirror(); } catch (e) { return null; }
-  }
-  _cfgSourceCM = CodeMirror.fromTextArea(ta, {
-    mode: "toml",
-    theme: _cfgEditorTheme(),
-    lineNumbers: true,
-    matchBrackets: true,
-    autoCloseBrackets: true,
-    lineWrapping: true,
-    tabSize: 4,
-    indentUnit: 4,
-  });
-  _cfgSourceCM.setSize("100%", "500px");
-  // 设置页编辑器偏好（主题/字号/缩进）需要触达实例，模块私有变量经 window 暴露
-  window._cfgSourceCM = _cfgSourceCM;
-  _cfgSourceCM.on("change", function () {
-    _cfgSourceDirty = true;
-    clearTimeout(_cfgValidateTimer);
-    _cfgValidateTimer = setTimeout(_validateCfgToml, 300);
-  });
-  return _cfgSourceCM;
+  if (_cfgSourceCMPending) return _cfgSourceCMPending;
+  _cfgSourceCMPending = (async function () {
+    try {
+      var ta = document.getElementById("configSourceEditor");
+      if (!ta) return null;
+      if (typeof CodeMirror === "undefined") {
+        if (!window.ensureCodeMirror) return null;
+        try { await window.ensureCodeMirror(); } catch (e) { return null; }
+      }
+      if (_cfgSourceCM) return _cfgSourceCM; // 加载期间别处已建好
+      // 残留清理：模块重载后 textarea 旁可能留着上一轮的编辑器
+      var host = ta.parentElement;
+      if (host) {
+        host.querySelectorAll(".CodeMirror").forEach(function (el) {
+          el.remove();
+        });
+      }
+      _cfgSourceCM = CodeMirror.fromTextArea(ta, {
+        mode: "toml",
+        theme: _cfgEditorTheme(),
+        lineNumbers: true,
+        matchBrackets: true,
+        autoCloseBrackets: true,
+        lineWrapping: true,
+        tabSize: 4,
+        indentUnit: 4,
+      });
+      _cfgSourceCM.setSize("100%", "500px");
+      // 设置页编辑器偏好（主题/字号/缩进）需要触达实例，模块私有变量经 window 暴露
+      window._cfgSourceCM = _cfgSourceCM;
+      _cfgSourceCM.on("change", function () {
+        _cfgSourceDirty = true;
+        clearTimeout(_cfgValidateTimer);
+        _cfgValidateTimer = setTimeout(_validateCfgToml, 300);
+      });
+      return _cfgSourceCM;
+    } finally {
+      _cfgSourceCMPending = null;
+    }
+  })();
+  return _cfgSourceCMPending;
 }
 
 export async function _validateCfgToml() {
