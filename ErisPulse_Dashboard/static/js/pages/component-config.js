@@ -756,7 +756,7 @@ var _cfgWidgets = {
       esc(JSON.stringify(obj)) +
       '"' +
       (ctx.fieldSave ? ' data-mssave="' + esc(ctx.saveFn) + '"' : "") +
-      ">"
+      "></div>"
     );
   },
 
@@ -794,7 +794,7 @@ var _cfgWidgets = {
       (ctx.fieldSave ? ' data-mssave="' + esc(ctx.saveFn) + '"' : "") +
       ' data-item-schema="' +
       esc(JSON.stringify(item)) +
-      '">'
+      '"></div>'
     );
   },
 };
