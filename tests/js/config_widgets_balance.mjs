@@ -116,6 +116,25 @@ for (const w of ["list", "kv", "multiselect"]) {
   }
 }
 
+// ── 2.5 对象类型字段：json 别名 / 未声明控件 / text 兜底都不得出现 [object Object] ──
+{
+  const schema = {
+    declared: { type: "object", widget: "json", description: "TTS 声明的 json 控件" },
+    undeclared: { type: "object", description: "未声明控件的对象字段" },
+    asText: { type: "object", widget: "text", description: "声明成 text 的对象字段" },
+  };
+  const html = render(schema, {
+    declared: { timeout: 30 },
+    undeclared: { host: "x" },
+    asText: { nested: { a: 1 } },
+  });
+  check("对象字段不出现 [object Object]", !html.includes("[object Object]"), "出现了");
+  check("json 别名渲染成 kv 编辑器", html.includes('data-kvgroup="T.declared"'), "");
+  check("未声明控件的对象字段也走 kv", html.includes('data-kvgroup="T.undeclared"'), "");
+  check("声明 text 的对象字段渲染为 JSON 文本", html.includes("\"nested\"") || html.includes("nested"), "值被 String() 了");
+  check("kv 值列按 JSON 还原类型", html.includes('value="30"'), "数字值变成了字符串");
+}
+
 // ── 3. 多字段混合（复刻文档里字段多的模块）──
 {
   const fields = {};
