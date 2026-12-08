@@ -39,3 +39,43 @@ def test_demo_accepts_any_token():
     body = re.search(r"(?s)API_MAP\['/api/auth'\]\s*=\s*function.*?\n    \};", src).group(0)
     assert "token === DEMO_TOKEN" not in body, "登录仍在比对固定令牌"
     assert "body.token" in body and "success: true" in body
+
+
+def _backend_dsl():
+    """按文件路径装载 ApiDsl，不触发 SDK 导入"""
+    import importlib.util
+    import sys
+    import types
+
+    core_dir = MOCK.parents[1] / "ErisPulse_Dashboard" / "Core"
+    pkg = types.ModuleType("ErisPulse_Dashboard")
+    pkg.__path__ = [str(core_dir.parent)]
+    core = types.ModuleType("ErisPulse_Dashboard.Core")
+    core.__path__ = [str(core_dir)]
+    sys.modules.setdefault("ErisPulse_Dashboard", pkg)
+    sys.modules.setdefault("ErisPulse_Dashboard.Core", core)
+    spec = importlib.util.spec_from_file_location("ErisPulse_Dashboard.Core.ApiDsl", core_dir / "ApiDsl.py")
+    mod = sys.modules.get(spec.name)
+    if mod is None:
+        mod = importlib.util.module_from_spec(spec)
+        sys.modules[spec.name] = mod
+        spec.loader.exec_module(mod)
+    return mod
+
+
+def test_dsl_mock_lists_match_backend():
+    """演示环境的出站清单要与后端自省结果对得上，否则演示页和真实页长得不一样。"""
+    src = MOCK.read_text(encoding="utf-8")
+    dsl = _backend_dsl()
+    actions = re.search(r"var _dslApiActions = \[(.*?)\n    \];", src, re.S).group(1)
+    mocked = dict(re.findall(r"\{ name: '([a-z_]+)', group: '(\w+)'", actions))
+    assert mocked, "mock 里没找到标准动作清单"
+    for name, group in mocked.items():
+        assert name in dsl._ACTION_META, "mock 里有后端不认识的动作：%s" % name
+        assert dsl._ACTION_META[name][0] == group, "%s 的分组不一致：mock=%s 后端=%s" % (
+            name,
+            group,
+            dsl._ACTION_META[name][0],
+        )
+    sends = re.search(r"var _dslSendMethods = \[(.*?)\n    \];", src, re.S).group(1)
+    assert re.findall(r"\{ name: '(\w+)', standard: true", sends) == list(dsl._STANDARD_SENDS)
