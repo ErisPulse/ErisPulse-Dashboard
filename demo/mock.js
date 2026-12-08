@@ -37,7 +37,8 @@
         '帮我查一下天气', '/echo Hello World', '今天吃什么好呢？', '测试消息',
         '收到！', '好的好的', '了解一下', '看看这个', '666', '牛啊'
     ];
-    var NOTICE_TYPES = ['group_increase', 'group_decrease', 'friend_add', 'group_ban', 'group_admin'];
+    // 通知事件 detail_type 为语义子类型（见 SDK event-conversion.md）
+    var NOTICE_TYPES = ['group_member_increase', 'group_member_decrease', 'friend_increase', 'friend_decrease', 'group_ban', 'group_admin'];
     var REQUEST_TYPES = ['friend', 'group_invite'];
     var META_TYPES = ['heartbeat', 'lifecycle'];
     var LOG_MODULES = ['Dashboard', 'Core', 'HelpModule', 'Cron', 'Weather', 'OpenAI', 'Server', 'Adapter.onebot11', 'Adapter.telegram'];
@@ -91,7 +92,7 @@
                 sub_type: '',
                 self_id: 'bot_' + _r(1, 5),
                 user_id: _pick(USERS),
-                group_id: detailType === 'group' || detailType === 'group_increase' ? _pick(GROUPS) : '',
+                group_id: detailType === 'group' || detailType === 'group_member_increase' ? _pick(GROUPS) : '',
                 alt_message: altMessage
             });
         }
@@ -301,11 +302,14 @@ var _FRAMEWORK_VERSIONS = ["2.12.2", "2.12.1", "2.12.0", "2.11.2", "2.11.1", "2.
         var params = new URLSearchParams(url.split('?')[1] || '');
         var type = params.get('type') || '';
         var platform = params.get('platform') || '';
+        var session = params.get('session') || '';
         var limit = parseInt(params.get('limit') || '100');
         var filtered = _mockEvents;
         if (type) filtered = filtered.filter(function (e) { return e.type === type; });
         if (platform) filtered = filtered.filter(function (e) { return e.platform === platform; });
-        return _json({ events: filtered.slice(-limit), total_count: _mockEvents.length + 565 });
+        // 会话维度（收件箱「事件」标签）：口径同后端 _event_in_session
+        if (session) filtered = filtered.filter(function (e) { return _eventInSession(e, session); });
+        return _json({ events: filtered.slice(-limit), total: filtered.length, total_count: _mockEvents.length + 565 });
     };
 
     API_MAP['/api/events/clear'] = function () {
@@ -537,12 +541,192 @@ var _FRAMEWORK_VERSIONS = ["2.12.2", "2.12.1", "2.12.0", "2.11.2", "2.11.1", "2.
             { id: 'key_viewer', name: '只读密钥', role: 'viewer', enabled: true, value_masked: 'epk_9X****Aq', pages: ['dashboard', 'bots'] }
         ] });
     };
-    API_MAP['/api/transcript'] = function () { return _json({ supported: true, session: 'demo', n: 0, messages: [] }); };
+    // ── 会话收件箱：按真实会话键（platform:detail_type:target_id）造数；
+    //    长目标 ID / 长事件 ID 用于暴露窄屏下的溢出回归 ──
+    var _trBots = { SnowLuma: ['bot_001', 'bot_002'], Yunhu: ['bot_001', 'bot_002'], Telegram: ['bot_001'], Discord: ['bot_001'] };
+    var _trDefs = [
+        { platform: 'SnowLuma', detail_type: 'group', target_id: '630821131', users: ['小雪', '阿澈', 'Luna', '逐风'], texts: ['今晚开黑吗', '/weather 上海', '哈哈哈哈哈', '有人看过新番吗', '/help', '这个机器人怎么用'] },
+        { platform: 'SnowLuma', detail_type: 'private', target_id: '2954130853', users: ['星野'], texts: ['/status', '在吗', '帮我查一下天气'] },
+        { platform: 'Yunhu', detail_type: 'group', target_id: '8352726193824123', users: ['樱井', 'Mochi', '凯'], texts: ['周报记得交', '/echo hi', '收到', '明天几点开会'] },
+        { platform: 'Telegram', detail_type: 'private', target_id: '6012345678', users: ['Alex'], texts: ['hello bot', '/ping'] },
+        { platform: 'Discord', detail_type: 'channel', target_id: '112233445566778899', users: ['kaede', 'rin'], texts: ['anyone here?', '/help'] }
+    ];
+    function _trMid(i) { return 'message:mid:' + ('0000000000000000' + (i * 7919 + 1234567).toString(16)).slice(-16); }
+    function _trKey(def) { return def.platform + ':' + def.detail_type + ':' + def.target_id; }
+    var _trMsgs = {};
+    _trDefs.forEach(function (def, si) {
+        var arr = [];
+        var n = 6 + si * 2;
+        for (var i = 0; i < n; i++) {
+            var isBot = i % 3 === 2;
+            var bot = _trBots[def.platform][i % _trBots[def.platform].length];
+            arr.push({
+                session_key: _trKey(def),
+                event_id: 'evt_01J8Z3K4M5P6Q7R8S9T0U1V2WX' + si + i,
+                role: isBot ? 'bot' : 'user',
+                sender: isBot ? bot : 'user_' + ((i * 37 + si * 11) % 900 + 100),
+                text: isBot ? '已收到：' + def.texts[i % def.texts.length] : def.texts[i % def.texts.length],
+                meta: { nickname: isBot ? def.platform + 'Bot' : def.users[i % def.users.length], self_id: bot, message_id: _trMid(i + si * 10) },
+                ts: NOW - (n - i) * 421
+            });
+        }
+        _trMsgs[_trKey(def)] = arr;
+        // 会话事件（收件箱「事件」标签）：入站消息 + 群成员变动 + 心跳
+        var targetField = def.detail_type === 'private' ? 'user_id' : (def.detail_type === 'channel' ? 'channel_id' : 'group_id');
+        [
+            { type: 'message', detail_type: def.detail_type, alt_message: def.texts[0], offset: 3600 },
+            { type: 'notice', detail_type: 'group_member_increase', alt_message: 'group_member_increase', offset: 1800 },
+            { type: 'meta', detail_type: 'heartbeat', alt_message: 'heartbeat', offset: 60 }
+        ].forEach(function (spec) {
+            var ev = { id: 'evt_' + _r(10000, 99999), time: NOW - spec.offset, type: spec.type, detail_type: spec.detail_type, platform: def.platform, sub_type: '', self_id: _trBots[def.platform][0], user_id: def.users.length ? 'user_' + ((si * 53) % 900 + 100) : '', group_id: '', alt_message: spec.alt_message };
+            if (spec.type !== 'meta') ev[targetField] = def.target_id;
+            _mockEvents.push(ev);
+        });
+    });
+    _mockEvents.sort(function (a, b) { return a.time - b.time; });
+    function _eventInSession(e, session) {
+        var s = String(session || ''), a = s.indexOf(':'), b = s.indexOf(':', a + 1);
+        if (a < 0 || b < 0) return false;
+        var platform = s.slice(0, a), dt = s.slice(a + 1, b).toLowerCase(), target = s.slice(b + 1);
+        if (String(e.platform || '') !== platform) return false;
+        if (dt === 'private' || dt === 'user') return String(e.user_id || '') === target;
+        return target === String(e.group_id || '') || target === String(e.channel_id || '');
+    }
+    function _qs(url, key, dflt) {
+        var v = new URLSearchParams(url.split('?')[1] || '').get(key);
+        return v == null ? dflt : v;
+    }
+    API_MAP['/api/transcript'] = function (opts, url) {
+        var session = _qs(url, 'session', '');
+        var n = parseInt(_qs(url, 'n', '100'), 10);
+        var msgs = _trMsgs[session] || [];
+        return _json({ supported: true, session: session, n: n, messages: msgs.slice(-n) });
+    };
     API_MAP['/api/transcript/info'] = function () { return _json({ supported: true, enabled: true, max_per_session: 200, ttl_hours: 24, overridden: false }); };
     API_MAP['/api/transcript/retention'] = function () { return _json({ supported: true, retention: { max_per_session: 200, ttl_hours: 24 } }); };
-    API_MAP['/api/transcript/sessions'] = function () { return _json({ supported: true, sessions: [] }); };
-    API_MAP['/api/transcript/trace'] = function () { return _json({ supported: true, chain: [] }); };
-    API_MAP['/api/transcript/clear'] = function () { return _json({ success: true, removed: 0 }); };
+    API_MAP['/api/transcript/sessions'] = function (opts, url) {
+        var hours = parseFloat(_qs(url, 'hours', '24'));
+        var sessions = _trDefs.map(function (def) {
+            var msgs = _trMsgs[_trKey(def)];
+            var last = msgs[msgs.length - 1] || {};
+            return { session_key: _trKey(def), platform: def.platform, detail_type: def.detail_type, target_id: def.target_id, count: msgs.length, last_ts: last.ts || 0, summary: last.text || '', last_role: last.role || '' };
+        }).filter(function (s) { return s.last_ts >= NOW - hours * 3600; });
+        return _json({ supported: true, hours: hours, sessions: sessions });
+    };
+    API_MAP['/api/transcript/trace'] = function (opts, url) {
+        var trace = _qs(url, 'trace_id', '');
+        var hits = [];
+        Object.keys(_trMsgs).forEach(function (key) {
+            var msgs = _trMsgs[key];
+            msgs.forEach(function (m, i) {
+                if (m.event_id === trace) hits = hits.concat(msgs.slice(i, i + 2));
+            });
+        });
+        return _json({ supported: true, trace_id: trace, messages: hits });
+    };
+    API_MAP['/api/transcript/clear'] = function (opts) {
+        var b = {}; try { b = JSON.parse((opts && opts.body) || '{}'); } catch (e) {}
+        var removed = (_trMsgs[b.session] || []).length;
+        _trMsgs[b.session] = [];
+        return _json({ success: true, removed: removed });
+    };
+    // ── 出站 DSL：清单按后端签名自省的结果造形（标准发送方法 + 标准动作）；
+    //    Telegram 追加平台扩展方法，演示"框架有、清单里就有" ──
+    var _dslSendMethods = [
+        { name: 'Text', standard: true, args: [{ name: 'text', type: 'string', required: true }] },
+        { name: 'Image', standard: true, args: [{ name: 'file', type: 'string', required: true }] },
+        { name: 'Voice', standard: true, args: [{ name: 'file', type: 'string', required: true }] },
+        { name: 'Video', standard: true, args: [{ name: 'file', type: 'string', required: true }] },
+        { name: 'File', standard: true, args: [{ name: 'file', type: 'string', required: true }, { name: 'filename', type: 'string', required: false }] },
+        { name: 'Location', standard: true, args: [{ name: 'latitude', type: 'number', required: true }, { name: 'longitude', type: 'number', required: true }, { name: 'title', type: 'string', required: false, default: '' }, { name: 'content', type: 'string', required: false, default: '' }] },
+        { name: 'Raw_ob12', standard: true, args: [{ name: 'message', type: 'json', required: true }] }
+    ];
+    var _dslApiActions = [
+        { name: 'get_self_info', group: 'user', danger: false, args: [] },
+        { name: 'get_user_info', group: 'user', danger: false, args: [{ name: 'user_id', type: 'string', required: true }] },
+        { name: 'get_friend_list', group: 'user', danger: false, args: [] },
+        { name: 'get_group_info', group: 'group', danger: false, args: [{ name: 'group_id', type: 'string', required: true }] },
+        { name: 'get_group_list', group: 'group', danger: false, args: [] },
+        { name: 'get_group_member_info', group: 'group', danger: false, args: [{ name: 'group_id', type: 'string', required: true }, { name: 'user_id', type: 'string', required: true }] },
+        { name: 'get_group_member_list', group: 'group', danger: false, args: [{ name: 'group_id', type: 'string', required: true }] },
+        { name: 'set_group_name', group: 'group', danger: true, args: [{ name: 'group_id', type: 'string', required: true }, { name: 'group_name', type: 'string', required: true }] },
+        { name: 'leave_group', group: 'group', danger: true, args: [{ name: 'group_id', type: 'string', required: true }] },
+        { name: 'get_guild_info', group: 'guild', danger: false, args: [{ name: 'guild_id', type: 'string', required: true }] },
+        { name: 'get_guild_list', group: 'guild', danger: false, args: [] },
+        { name: 'get_guild_member_list', group: 'guild', danger: false, args: [{ name: 'guild_id', type: 'string', required: true }] },
+        { name: 'leave_guild', group: 'guild', danger: true, args: [{ name: 'guild_id', type: 'string', required: true }] },
+        { name: 'get_channel_info', group: 'channel', danger: false, args: [{ name: 'guild_id', type: 'string', required: true }, { name: 'channel_id', type: 'string', required: true }] },
+        { name: 'get_channel_list', group: 'channel', danger: false, args: [{ name: 'guild_id', type: 'string', required: true }, { name: 'joined_only', type: 'boolean', required: false, default: false }] },
+        { name: 'get_channel_member_list', group: 'channel', danger: false, args: [{ name: 'guild_id', type: 'string', required: true }, { name: 'channel_id', type: 'string', required: true }] },
+        { name: 'leave_channel', group: 'channel', danger: true, args: [{ name: 'guild_id', type: 'string', required: true }, { name: 'channel_id', type: 'string', required: true }] },
+        { name: 'delete_message', group: 'message', danger: true, args: [{ name: 'message_id', type: 'string', required: true }] },
+        { name: 'get_status', group: 'meta', danger: false, args: [] },
+        { name: 'get_version', group: 'meta', danger: false, args: [] },
+        { name: 'get_supported_actions', group: 'meta', danger: false, args: [] },
+        { name: 'get_latest_events', group: 'meta', danger: false, args: [{ name: 'limit', type: 'number', required: false, default: 0 }, { name: 'timeout', type: 'number', required: false, default: 0 }] }
+    ];
+    var _dslAccounts = {
+        SnowLuma: [{ name: 'default', enabled: true }, { name: 'backup', enabled: false }],
+        Yunhu: [{ name: 'bot_001', enabled: true }, { name: 'bot_002', enabled: true }],
+        Telegram: [{ name: 'bot_001', enabled: true }],
+        Discord: [{ name: 'bot_001', enabled: true }]
+    };
+    function _dslErr(status, data) {
+        return new Promise(function (resolve) {
+            resolve(new Response(JSON.stringify(data), { status: status, headers: { 'Content-Type': 'application/json' } }));
+        });
+    }
+    API_MAP['/api/dsl/capabilities'] = function (opts, url) {
+        var platform = _qs(url, 'platform', '');
+        var accounts = _dslAccounts[platform] || [];
+        var sends = _dslSendMethods.slice();
+        if (platform === 'Telegram') sends.push({ name: 'Sticker', standard: false, args: [{ name: 'file_id', type: 'string', required: true }] });
+        return _json({
+            platform: platform,
+            available: !platform || accounts.length > 0,
+            running: platform !== 'Kook',
+            accounts: accounts,
+            send_methods: accounts.length ? sends : [],
+            api_actions: accounts.length ? _dslApiActions : []
+        });
+    };
+    API_MAP['/api/dsl/send'] = function (opts) {
+        var b = {}; try { b = JSON.parse((opts && opts.body) || '{}'); } catch (e) {}
+        var session = String(b.session || ''), method = String(b.method || 'Text');
+        var parts = session.split(':');
+        if (parts.length !== 3 || !parts[2]) return _dslErr(400, { error: 'invalid session (expect platform:detail_type:target_id)', session: session });
+        if (!_dslAccounts[parts[0]]) return _dslErr(404, { error: 'adapter not available', platform: parts[0] });
+        var known = _dslSendMethods.map(function (m) { return m.name; }).concat(parts[0] === 'Telegram' ? ['Sticker'] : []);
+        if (known.indexOf(method) < 0) return _dslErr(400, { error: 'unsupported send method: ' + method, method: method });
+        var args = b.args || {};
+        if (method === 'Text' && !args.text) return _dslErr(400, { error: 'missing required argument(s): text', method: method });
+        var account = b.account_id || (_dslAccounts[parts[0]][0] || {}).name || '';
+        var mid = _trMid(Date.now() % 100000);
+        var list = _trMsgs[session] = _trMsgs[session] || [];
+        list.push({ session_key: session, event_id: 'evt_out_' + _r(10000, 99999), role: 'bot', sender: account, text: method === 'Text' ? args.text : '[' + method + ']', meta: { self_id: account, message_id: mid, module: 'Dashboard' }, ts: Date.now() / 1000 });
+        return _json({ success: true, session: session, method: method, result: { status: 'ok', retcode: 0, data: null, message_id: mid, message: '' } });
+    };
+    API_MAP['/api/dsl/api'] = function (opts) {
+        var b = {}; try { b = JSON.parse((opts && opts.body) || '{}'); } catch (e) {}
+        var platform = String(b.platform || ''), action = String(b.action || ''), params = b.params || {};
+        if (!platform || !action) return _dslErr(400, { error: 'platform and action are required' });
+        if (!_dslAccounts[platform]) return _dslErr(404, { error: 'adapter not available', platform: platform });
+        var data = {};
+        switch (action) {
+            case 'get_self_info': data = { user_id: 'bot_001', user_name: platform + 'Bot', user_displayname: platform + ' Bot' }; break;
+            case 'get_user_info': data = { user_id: params.user_id, user_name: '小雪', user_displayname: '小雪', user_remark: '' }; break;
+            case 'get_friend_list': data = [{ user_id: 'user_101', user_name: '星野' }, { user_id: 'user_202', user_name: 'Luna' }]; break;
+            case 'get_group_info': data = { group_id: params.group_id, group_name: '深夜开黑群', member_count: 128, max_member_count: 500 }; break;
+            case 'get_group_list': data = [{ group_id: '630821131', group_name: '深夜开黑群', member_count: 128 }, { group_id: '8352726193824123', group_name: '周报群', member_count: 12 }]; break;
+            case 'get_group_member_info': data = { user_id: params.user_id, user_name: '小雪', user_displayname: '小雪' }; break;
+            case 'get_group_member_list': data = [{ user_id: 'user_101', user_name: '小雪', user_displayname: '小雪' }]; break;
+            case 'get_status': data = { good: true, bots: [{ self: { platform: platform, user_id: 'bot_001' }, online: true }] }; break;
+            case 'get_version': data = { impl: 'ErisPulse-' + platform, version: '4.2.0', onebot_version: '12' }; break;
+            case 'get_supported_actions': data = _dslApiActions.map(function (a) { return a.name; }); break;
+            default: data = { action: action, params: params };
+        }
+        return _json({ success: true, platform: platform, action: action, result: { status: 'ok', retcode: 0, data: data, message_id: '', message: '' } });
+    };
     API_MAP['/api/ownership'] = function () { return _json({ supported: true, owners: [], orphans: [] }); };
 
     API_MAP['/api/packages/git'] = function () {
@@ -704,17 +888,38 @@ var _FRAMEWORK_VERSIONS = ["2.12.2", "2.12.1", "2.12.0", "2.11.2", "2.11.1", "2.
         return _json({ success: true, token: tk });
     };
 
-    API_MAP['/api/builder/validate'] = function () { return _json({ valid: true }); };
-    API_MAP['/api/builder/submit'] = function () { return _json({ success: true }); };
+    // 事件构建器：校验口径同后端 _api_builder_validate（必填字段 + 10 位时间戳）；
+    // 提交后事件进入事件流，演示"构建 → 注入 → 事件流可见"的闭环
+    API_MAP['/api/builder/validate'] = function (opts) {
+        var b = {}; try { b = JSON.parse((opts && opts.body) || '{}'); } catch (e) {}
+        var required = { message: ['message', 'alt_message', 'user_id'], notice: ['user_id'], request: ['user_id', 'comment'], meta: [] }[b.type];
+        if (!required) return _json({ valid: false, errors: ['未知的事件类型: ' + b.type] });
+        var errors = required.filter(function (f) { return b[f] == null || b[f] === ''; }).map(function (f) { return '缺少必填字段: ' + f; });
+        if (b.time != null && !/^\d{10}$/.test(String(b.time))) errors.push('时间戳格式不正确（应为 10 位 Unix 时间戳）');
+        return _json({ valid: errors.length === 0, errors: errors, warnings: [] });
+    };
+    API_MAP['/api/builder/submit'] = function (opts) {
+        var b = {}; try { b = JSON.parse((opts && opts.body) || '{}'); } catch (e) {}
+        var required = { message: ['message', 'alt_message', 'user_id'], notice: ['user_id'], request: ['user_id', 'comment'], meta: [] }[b.type] || null;
+        if (!required) return _dslErr(400, { success: false, errors: ['未知的事件类型: ' + b.type] });
+        var errors = required.filter(function (f) { return b[f] == null || b[f] === ''; }).map(function (f) { return '缺少必填字段: ' + f; });
+        if (errors.length) return _dslErr(400, { success: false, errors: errors });
+        _mockEvents.push(Object.assign({ id: 'evt_' + _r(10000, 99999), time: Math.floor(Date.now() / 1000) }, b));
+        return _json({ success: true, message: '事件已提交' });
+    };
     API_MAP['/api/builder/segments'] = function () {
         return _json({
-            segments: [
-                { type: 'text', name: '文本', fields: [{ key: 'text', label: '文本内容', type: 'string' }] },
-                { type: 'image', name: '图片', fields: [{ key: 'file', label: '图片URL', type: 'string' }] },
-                { type: 'at', name: '@', fields: [{ key: 'user_id', label: '用户ID', type: 'string' }] },
-                { type: 'reply', name: '回复', fields: [{ key: 'message_id', label: '消息ID', type: 'string' }] },
-                { type: 'face', name: '表情', fields: [{ key: 'id', label: '表情ID', type: 'string' }] }
-            ]
+            standard_segments: [
+                { type: 'text', name: '文本', fields: [{ name: 'text', type: 'string', required: true }] },
+                { type: 'mention', name: '@用户', fields: [{ name: 'user_id', type: 'string', required: true }, { name: 'user_name', type: 'string', required: false }] },
+                { type: 'mention_all', name: '@全体', fields: [] },
+                { type: 'image', name: '图片', fields: [{ name: 'file', type: 'string', required: true }] },
+                { type: 'reply', name: '回复', fields: [{ name: 'message_id', type: 'string', required: true }] }
+            ],
+            platform_segments: {
+                yunhu: [{ type: 'yunhu_form', name: '表单', fields: [{ name: 'form_id', type: 'string' }] }],
+                telegram: [{ type: 'telegram_sticker', name: '贴纸', fields: [{ name: 'file_id', type: 'string' }] }]
+            }
         });
     };
 
@@ -1358,16 +1563,19 @@ var _FRAMEWORK_VERSIONS = ["2.12.2", "2.12.1", "2.12.0", "2.11.2", "2.11.1", "2.
                 if (init && init.method === 'PUT') return _json({ success: true });
                 return _json(mCfg);
             }
-            var handler = null;
-            // PUT /api/commands/{name}（保存命令编辑）：按前缀会误命中列表键，先拦
+            // PUT /api/commands/{name}（保存命令编辑）：会落到前缀键 /api/commands（列表），先拦
             if (init && init.method === 'PUT' && matchPath.indexOf('/api/commands/') === 0) {
                 return _json({ success: true });
             }
-            for (var key in API_MAP) {
-                if (matchPath === key || matchPath.indexOf(key + '/') === 0) {
-                    handler = API_MAP[key];
-                    break;
+            // 精确匹配优先，再退最长前缀：按注册顺序做前缀匹配会让先注册的
+            // /api/transcript 抢走 /api/transcript/info 等子路由（收件箱恒为"未启用"）
+            var handler = API_MAP[matchPath] || null;
+            if (!handler) {
+                var best = '';
+                for (var key in API_MAP) {
+                    if (matchPath.indexOf(key + '/') === 0 && key.length > best.length) best = key;
                 }
+                if (best) handler = API_MAP[best];
             }
             if (handler) {
                 return handler(init || {}, input);
