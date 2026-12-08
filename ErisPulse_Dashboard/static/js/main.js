@@ -192,6 +192,8 @@ for (const ns of __namespaces) Object.assign(window, ns);
     const boot = () => {
       authed = true;
       document.querySelector(".app").classList.add("authed");
+      // 页面外壳：给每页包上唯一的滚动容器（默认首页不经 go()，必须在这里兜住）
+      if (typeof ensureAllPageBodies === "function") ensureAllPageBodies();
       // 只读密钥：隐藏无权导航项（页面级白名单）
       if (typeof applyNavGuard === "function") applyNavGuard();
       dismissSplash();
