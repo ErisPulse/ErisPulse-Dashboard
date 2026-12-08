@@ -114,6 +114,22 @@ class TestTranscriptLayout:
         banner = re.search(r"\.tr-trace-banner\s*\{([^}]*)\}", css).group(1)
         assert "flex-wrap: wrap" in banner
 
+    def test_typing_state_never_fixes_list_height(self):
+        """键盘态只能降低最小高度：钉死高度会在状态残留时让卡片下半截全空。
+
+        曾经 `.tr-typing .transcript-msg-list { flex: 0 0 auto; height: 88px }`：
+        点过发送区里的下拉（mousedown 被 preventDefault，焦点不转移）后 class 卡住，
+        消息列表永远只剩一条，发送区下方空一大块。
+        """
+        css = self._css()
+        block = re.search(r"\.transcript-layout\.tr-typing \.transcript-msg-list\s*\{([^}]*)\}", css).group(1)
+        assert "height:" not in block.replace("min-height:", ""), "键盘态不能给列表定高"
+        assert "flex:" not in block, "键盘态不能改 flex 基准，列表必须继续吃满剩余高度"
+        assert "min-height: 48px" in block
+        js = (STATIC / "js" / "pages" / "transcript.js").read_text(encoding="utf-8")
+        assert 'pointerdown' in js, "软键盘被系统收起时不一定有 blur，需要点发送区以外的兜底"
+        assert 'input.addEventListener("focus"' in js, "只有正文输入框聚焦才算输入态（点下拉按钮不算）"
+
 
 class TestMarkupScriptContract:
     """transcript.js / events.js 里按 id 取的节点必须真实存在（拼错或改名会静默失效）"""
