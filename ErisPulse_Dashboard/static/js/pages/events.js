@@ -650,7 +650,8 @@ function applyBuilderPrefill() {
     detailSel.value = want;
     builderState.detailType = want;
   }
-  // 默认补一条文本段：桌面端光标直接落在文本框，窄屏滚到会话信息处（不自动拉起键盘）
+  // 默认补一条文本段：桌面端光标直接落在文本框；窄屏滚到要编辑的文本框（会话信息紧挨其上），
+  // 不自动聚焦——免得拉起键盘
   var segBox = document.getElementById("messageSegments");
   var segTypes =
     (window.messageSegmentTypes && window.messageSegmentTypes.standard_segments) || [];
@@ -659,8 +660,8 @@ function applyBuilderPrefill() {
     var firstInput = segBox.querySelector("input");
     if (window.matchMedia("(min-width: 861px)").matches) {
       if (firstInput) firstInput.focus({ preventScroll: true }); // 不带动页面滚动，工具条留在视野里
-    } else if (sessionId) {
-      sessionId.scrollIntoView({ block: "center" });
+    } else if (firstInput) {
+      firstInput.scrollIntoView({ block: "center" });
     }
   }
   updateEventPreview();
