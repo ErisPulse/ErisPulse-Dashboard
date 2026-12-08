@@ -142,9 +142,13 @@
     padding: 14px 20px 20px;
 }
 
-/* 显示密度：紧凑模式 */
-[data-density="compact"] .page {
-    padding: 18px 20px;
+/* 显示密度：紧凑模式（页面留白走 layout.css 外壳的 --page-gx/--page-gy，
+   不再给 .page 写 padding——那会和外壳留白叠加成双层） */
+@media (min-width: 1024px) {
+    [data-density="compact"] .page {
+        --page-gx: 20px;
+        --page-gy: 18px;
+    }
 }
 [data-density="compact"] .card-header {
     padding: 12px 18px;
