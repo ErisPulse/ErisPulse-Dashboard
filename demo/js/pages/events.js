@@ -413,6 +413,7 @@ export async function initEventBuilder() {
   updateDetailTypeOptions();
   updateEventPreview();
   await loadMessageSegmentTypes();
+  applyBuilderPrefill(); // 默认文本段要等消息段类型就位才能补
 }
 
 export async function loadPlatforms() {
@@ -429,6 +430,8 @@ export async function loadPlatforms() {
     opt.textContent = p.platform;
     select.appendChild(opt);
   });
+  window._builderPlatformsLoaded = true;
+  applyBuilderPrefill(); // 收件箱带来的会话预填：平台下拉填完才能落值
 }
 
 export async function loadBotsForPlatform(platform) {
@@ -587,9 +590,106 @@ export function removeOptionalField(btn) {
 
 export async function loadMessageSegmentTypes() {
   const d = await api("/api/builder/segments");
+  window._builderSegmentsLoaded = true; // 失败也算就位：预填流程据此判定可以收尾
   if (!d) return;
 
   window.messageSegmentTypes = d;
+}
+
+/* ═══ 与收件箱互跳：入站构建 ↔ 出站发送 ═══
+   构建器造一条"发进事件总线"的入站事件，收件箱用 SendDSL / ApiDSL 向同一会话发出站动作；
+   两边带着同一个会话键互跳，凑成联调闭环。 */
+
+// 收件箱「构建入站事件」入口：按会话预填平台 / 会话类型 / 会话 ID / 详情类型。
+// 平台下拉与消息段类型是异步加载的，loadPlatforms 与 initEventBuilder 加载完会各调一次
+// applyBuilderPrefill，值不会被后续重填冲掉。
+export function builderPrefillSession(ctx) {
+  window.builderPrefill = ctx ? Object.assign({}, ctx) : null;
+  applyBuilderPrefill();
+}
+
+function _builderHasOption(sel, value) {
+  return !!sel && Array.prototype.some.call(sel.options, (o) => o.value === value);
+}
+
+function applyBuilderPrefill() {
+  var ctx = window.builderPrefill;
+  var platformSel = document.getElementById("platformSelect");
+  if (!ctx || !platformSel || ctx.applied) return;
+  var platform = String(ctx.platform || "");
+  if (!window._builderPlatformsLoaded) return; // 平台清单还没回来：等 loadPlatforms 再应用
+
+  if (platform) {
+    var customGroup = document.getElementById("customPlatformGroup");
+    if (_builderHasOption(platformSel, platform)) {
+      platformSel.value = platform;
+      platformSel.disabled = false;
+      builderState.customPlatform = false;
+      if (customGroup) customGroup.style.display = "none";
+      loadBotsForPlatform(platform);
+    } else {
+      // 清单里没有的平台：走自定义平台输入
+      platformSel.disabled = true;
+      builderState.customPlatform = true;
+      if (customGroup) customGroup.style.display = "block";
+      var customInput = document.getElementById("platformCustom");
+      if (customInput) customInput.value = platform;
+    }
+    builderState.platform = platform;
+  }
+  var sessionType = document.getElementById("sessionType");
+  if (sessionType && ctx.sessionType && _builderHasOption(sessionType, ctx.sessionType)) {
+    sessionType.value = ctx.sessionType;
+  }
+  var sessionId = document.getElementById("sessionId");
+  if (sessionId) sessionId.value = ctx.sessionId || "";
+  selectEventType("message");
+  var want = String(ctx.detailType || ctx.sessionType || "");
+  var detailSel = document.getElementById("detailType");
+  if (_builderHasOption(detailSel, want)) {
+    detailSel.value = want;
+    builderState.detailType = want;
+  }
+  // 默认补一条文本段：桌面端光标直接落在文本框，窄屏滚到会话信息处（不自动拉起键盘）
+  var segBox = document.getElementById("messageSegments");
+  var segTypes =
+    (window.messageSegmentTypes && window.messageSegmentTypes.standard_segments) || [];
+  if (segBox && !segBox.children.length && segTypes.length) {
+    addMessageSegment();
+    var firstInput = segBox.querySelector("input");
+    if (window.matchMedia("(min-width: 861px)").matches) {
+      if (firstInput) firstInput.focus({ preventScroll: true }); // 不带动页面滚动，工具条留在视野里
+    } else if (sessionId) {
+      sessionId.scrollIntoView({ block: "center" });
+    }
+  }
+  updateEventPreview();
+  if (!window._builderSegmentsLoaded) return; // 消息段类型未就位：initEventBuilder 末尾会再应用一次
+  ctx.applied = true;
+  window.builderPrefill = null;
+  toast(t("builder_prefilled"), "ok");
+}
+
+// 闭环另一半：把构建器里的会话带到收件箱，用 SendDSL 向同一会话发出站消息
+export function builderOpenTranscript() {
+  var platform = builderState.customPlatform
+    ? document.getElementById("platformCustom").value.trim()
+    : builderState.platform;
+  var sessionType = document.getElementById("sessionType").value || "private";
+  var sessionId = document.getElementById("sessionId").value.trim();
+  if (!platform) {
+    toast(t("builder_need_platform"), "er");
+    return;
+  }
+  if (!sessionId) {
+    toast(t("builder_need_session"), "er");
+    document.getElementById("sessionId").focus();
+    return;
+  }
+  import("../pages/transcript.js").then(function (m) {
+    Object.assign(window, m);
+    m.transcriptOpenSession(platform + ":" + sessionType + ":" + sessionId);
+  });
 }
 
 export function addMessageSegment() {
