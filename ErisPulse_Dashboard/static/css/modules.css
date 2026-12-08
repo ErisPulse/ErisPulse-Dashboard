@@ -439,6 +439,18 @@
     overflow: hidden;
 }
 
+/* 页面外壳包裹后（.page-body）内容区同样铺满、不滚动 */
+.page.page-module-frame > .page-body {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.page.page-module-frame > .page-body > .module-view-iframe {
+    flex: 1;
+    min-height: 0;
+}
+
 .module-view-iframe {
     display: block;
     width: 100%;

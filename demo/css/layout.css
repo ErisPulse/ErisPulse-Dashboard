@@ -365,6 +365,20 @@ code.ws-insp-val {
     transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     /* 节点下拉（折叠态左探出）与折叠态 tooltip 需要溢出可见 */
     overflow: visible;
+    position: relative;
+}
+
+/* 毛玻璃承载层（壁纸 + 磨砂/雾感时由 base.css 给 backdrop-filter）：
+   侧边栏内部是滚动容器，blur 若直接挂在 .sidebar 上，滚动时会留下横向
+   残影（"鬼影"条带）。伪元素自成一层，滚动内容不参与 blur 重绘。
+   它是 .sidebar 的第一个子项、语义上在内容之下，无需给内容加 z-index
+   （否则会给节点选择器新建层叠上下文，压住它的下拉面板）。 */
+.sidebar::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
 }
 
 .sidebar.compact {
@@ -820,19 +834,43 @@ code.ws-insp-val {
     overflow: hidden;
 }
 
+/* 页面外壳固定：标题/描述不随内容滚动，滚动收敛在 .page-body 内部。
+   整页滚动会让标题和工具条跟着走、底部内容离开视野（PC 一屏内看不到全貌）。
+   .page-body 由 router 在切页时自动包裹（见 _ensurePageBody）。 */
 .page {
     display: none;
     flex: 1;
-    overflow-y: auto;
-    /* 触屏/VNC：双轴原生滚动 */
+    flex-direction: column;
+    overflow: hidden;
     touch-action: pan-y;
     overscroll-behavior: contain;
-    padding: 28px;
+    padding: 0;
     position: relative;
 }
 
 .page.active {
-    display: block;
+    display: flex;
+}
+
+/* 标题与描述留在外壳里（不参与滚动），左右留白与原 padding 对齐 */
+.page > .page-title,
+.page > .page-desc {
+    flex: 0 0 auto;
+    margin-left: 28px;
+    margin-right: 28px;
+}
+
+.page > .page-title {
+    margin-top: 28px;
+}
+
+/* 内容区：唯一滚动容器 */
+.page > .page-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0 28px 28px;
 }
 
 /* 滚动条走 base.css 全局镂空样式 + overrides.css [data-scrollbar] 显隐档位 */

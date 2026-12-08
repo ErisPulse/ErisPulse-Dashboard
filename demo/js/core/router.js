@@ -84,6 +84,7 @@ export function go(name, el, opts) {
     .forEach((n) => n.classList.remove("active"));
   const page = document.getElementById("p-" + name);
   if (page) {
+    _ensurePageBody(page);
     page.classList.add("active");
     // 入场标记只打在切页瞬间已存在的节点上；之后异步插入的节点不播入场
     page.querySelectorAll(".stat-card, .card, .list-row, .ev-item, .about-feature").forEach(function (n) {
@@ -193,6 +194,27 @@ export function go(name, el, opts) {
     const btn = document.getElementById("logAutoRefreshBtn");
     if (btn) btn.style.opacity = "0.5";
   }
+}
+
+// 页面外壳固定：标题/描述留在外层，其余内容全部移入 .page-body（唯一滚动容器）。
+// 幂等：同一页只包裹一次；动态创建的模块视图页在首次切到时也走这里。
+// 不包裹的场景：页面还没有任何内容（避免空壳），以及已包裹过的页面。
+export function _ensurePageBody(pageEl) {
+  if (!pageEl) return;
+  if (pageEl.querySelector(":scope > .page-body")) return;
+  var movables = [];
+  Array.prototype.forEach.call(pageEl.children, function (el) {
+    if (el.classList.contains("page-title") || el.classList.contains("page-desc")) return;
+    if (el.classList.contains("page-loader-strip")) return; // 绝对定位装饰，留在外壳
+    movables.push(el);
+  });
+  if (!movables.length) return;
+  var body = document.createElement("div");
+  body.className = "page-body";
+  movables.forEach(function (el) {
+    body.appendChild(el);
+  });
+  pageEl.appendChild(body);
 }
 
 export function toggleNavGroup(titleEl) {
