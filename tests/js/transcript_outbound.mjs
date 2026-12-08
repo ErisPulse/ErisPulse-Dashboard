@@ -796,6 +796,28 @@ check(
 mod.closeTranscriptApiPanel();
 check("关闭面板：移除浮层并解除滚动锁", document.querySelector(".tr-api-ov") === null && body.classList.contains("modal-open") === false);
 
+// ════════════════ 发送快捷键：桌面 Enter 发送，窄屏 Enter 换行 ════════════════
+mod.selectTranscriptSession(GROUP);
+await settle(12);
+mod.onTranscriptMethodChange("Text");
+input.value = "多行\n文本";
+let prevented = 0;
+const keyEvt = (over) =>
+  Object.assign({ key: "Enter", shiftKey: false, isComposing: false, preventDefault() { prevented++; } }, over);
+const enterBefore = posts("/api/dsl/send").length;
+globalThis.matchMedia = () => ({ matches: true }); // 桌面宽度
+mod.onTranscriptComposerKey(keyEvt({}));
+check("桌面：Enter 发送并拦掉默认换行", prevented === 1 && posts("/api/dsl/send").length === enterBefore + 1);
+prevented = 0;
+mod.onTranscriptComposerKey(keyEvt({ shiftKey: true }));
+mod.onTranscriptComposerKey(keyEvt({ isComposing: true }));
+check("桌面：Shift+Enter 与输入法组合中的 Enter 不发送", prevented === 0 && posts("/api/dsl/send").length === enterBefore + 1);
+globalThis.matchMedia = () => ({ matches: false }); // 窄屏：软键盘没有 Shift
+mod.onTranscriptComposerKey(keyEvt({}));
+check("窄屏：Enter 不拦截（换行），发送点按钮", prevented === 0 && posts("/api/dsl/send").length === enterBefore + 1);
+input.value = "";
+timers.length = 0;
+
 // ════════════════ 与事件构建器互跳（入站 ⇄ 出站） ════════════════
 const eventsMod = await import(pathToFileURL(path.join(staticJs, "pages", "events.js")).href);
 Object.assign(globalThis, eventsMod);
