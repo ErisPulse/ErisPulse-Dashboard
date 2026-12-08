@@ -462,9 +462,10 @@ function _cfgMsSerialize(items, valueType) {
 // ── 控件注册表 ──
 var _cfgWidgets = {
   text: function (name, schema, value, fullKey, ctx) {
+    var shown = value == null ? "" : typeof value === "object" ? JSON.stringify(value) : String(value);
     return (
       '<div style="display:flex;gap:4px"><input class="fw-input" type="text" value="' +
-      esc(String(value != null ? value : "")) +
+      esc(shown) +
       '"' +
       _cfgAttrs(fullKey, ctx.tp) +
       (schema.placeholder ? ' placeholder="' + esc(schema.placeholder) + '"' : "") +
@@ -475,6 +476,12 @@ var _cfgWidgets = {
   },
 
   textarea: function (name, schema, value, fullKey, ctx) {
+    var shown =
+      value == null
+        ? ""
+        : typeof value === "object"
+          ? JSON.stringify(value, null, 2)
+          : String(value);
     return (
       '<div style="display:flex;gap:4px"><textarea class="fw-input fw-textarea" rows="' +
       (schema.rows || 2) +
@@ -482,7 +489,7 @@ var _cfgWidgets = {
       _cfgAttrs(fullKey, ctx.tp) +
       (schema.placeholder ? ' placeholder="' + esc(schema.placeholder) + '"' : "") +
       ">" +
-      esc(String(value != null ? value : "")) +
+      esc(shown) +
       "</textarea>" +
       ctx.saveBtn +
       "</div>"
@@ -769,8 +776,7 @@ var _cfgWidgets = {
         if (Array.isArray(p)) arr = p;
       } catch (e) {}
     }
-    var item = schema.item || {};
-    var rows = arr
+    var item = schema.item || {};    var rows = arr
       .map(function (rv, idx) {
         return _cfgListRow(fullKey, item, rv);
       })
@@ -798,6 +804,10 @@ var _cfgWidgets = {
     );
   },
 };
+// 别名：模块声明 widget="json"（如 TTS 的 provider_options）→ kv 编辑器。
+// "json" 不在文档控件清单里，缺这个别名会静默回退 text，对象值渲染成
+// "[object Object]"，点保存即把该字符串写进配置
+_cfgWidgets.json = _cfgWidgets.kv;
 
 // list 行渲染：item.fields 存在时为对象行（行内控件带 data-itemfield），
 // 否则为标量行（单个输入带 data-itemvalue）
@@ -956,7 +966,13 @@ export function kvSync(hidden) {
   group.querySelectorAll(".cfg-row").forEach(function (r) {
     var k = r.querySelector("[data-kvkey]").value.trim();
     if (!k) return;
-    obj[k] = r.querySelector("[data-kvval]").value;
+    var raw = r.querySelector("[data-kvval]").value;
+    // 值尽量按 JSON 还原（数字 / 布尔 / 嵌套对象），纯文本保持字符串
+    try {
+      obj[k] = JSON.parse(raw);
+    } catch (e) {
+      obj[k] = raw;
+    }
   });
   hidden.value = JSON.stringify(obj);
   _cfgCommitHidden(hidden);
@@ -1073,9 +1089,15 @@ export function renderAdapterConfigField(name, schema, value, keyPrefix, opts) {
     else if (schema.secret) w = "password";
     else if (tp === "integer" || tp === "float" || tp === "number") w = "number";
     else if (schema.options && schema.options.length && tp === "string") w = "select";
+    else if (tp === "object") w = "kv";
     else w = "text";
   }
-  var renderer = _cfgWidgets[w] || _cfgWidgets.text;
+  var renderer = _cfgWidgets[w];
+  if (!renderer) {
+    // 声明了不存在的控件名（如 TTS 的 "json"）：静默回退到 text 会把对象值
+    // 渲染成 "[object Object]"，保存即写坏配置——object 类型改给 kv 编辑器
+    renderer = _cfgWidgets[tp === "object" ? "kv" : "text"];
+  }
   var ctrlHtml = renderer(name, schema, value, fullKey, ctx);
 
   var bind = _cfgBindRowAttrs(schema, name, keyPrefix, opts);
