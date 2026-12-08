@@ -74,6 +74,22 @@ class TestPageShellGutter:
         router = (STATIC / "js" / "core" / "router.js").read_text(encoding="utf-8")
         assert 'pageEl.classList.add("page-no-title")' in router
 
+    def test_every_page_is_wrapped_at_boot(self):
+        """默认首页在 HTML 里就带 active，不经过 go()——启动时必须统一包 .page-body。
+
+        曾经只在 go() 里包：首次进入仪表盘时没有滚动容器，内容被 .page 的
+        overflow:hidden 裁掉（首页无法滚动、鼠标滚轮无效），切页回来才恢复。
+        """
+        router = (STATIC / "js" / "core" / "router.js").read_text(encoding="utf-8")
+        assert "export function ensureAllPageBodies()" in router
+        fn = router[router.index("export function ensureAllPageBodies()") :]
+        fn = fn[: fn.index("\n}\n")]
+        assert 'document.querySelectorAll(".page")' in fn and "_ensurePageBody(p)" in fn
+        # 两条进入路径都要兜住：已登录启动（main.js boot）、登录页首次进入（auth.js）
+        for rel in ("js/main.js", "js/core/auth.js"):
+            src = (STATIC / rel).read_text(encoding="utf-8")
+            assert "ensureAllPageBodies()" in src, "%s 未在进入应用时包页面外壳" % rel
+
 
 class TestTranscriptLayout:
     def _css(self):
