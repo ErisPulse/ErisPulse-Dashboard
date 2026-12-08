@@ -1119,8 +1119,15 @@ export function toggleTranscriptMods() {
   if (row) row.style.display = row.style.display === "none" ? "" : "none";
 }
 
+// 发送快捷键：桌面 Enter 发送、Shift+Enter 换行；窄屏（软键盘没有 Shift）Enter 只换行，
+// 发送点按钮。输入法组合中的 Enter 不触发
+function _trEnterToSend() {
+  return window.matchMedia("(min-width: 861px)").matches;
+}
+
 export function onTranscriptComposerKey(e) {
   if (e.key !== "Enter" || e.shiftKey || e.isComposing) return;
+  if (!_trEnterToSend()) return;
   if (_trComposerIsJson() && !(e.ctrlKey || e.metaKey)) return; // JSON 多行编辑：Ctrl+Enter 才发
   e.preventDefault();
   sendTranscriptMessage();

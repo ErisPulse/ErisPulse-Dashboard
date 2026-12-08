@@ -326,6 +326,7 @@ body.privacy-on .ev-item {
     display: flex;
     gap: 8px;
     align-items: center;
+    min-width: 0;
 }
 
 .builder-layout {
@@ -686,9 +687,25 @@ body.privacy-on .ev-item {
         gap: 8px;
     }
 
+    /* 构建器表单在手机上很长：工具条吸顶，编辑消息内容时预览 / 提交仍可一键到达 */
+    .builder-toolbar {
+        position: sticky;
+        top: 0;
+        z-index: 6;
+        margin: 0 calc(var(--page-gx) * -1) 10px;
+        padding: 8px var(--page-gx);
+        background: var(--bg-t);
+        border-bottom: 1px solid var(--bd);
+    }
+
+    /* 三个动作按钮放不下一行时整体换行（按钮各有最小宽度，不换行会横向溢出卡片） */
+    .builder-toolbar-actions {
+        flex-wrap: wrap;
+        max-width: 100%;
+    }
+
     .builder-toolbar .btn {
-        flex: 1;
-        min-width: 120px;
+        flex: 1 1 120px;
     }
 
     .optional-field {
