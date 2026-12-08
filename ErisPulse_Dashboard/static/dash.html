@@ -25,7 +25,7 @@
         </script>
         <link
             rel="stylesheet"
-            href="/Dashboard/static/res/vendor/codemirror/lib/codemirror.min.css?v=213"
+            href="/Dashboard/static/res/vendor/codemirror/lib/codemirror.min.css?v=214"
         />
         <link
             rel="stylesheet"
@@ -35,32 +35,32 @@
             rel="stylesheet"
             href="/Dashboard/static/res/vendor/codemirror/addon/hint/show-hint.min.css"
         />
-        <link rel="stylesheet" href="/Dashboard/static/css/base.css?v=213" />
-        <link rel="stylesheet" href="/Dashboard/static/css/layout.css?v=213" />
-        <link rel="stylesheet" href="/Dashboard/static/css/components.css?v=213" />
-        <link rel="stylesheet" href="/Dashboard/static/css/palette.css?v=213" />
-        <link rel="stylesheet" href="/Dashboard/static/css/ep-components.css?v=213" />
-        <link rel="stylesheet" href="/Dashboard/static/css/dashboard.css?v=213" />
-        <link rel="stylesheet" href="/Dashboard/static/css/events.css?v=213" />
-        <link rel="stylesheet" href="/Dashboard/static/css/transcript.css?v=213" />
-        <link rel="stylesheet" href="/Dashboard/static/css/bots.css?v=213" />
-        <link rel="stylesheet" href="/Dashboard/static/css/store.css?v=213" />
-        <link rel="stylesheet" href="/Dashboard/static/css/config.css?v=213" />
-        <link rel="stylesheet" href="/Dashboard/static/css/modules.css?v=213" />
-        <link rel="stylesheet" href="/Dashboard/static/css/logs.css?v=213" />
-        <link rel="stylesheet" href="/Dashboard/static/css/api-routes.css?v=213" />
-        <link rel="stylesheet" href="/Dashboard/static/css/permissions.css?v=213" />
-        <link rel="stylesheet" href="/Dashboard/static/css/files.css?v=213" />
-        <link rel="stylesheet" href="/Dashboard/static/css/framework.css?v=213" />
-        <link rel="stylesheet" href="/Dashboard/static/css/cluster.css?v=213" />
-        <link rel="stylesheet" href="/Dashboard/static/css/topology.css?v=213" />
-        <link rel="stylesheet" href="/Dashboard/static/css/ep-subnav.css?v=213" />
-        <link rel="stylesheet" href="/Dashboard/static/css/settings.css?v=213" />
-        <link rel="stylesheet" href="/Dashboard/static/css/login.css?v=213" />
-        <link rel="stylesheet" href="/Dashboard/static/css/overrides.css?v=213" />
+        <link rel="stylesheet" href="/Dashboard/static/css/base.css?v=214" />
+        <link rel="stylesheet" href="/Dashboard/static/css/layout.css?v=214" />
+        <link rel="stylesheet" href="/Dashboard/static/css/components.css?v=214" />
+        <link rel="stylesheet" href="/Dashboard/static/css/palette.css?v=214" />
+        <link rel="stylesheet" href="/Dashboard/static/css/ep-components.css?v=214" />
+        <link rel="stylesheet" href="/Dashboard/static/css/dashboard.css?v=214" />
+        <link rel="stylesheet" href="/Dashboard/static/css/events.css?v=214" />
+        <link rel="stylesheet" href="/Dashboard/static/css/transcript.css?v=214" />
+        <link rel="stylesheet" href="/Dashboard/static/css/bots.css?v=214" />
+        <link rel="stylesheet" href="/Dashboard/static/css/store.css?v=214" />
+        <link rel="stylesheet" href="/Dashboard/static/css/config.css?v=214" />
+        <link rel="stylesheet" href="/Dashboard/static/css/modules.css?v=214" />
+        <link rel="stylesheet" href="/Dashboard/static/css/logs.css?v=214" />
+        <link rel="stylesheet" href="/Dashboard/static/css/api-routes.css?v=214" />
+        <link rel="stylesheet" href="/Dashboard/static/css/permissions.css?v=214" />
+        <link rel="stylesheet" href="/Dashboard/static/css/files.css?v=214" />
+        <link rel="stylesheet" href="/Dashboard/static/css/framework.css?v=214" />
+        <link rel="stylesheet" href="/Dashboard/static/css/cluster.css?v=214" />
+        <link rel="stylesheet" href="/Dashboard/static/css/topology.css?v=214" />
+        <link rel="stylesheet" href="/Dashboard/static/css/ep-subnav.css?v=214" />
+        <link rel="stylesheet" href="/Dashboard/static/css/settings.css?v=214" />
+        <link rel="stylesheet" href="/Dashboard/static/css/login.css?v=214" />
+        <link rel="stylesheet" href="/Dashboard/static/css/overrides.css?v=214" />
 
-                <script src="/Dashboard/static/res/vendor/marked/marked.min.js?v=213"></script>
-                                <script src="/Dashboard/static/res/vendor/purify.min.js?v=213"></script>
+                <script src="/Dashboard/static/res/vendor/marked/marked.min.js?v=214"></script>
+                                <script src="/Dashboard/static/res/vendor/purify.min.js?v=214"></script>
     </head>
 
     <body>
@@ -1570,6 +1570,26 @@
                                 <div class="builder-toolbar-actions">
                                     <button
                                         class="btn btn-secondary btn-sm"
+                                        onclick="builderOpenTranscript()"
+                                        data-i18n-title="builder_to_transcript_desc"
+                                        title=""
+                                    >
+                                        <svg
+                                            viewBox="0 0 24 24"
+                                            fill="none"
+                                            stroke="currentColor"
+                                            stroke-width="2"
+                                            stroke-linecap="round"
+                                            stroke-linejoin="round"
+                                            style="width: 14px; height: 14px"
+                                        >
+                                            <line x1="22" y1="2" x2="11" y2="13" />
+                                            <polygon points="22 2 15 22 11 13 2 9 22 2" />
+                                        </svg>
+                                        <span data-i18n="builder_to_transcript"></span>
+                                    </button>
+                                    <button
+                                        class="btn btn-secondary btn-sm"
                                         onclick="previewEvent()"
                                     >
                                         <svg
@@ -2151,75 +2171,7 @@
                                                 class="transcript-cur-head"
                                                 id="transcriptCurHead"
                                             ></div>
-                                            <div class="header-actions">
-                                                <button
-                                                    class="btn-icon"
-                                                    onclick="openTranscriptTrace()"
-                                                    data-i18n-title="transcript_trace_action"
-                                                    title=""
-                                                >
-                                                    <svg
-                                                        viewBox="0 0 24 24"
-                                                        fill="none"
-                                                        stroke="currentColor"
-                                                        stroke-width="2"
-                                                        stroke-linecap="round"
-                                                        stroke-linejoin="round"
-                                                    >
-                                                        <path
-                                                            d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"
-                                                        />
-                                                        <path
-                                                            d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"
-                                                        />
-                                                    </svg>
-                                                </button>
-                                                <button
-                                                    class="btn-icon"
-                                                    onclick="clearTranscriptSession()"
-                                                    data-i18n-title="transcript_clear_action"
-                                                    title=""
-                                                >
-                                                    <svg
-                                                        viewBox="0 0 24 24"
-                                                        fill="none"
-                                                        stroke="currentColor"
-                                                        stroke-width="2"
-                                                        stroke-linecap="round"
-                                                        stroke-linejoin="round"
-                                                    >
-                                                        <polyline
-                                                            points="3 6 5 6 21 6"
-                                                        />
-                                                        <path
-                                                            d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"
-                                                        />
-                                                    </svg>
-                                                </button>
-                                                <button
-                                                    class="btn-icon"
-                                                    onclick="openTranscriptRetention()"
-                                                    data-i18n-title="transcript_retention_action"
-                                                    title=""
-                                                >
-                                                    <svg
-                                                        viewBox="0 0 24 24"
-                                                        fill="none"
-                                                        stroke="currentColor"
-                                                        stroke-width="2"
-                                                        stroke-linecap="round"
-                                                        stroke-linejoin="round"
-                                                    >
-                                                        <circle
-                                                            cx="12"
-                                                            cy="12"
-                                                            r="3"
-                                                        />
-                                                        <path
-                                                            d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"
-                                                        />
-                                                    </svg>
-                                                </button>
+                                            <div class="header-actions transcript-head-actions">
                                                 <button
                                                     class="btn-icon"
                                                     onclick="loadTranscriptMessages()"
@@ -2242,7 +2194,277 @@
                                                         />
                                                     </svg>
                                                 </button>
+                                                <div
+                                                    class="tr-more-wrap"
+                                                    id="transcriptMoreWrap"
+                                                >
+                                                    <button
+                                                        class="btn-icon tr-more-btn"
+                                                        onclick="toggleTranscriptMore(event)"
+                                                        data-i18n-title="transcript_more"
+                                                        title=""
+                                                    >
+                                                        <svg
+                                                            viewBox="0 0 24 24"
+                                                            fill="none"
+                                                            stroke="currentColor"
+                                                            stroke-width="2"
+                                                            stroke-linecap="round"
+                                                            stroke-linejoin="round"
+                                                        >
+                                                            <circle cx="12" cy="5" r="1.4" />
+                                                            <circle cx="12" cy="12" r="1.4" />
+                                                            <circle cx="12" cy="19" r="1.4" />
+                                                        </svg>
+                                                    </button>
+                                                    <div
+                                                        class="tr-more-menu"
+                                                        id="transcriptMoreMenu"
+                                                    >
+                                                        <button
+                                                            class="tr-more-item"
+                                                            onclick="closeTranscriptMore();openTranscriptTrace()"
+                                                        >
+                                                            <svg
+                                                                viewBox="0 0 24 24"
+                                                                fill="none"
+                                                                stroke="currentColor"
+                                                                stroke-width="2"
+                                                                stroke-linecap="round"
+                                                                stroke-linejoin="round"
+                                                            >
+                                                                <path
+                                                                    d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"
+                                                                />
+                                                                <path
+                                                                    d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"
+                                                                />
+                                                            </svg>
+                                                            <span
+                                                                data-i18n="transcript_trace_action"
+                                                            ></span>
+                                                        </button>
+                                                        <button
+                                                            class="tr-more-item tr-more-danger"
+                                                            onclick="closeTranscriptMore();clearTranscriptSession()"
+                                                        >
+                                                            <svg
+                                                                viewBox="0 0 24 24"
+                                                                fill="none"
+                                                                stroke="currentColor"
+                                                                stroke-width="2"
+                                                                stroke-linecap="round"
+                                                                stroke-linejoin="round"
+                                                            >
+                                                                <polyline
+                                                                    points="3 6 5 6 21 6"
+                                                                />
+                                                                <path
+                                                                    d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"
+                                                                />
+                                                            </svg>
+                                                            <span
+                                                                data-i18n="transcript_clear_action"
+                                                            ></span>
+                                                        </button>
+                                                        <button
+                                                            class="tr-more-item"
+                                                            onclick="closeTranscriptMore();openBuilderForTranscriptSession()"
+                                                        >
+                                                            <svg
+                                                                viewBox="0 0 24 24"
+                                                                fill="none"
+                                                                stroke="currentColor"
+                                                                stroke-width="2"
+                                                                stroke-linecap="round"
+                                                                stroke-linejoin="round"
+                                                            >
+                                                                <path d="M12 19V5" />
+                                                                <path d="M5 12l7-7 7 7" />
+                                                            </svg>
+                                                            <span
+                                                                data-i18n="transcript_build_inbound"
+                                                            ></span>
+                                                        </button>
+                                                        <button
+                                                            class="tr-more-item"
+                                                            onclick="closeTranscriptMore();openTranscriptRetention()"
+                                                        >
+                                                            <svg
+                                                                viewBox="0 0 24 24"
+                                                                fill="none"
+                                                                stroke="currentColor"
+                                                                stroke-width="2"
+                                                                stroke-linecap="round"
+                                                                stroke-linejoin="round"
+                                                            >
+                                                                <circle
+                                                                    cx="12"
+                                                                    cy="12"
+                                                                    r="3"
+                                                                />
+                                                                <path
+                                                                    d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"
+                                                                />
+                                                            </svg>
+                                                            <span
+                                                                data-i18n="transcript_retention_action"
+                                                            ></span>
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                                <div class="tr-desktop-actions">
+                                                    <button
+                                                        class="btn-icon"
+                                                        onclick="openTranscriptTrace()"
+                                                        data-i18n-title="transcript_trace_action"
+                                                        title=""
+                                                    >
+                                                        <svg
+                                                            viewBox="0 0 24 24"
+                                                            fill="none"
+                                                            stroke="currentColor"
+                                                            stroke-width="2"
+                                                            stroke-linecap="round"
+                                                            stroke-linejoin="round"
+                                                        >
+                                                            <path
+                                                                d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"
+                                                            />
+                                                            <path
+                                                                d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"
+                                                            />
+                                                        </svg>
+                                                    </button>
+                                                    <button
+                                                        class="btn-icon"
+                                                        onclick="clearTranscriptSession()"
+                                                        data-i18n-title="transcript_clear_action"
+                                                        title=""
+                                                    >
+                                                        <svg
+                                                            viewBox="0 0 24 24"
+                                                            fill="none"
+                                                            stroke="currentColor"
+                                                            stroke-width="2"
+                                                            stroke-linecap="round"
+                                                            stroke-linejoin="round"
+                                                        >
+                                                            <polyline
+                                                                points="3 6 5 6 21 6"
+                                                            />
+                                                            <path
+                                                                d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"
+                                                            />
+                                                        </svg>
+                                                    </button>
+                                                    <button
+                                                        class="btn-icon"
+                                                        onclick="openTranscriptRetention()"
+                                                        data-i18n-title="transcript_retention_action"
+                                                        title=""
+                                                    >
+                                                        <svg
+                                                            viewBox="0 0 24 24"
+                                                            fill="none"
+                                                            stroke="currentColor"
+                                                            stroke-width="2"
+                                                            stroke-linecap="round"
+                                                            stroke-linejoin="round"
+                                                        >
+                                                            <circle
+                                                                cx="12"
+                                                                cy="12"
+                                                                r="3"
+                                                            />
+                                                            <path
+                                                                d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"
+                                                            />
+                                                        </svg>
+                                                    </button>
+                                                </div>
                                             </div>
+                                        </div>
+                                        <div class="tr-tabs" id="transcriptTabs">
+                                            <button
+                                                class="tr-tab active"
+                                                data-tab="msgs"
+                                                onclick="switchTranscriptTab('msgs', this)"
+                                            >
+                                                <span
+                                                    data-i18n="transcript_tab_msgs"
+                                                ></span>
+                                                <span
+                                                    class="tr-tab-count"
+                                                    id="trTabMsgCount"
+                                                ></span>
+                                            </button>
+                                            <button
+                                                class="tr-tab"
+                                                data-tab="events"
+                                                onclick="switchTranscriptTab('events', this)"
+                                            >
+                                                <span
+                                                    data-i18n="transcript_tab_events"
+                                                ></span>
+                                                <span
+                                                    class="tr-tab-count"
+                                                    id="trTabEvCount"
+                                                ></span>
+                                            </button>
+                                            <span class="tr-tabs-fill"></span>
+                                            <button
+                                                class="btn btn-secondary btn-xs tr-api-btn"
+                                                onclick="openTranscriptApiPanel()"
+                                                data-i18n-title="transcript_call_api_desc"
+                                                title=""
+                                            >
+                                                <svg
+                                                    viewBox="0 0 24 24"
+                                                    fill="none"
+                                                    stroke="currentColor"
+                                                    stroke-width="2"
+                                                    stroke-linecap="round"
+                                                    stroke-linejoin="round"
+                                                    style="width: 14px; height: 14px"
+                                                >
+                                                    <polyline
+                                                        points="4 17 10 11 4 5"
+                                                    />
+                                                    <line
+                                                        x1="12"
+                                                        y1="19"
+                                                        x2="20"
+                                                        y2="19"
+                                                    />
+                                                </svg>
+                                                <span
+                                                    class="tr-api-text-full"
+                                                    data-i18n="transcript_call_api"
+                                                ></span>
+                                                <span class="tr-api-text-sm">API</span>
+                                            </button>
+                                            <button
+                                                class="btn-link tr-builder-link"
+                                                onclick="openBuilderForTranscriptSession()"
+                                                data-i18n-title="transcript_build_inbound_desc"
+                                                title=""
+                                            >
+                                                <svg
+                                                    viewBox="0 0 24 24"
+                                                    fill="none"
+                                                    stroke="currentColor"
+                                                    stroke-width="2"
+                                                    stroke-linecap="round"
+                                                    stroke-linejoin="round"
+                                                >
+                                                    <path d="M12 19V5" />
+                                                    <path d="M5 12l7-7 7 7" />
+                                                </svg>
+                                                <span
+                                                    data-i18n="transcript_build_inbound"
+                                                ></span>
+                                            </button>
                                         </div>
                                         <div
                                             class="tr-trace-banner"
@@ -2253,6 +2475,132 @@
                                             class="transcript-msg-list"
                                             id="transcriptMsgList"
                                         ></div>
+                                        <div
+                                            class="tr-composer"
+                                            id="transcriptComposer"
+                                        >
+                                            <div class="tr-composer-bar">
+                                                <span
+                                                    class="tr-sel-wrap"
+                                                    id="trSendMethodWrap"
+                                                >
+                                                    <select
+                                                        class="tr-select"
+                                                        id="trSendMethod"
+                                                        onchange="onTranscriptMethodChange(this.value)"
+                                                        data-i18n-title="transcript_send_method"
+                                                        title=""
+                                                    ></select>
+                                                </span>
+                                                <span
+                                                    class="tr-sel-wrap"
+                                                    id="trAccountWrap"
+                                                    style="display: none"
+                                                >
+                                                    <select
+                                                        class="tr-select"
+                                                        id="trAccount"
+                                                        onchange="onTranscriptAccountChange(this.value)"
+                                                        data-i18n-title="transcript_account"
+                                                        title=""
+                                                    ></select>
+                                                </span>
+                                                <span
+                                                    class="chip chip-wr tr-run-hint"
+                                                    id="trRunHint"
+                                                    data-i18n="transcript_adapter_stopped"
+                                                    style="display: none"
+                                                ></span>
+                                                <span class="tr-composer-fill"></span>
+                                                <button
+                                                    class="btn-link tr-mods-toggle"
+                                                    id="trModsToggle"
+                                                    onclick="toggleTranscriptMods()"
+                                                    data-i18n-title="transcript_send_options"
+                                                    title=""
+                                                >
+                                                    <span
+                                                        data-i18n="transcript_send_options"
+                                                    ></span>
+                                                </button>
+                                            </div>
+                                            <div
+                                                class="tr-mods-row"
+                                                id="trModsRow"
+                                                style="display: none"
+                                            >
+                                                <input
+                                                    type="text"
+                                                    class="fw-input tr-mods-at"
+                                                    id="trModAt"
+                                                    data-i18n-placeholder="transcript_mod_at_ph"
+                                                    placeholder=""
+                                                />
+                                                <label class="tr-mods-all">
+                                                    <input
+                                                        type="checkbox"
+                                                        id="trModAtAll"
+                                                    />
+                                                    <span
+                                                        data-i18n="transcript_mod_at_all"
+                                                    ></span>
+                                                </label>
+                                                <input
+                                                    type="text"
+                                                    class="fw-input tr-mods-reply"
+                                                    id="trModReply"
+                                                    data-i18n-placeholder="transcript_mod_reply_ph"
+                                                    placeholder=""
+                                                />
+                                            </div>
+                                            <div
+                                                class="tr-send-args"
+                                                id="trSendArgs"
+                                            ></div>
+                                            <div class="tr-composer-input">
+                                                <textarea
+                                                    class="tr-input"
+                                                    id="trComposerInput"
+                                                    rows="1"
+                                                    data-i18n-placeholder="transcript_composer_ph"
+                                                    data-i18n-title="transcript_composer_hint"
+                                                    placeholder=""
+                                                    title=""
+                                                    onkeydown="onTranscriptComposerKey(event)"
+                                                    oninput="autoGrowTranscriptComposer(this)"
+                                                ></textarea>
+                                                <button
+                                                    class="btn btn-primary tr-send-btn"
+                                                    onclick="sendTranscriptMessage()"
+                                                    data-i18n-title="transcript_send"
+                                                    title=""
+                                                >
+                                                    <svg
+                                                        viewBox="0 0 24 24"
+                                                        fill="none"
+                                                        stroke="currentColor"
+                                                        stroke-width="2"
+                                                        stroke-linecap="round"
+                                                        stroke-linejoin="round"
+                                                    >
+                                                        <line
+                                                            x1="22"
+                                                            y1="2"
+                                                            x2="11"
+                                                            y2="13"
+                                                        />
+                                                        <polygon
+                                                            points="22 2 15 22 11 13 2 9 22 2"
+                                                        />
+                                                    </svg>
+                                                </button>
+                                            </div>
+                                            <div
+                                                class="tr-result"
+                                                id="trSendResult"
+                                                style="display: none"
+                                            ></div>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
@@ -6513,7 +6861,7 @@
                 </div>
             </div>
         </div>
-        <script src="/Dashboard/static/js/core/lazy-assets.js?v=213"></script>
-        <script type="module" src="/Dashboard/static/js/main.js?v=213"></script>
+        <script src="/Dashboard/static/js/core/lazy-assets.js?v=214"></script>
+        <script type="module" src="/Dashboard/static/js/main.js?v=214"></script>
     </body>
 </html>

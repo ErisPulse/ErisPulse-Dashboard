@@ -1,6 +1,10 @@
 // ErisPulse Dashboard – pages/transcript（会话收件箱）
 // 依赖 SDK 的 sdk.transcript 能力（经 /api/transcript/* 暴露）；本页面为拉取式：
 // 进入页面拉取一次 + 工具条手动刷新，不做 WebSocket 推送。
+//
+// 出站动作经 /api/dsl/* 直通 SendDSL / ApiDSL：发送方法与标准动作的参数表单
+// 由能力清单（适配器类签名自省）生成，框架增删方法时这里不用跟改。
+// 「事件」标签复用事件日志（/api/events?session=），transcript 表结构不变。
 
 var _trInfo = null; // /api/transcript/info 结果（能力探测 + 保留策略）
 var _trSessions = []; // 当前时间窗内的会话列表
@@ -8,6 +12,31 @@ var _trCurSession = ""; // 当前选中会话键（platform:detail_type:target_i
 var _trHours = 24; // 会话列表时间窗（小时）
 var _trTraceId = ""; // 链路查看模式（非空时消息区展示 trace 结果）
 var _trMsgSeq = 0; // 消息加载竞态令牌：发起加载前自增并捕获，返回后不一致即丢弃
+var _trTab = "msgs"; // 当前标签：msgs（消息流）/ events（会话事件）
+var _trPendingSession = ""; // 跨页跳转带来的待选会话（事件构建器「去收件箱发送」）
+var _trCap = null; // 当前会话平台的出站能力（/api/dsl/capabilities）
+var _trCapSeq = 0; // 能力加载竞态令牌
+var _trMethod = "Text"; // 当前发送方法
+var _trAccount = ""; // 指定发送账号（空 = 交由适配器决定）
+var _trSending = false;
+var _trApi = null; // 标准动作面板状态（打开期间非空）
+var _trMoreBound = false; // 「更多」菜单的关闭监听只挂一次
+var _trTypingBound = false; // 发送区聚焦态监听只挂一次
+
+// Raw_ob12 的初始模板：一条文本段
+var _TR_JSON_TEMPLATE = '[\n  { "type": "text", "data": { "text": "" } }\n]';
+
+// 标准动作分组顺序（后端 _ACTION_META 的分组名）
+var _TR_API_GROUPS = [
+  ["user", "transcript_ag_user"],
+  ["group", "transcript_ag_group"],
+  ["guild", "transcript_ag_guild"],
+  ["channel", "transcript_ag_channel"],
+  ["message", "transcript_ag_message"],
+  ["file", "transcript_ag_file"],
+  ["meta", "transcript_ag_meta"],
+  ["ext", "transcript_ag_ext"],
+];
 
 function _trEl(id) {
   return document.getElementById(id);
@@ -58,20 +87,36 @@ export async function loadTranscript() {
     return;
   }
   _trShowState("main");
+  _trBindMoreDismiss();
+  _trBindTyping();
   await loadTranscriptSessions();
-  // 恢复上一次选中的会话（不在当前时间窗内则回到待选择态）
-  var stillThere = _trSessions.some(function (s) {
-    return s.session_key === _trCurSession;
-  });
-  if (stillThere) {
+  // 跨页跳转指定了会话：优先选中——时间窗内没有记录也能直接发送
+  if (_trPendingSession) {
+    var pending = _trPendingSession;
+    _trPendingSession = "";
+    selectTranscriptSession(pending);
+    return;
+  }
+  // 上一次选中的会话保持选中：记录被清空或滑出时间窗也不跳到别的会话
+  if (_trCurSession) {
     selectTranscriptSession(_trCurSession, true);
   } else if (_trSessions.length) {
     // 无上次会话可恢复时自动选中最近一个，省一次点击；空态仅在全无会话时出现
     selectTranscriptSession(_trSessions[0].session_key, true);
   } else {
-    _trCurSession = "";
     _trRenderDetailEmpty();
   }
+}
+
+// 事件构建器「去收件箱发送」入口：跳到收件箱并选中该会话
+export function transcriptOpenSession(sessionKey) {
+  var key = String(sessionKey || "").trim();
+  if (key.split(":").length !== 3 || !key.split(":")[2]) {
+    toast(t("transcript_invalid_session"), "er");
+    return;
+  }
+  _trPendingSession = key;
+  go("transcript");
 }
 
 // ════════════════ 会话列表（左栏） ════════════════
@@ -155,9 +200,11 @@ export async function loadTranscriptSessions() {
 }
 
 export function selectTranscriptSession(key, keepMobile) {
+  if (!key) return;
   _trCurSession = key;
   _trTraceId = ""; // 选中会话即退出链路查看模式
   _trMsgSeq++; // 立即失效在途请求
+  _trSetTab("msgs");
   // 移动端单栏切换：进入详情
   if (!keepMobile) {
     var layout = _trEl("transcriptLayout");
@@ -500,7 +547,7 @@ export function openTranscriptImage(src) {
   doc.close();
 }
 
-// ════════════════ 消息流（右栏） ════════════════
+// ════════════════ 详情：头部 / 标签 / 横幅 ════════════════
 
 function _trRenderDetailEmpty() {
   var emptyEl = _trEl("transcriptDetailEmpty");
@@ -509,26 +556,31 @@ function _trRenderDetailEmpty() {
   if (card) card.style.display = "none";
 }
 
+function _trSplitKey(key) {
+  var parts = String(key || "").split(":");
+  return { platform: parts[0] || "-", detailType: parts[1] || "-", targetId: parts[2] || "-" };
+}
+
 function _trSessionHeader(sessionKey) {
-  var parts = String(sessionKey || "").split(":");
-  var platform = parts[0] || "-";
-  var detailType = parts[1] || "-";
-  var targetId = parts[2] || "-";
+  var k = _trSplitKey(sessionKey);
   var head = _trEl("transcriptCurHead");
-  if (head) {
-    head.innerHTML =
-      '<span class="chip chip-pr tr-session-plat">' +
-      esc(platform) +
-      "</span>" +
-      '<span class="tr-detail-title">' +
-      esc(targetId) +
-      "</span>" +
-      '<span class="tr-detail-sub">' +
-      esc(detailType) +
-      " · " +
-      esc(sessionKey) +
-      "</span>";
-  }
+  if (!head) return;
+  head.innerHTML =
+    '<span class="chip chip-pr tr-session-plat" title="' +
+    esc(k.platform) +
+    '">' +
+    esc(k.platform) +
+    "</span>" +
+    '<span class="tr-detail-title" title="' +
+    esc(k.targetId) +
+    '">' +
+    esc(k.targetId) +
+    "</span>" +
+    '<span class="tr-detail-sub">' +
+    esc(k.detailType) +
+    " · " +
+    esc(sessionKey) +
+    "</span>";
 }
 
 function _trRenderTraceBanner() {
@@ -557,6 +609,69 @@ export function exitTranscriptTrace() {
   loadTranscriptMessages();
 }
 
+// 标签切换：只改状态与高亮，是否重载由调用方决定
+function _trSetTab(tab) {
+  _trTab = tab === "events" ? "events" : "msgs";
+  var tabs = _trEl("transcriptTabs");
+  if (!tabs) return;
+  tabs.querySelectorAll(".tr-tab").forEach(function (btn) {
+    btn.classList.toggle("active", btn.getAttribute("data-tab") === _trTab);
+  });
+}
+
+export function switchTranscriptTab(tab) {
+  if (_trTab === tab) return;
+  _trTraceId = ""; // 事件标签不承载链路回放
+  _trSetTab(tab);
+  loadTranscriptMessages();
+}
+
+function _trSetTabCount(id, n) {
+  var el = _trEl(id);
+  if (el) el.textContent = n ? String(n) : "";
+}
+
+// 头部「更多」菜单（窄屏）
+export function toggleTranscriptMore() {
+  var wrap = _trEl("transcriptMoreWrap");
+  if (wrap) wrap.classList.toggle("open");
+}
+
+export function closeTranscriptMore() {
+  var wrap = _trEl("transcriptMoreWrap");
+  if (wrap) wrap.classList.remove("open");
+}
+
+function _trBindMoreDismiss() {
+  if (_trMoreBound) return;
+  _trMoreBound = true;
+  document.addEventListener("click", function (e) {
+    var wrap = _trEl("transcriptMoreWrap");
+    if (wrap && wrap.classList.contains("open") && !wrap.contains(e.target)) {
+      closeTranscriptMore();
+    }
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") closeTranscriptMore();
+  });
+}
+
+// 窄屏软键盘：发送区聚焦期间给布局打 tr-typing（消息流压矮，见 transcript.css）
+function _trBindTyping() {
+  if (_trTypingBound) return;
+  _trTypingBound = true;
+  var composer = _trEl("transcriptComposer");
+  if (!composer) return;
+  composer.addEventListener("focusin", function () {
+    var layout = _trEl("transcriptLayout");
+    if (layout) layout.classList.add("tr-typing");
+  });
+  composer.addEventListener("focusout", function () {
+    var layout = _trEl("transcriptLayout");
+    if (layout) layout.classList.remove("tr-typing");
+  });
+}
+
 // 消息区加载骨架（三行 skeleton）：切换会话/链路时清空并立即给反馈
 function _trShowListSkeleton(listEl) {
   var row = function (width, right) {
@@ -571,11 +686,14 @@ function _trShowListSkeleton(listEl) {
   listEl.innerHTML = row(58, false) + row(76, true) + row(42, false);
 }
 
+// ════════════════ 消息流 / 事件流（右栏） ════════════════
+
 export async function loadTranscriptMessages() {
   var card = _trEl("transcriptMsgsCard");
   var emptyEl = _trEl("transcriptDetailEmpty");
   var listEl = _trEl("transcriptMsgList");
   if (!card || !listEl) return;
+  closeTranscriptMore();
 
   // 竞态防护：发起请求前捕获令牌，await 返回后不一致即为过期响应
   var seq = ++_trMsgSeq;
@@ -585,14 +703,15 @@ export async function loadTranscriptMessages() {
     if (emptyEl) emptyEl.style.display = "none";
     card.style.display = "";
     _trRenderTraceBanner();
-    var head = _trEl("transcriptCurHead");
-    if (head) head.innerHTML = "";
+    // 保留会话头部（知道自己在哪个会话里回放），链路由横幅标明
+    _trSessionHeader(_trCurSession);
     _trShowListSkeleton(listEl);
     var dTrace = await api(
       "/api/transcript/trace?trace_id=" + encodeURIComponent(_trTraceId)
     );
     if (seq !== _trMsgSeq) return; // 过期响应：已有更新的加载，丢弃
-    var traceMsgs = dTrace && dTrace.supported !== false ? dTrace.messages || [] : [];
+    var traceMsgs =
+      dTrace && dTrace.supported !== false ? dTrace.messages || [] : [];
     if (!traceMsgs.length) {
       listEl.innerHTML =
         '<div class="empty-state"><p>' + esc(t("transcript_trace_empty")) + "</p></div>";
@@ -611,6 +730,12 @@ export async function loadTranscriptMessages() {
   _trRenderTraceBanner();
   _trSessionHeader(_trCurSession);
   _trShowListSkeleton(listEl); // 即时反馈：先清空并显示骨架
+  _trLoadCapabilities(_trCurSession); // 发送区能力（不阻塞消息渲染）
+
+  if (_trTab === "events") {
+    await _trLoadEvents(seq);
+    return;
+  }
 
   var d = await api(
     "/api/transcript?session=" +
@@ -619,6 +744,7 @@ export async function loadTranscriptMessages() {
   );
   if (seq !== _trMsgSeq) return; // 过期响应：会话已切换，丢弃本次渲染
   var msgs = d && d.supported !== false ? d.messages || [] : [];
+  _trSetTabCount("trTabMsgCount", msgs.length);
   if (!msgs.length) {
     listEl.innerHTML =
       '<div class="empty-state"><p>' + esc(t("transcript_msg_empty")) + "</p></div>";
@@ -678,7 +804,793 @@ export function copyTranscriptTraceId(el) {
   var eid = el ? el.getAttribute("data-eid") : "";
   if (!eid) return;
   _trTraceId = eid;
+  _trSetTab("msgs");
   loadTranscriptMessages();
+}
+
+// ---- 事件标签：会话内事件时间线（复用 /api/events?session=） ----
+
+// 事件日志的时间字段：真实后端为 timestamp，演示 mock 为 time
+function _trEvTs(e) {
+  var v = Number(e && e.timestamp != null ? e.timestamp : e && e.time);
+  return isFinite(v) && v > 0 ? v : 0;
+}
+
+// 原始 JSON：隐私模式下 ID 类字段（*_id）打码后再展示
+function _trEvRaw(e) {
+  var raw = {};
+  for (var k in e) {
+    if (!Object.prototype.hasOwnProperty.call(e, k)) continue;
+    raw[k] = typeof e[k] === "string" && /_id$/.test(k) ? privText(e[k]) : e[k];
+  }
+  return JSON.stringify(raw, null, 2);
+}
+
+function _trEventHtml(e) {
+  var type = String(e.type || "meta");
+  var cls =
+    type === "message" ? "chip-pr" : type === "notice" ? "chip-wr" : type === "request" ? "chip-sc" : "";
+  var parts = [];
+  var title = e.alt_message || e.detail_type || "";
+  if (typeof title !== "string") title = JSON.stringify(title);
+  if (e.detail_type && title !== e.detail_type) parts.push(esc(String(e.detail_type)));
+  if (e.sub_type) parts.push(esc(String(e.sub_type)));
+  if (e.self_id) parts.push("bot " + esc(privText(String(e.self_id))));
+  if (e.user_id) parts.push("user " + esc(privText(String(e.user_id))));
+  if (e.group_id) parts.push("group " + esc(privText(String(e.group_id))));
+  if (e.channel_id) parts.push("channel " + esc(privText(String(e.channel_id))));
+  return (
+    '<div class="tr-ev" onclick="toggleTranscriptEvent(this)">' +
+    '<div class="tr-ev-head">' +
+    '<span class="tr-ev-time">' +
+    esc(formatTime(_trEvTs(e))) +
+    "</span>" +
+    '<span class="chip tr-ev-type ' +
+    cls +
+    '">' +
+    esc(t(type) || type) +
+    "</span>" +
+    '<div class="tr-ev-body"><div class="tr-ev-title">' +
+    (title ? esc(title) : '<span class="tr-ph">-</span>') +
+    "</div>" +
+    (parts.length ? '<div class="tr-ev-sub">' + parts.join(" · ") + "</div>" : "") +
+    "</div>" +
+    '<svg class="tr-ev-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>' +
+    "</div>" +
+    '<pre class="tr-ev-raw">' +
+    esc(_trEvRaw(e)) +
+    "</pre>" +
+    "</div>"
+  );
+}
+
+export function toggleTranscriptEvent(el) {
+  if (el) el.classList.toggle("open");
+}
+
+async function _trLoadEvents(seq) {
+  var listEl = _trEl("transcriptMsgList");
+  var d = await api(
+    "/api/events?session=" + encodeURIComponent(_trCurSession) + "&limit=200"
+  );
+  if (seq !== _trMsgSeq) return;
+  var evts = d && Array.isArray(d.events) ? d.events.slice() : [];
+  evts.sort(function (a, b) {
+    return _trEvTs(a) - _trEvTs(b);
+  });
+  _trSetTabCount("trTabEvCount", evts.length);
+  if (!evts.length) {
+    listEl.innerHTML =
+      '<div class="empty-state"><p>' + esc(t("transcript_events_empty")) + "</p></div>";
+    return;
+  }
+  listEl.innerHTML = evts.map(_trEventHtml).join("");
+  listEl.scrollTop = listEl.scrollHeight;
+}
+
+// ════════════════ 发送区（SendDSL） ════════════════
+
+// 按会话平台拉出站能力；会话已切换时丢弃过期结果
+async function _trLoadCapabilities(session) {
+  var platform = _trSplitKey(session).platform;
+  var seq = ++_trCapSeq;
+  var cap = null;
+  try {
+    cap = await api("/api/dsl/capabilities?platform=" + encodeURIComponent(platform));
+  } catch (e) {
+    cap = null;
+  }
+  if (seq !== _trCapSeq || _trCurSession !== session) return null;
+  _trCap = cap && typeof cap === "object" ? cap : null;
+  _trRenderComposer();
+  return _trCap;
+}
+
+function _trSendMethods() {
+  // 适配器未加载（available=false）时不给方法清单：旧后端可能仍返回基类签名
+  if (!_trCap || _trCap.available === false) return [];
+  return Array.isArray(_trCap.send_methods) ? _trCap.send_methods : [];
+}
+
+function _trMethodSchema(name) {
+  var methods = _trSendMethods();
+  for (var i = 0; i < methods.length; i++) {
+    if (methods[i].name === name) return methods[i];
+  }
+  return null;
+}
+
+// 标准发送方法 / 参数的本地化名；平台扩展方法或未收录的参数回退为原名
+function _trLabel(prefix, name) {
+  var key = prefix + name;
+  var s = t(key);
+  return s && s !== key ? s : "";
+}
+
+function _trMethodLabel(m) {
+  var label = _trLabel("transcript_m_", m.name);
+  return label ? label + " · " + m.name : m.name;
+}
+
+function _trArgLabel(a) {
+  return _trLabel("transcript_arg_", a.name) || a.name;
+}
+
+export function onTranscriptMethodChange(name) {
+  var wasJson = _trComposerIsJson();
+  _trMethod = name;
+  var input = _trEl("trComposerInput");
+  if (input && _trComposerIsJson() !== wasJson) {
+    // 文本 ↔ JSON 切换：内容形态不同，直接换掉而不是保留
+    input.value = _trComposerIsJson() ? _TR_JSON_TEMPLATE : "";
+    autoGrowTranscriptComposer(input);
+  }
+  _trRenderSendArgs();
+}
+
+export function onTranscriptAccountChange(value) {
+  _trAccount = value || "";
+}
+
+function _trRenderComposer() {
+  var cap = _trCap;
+  var methods = _trSendMethods();
+  var usable = !!cap && cap.available !== false;
+  var sel = _trEl("trSendMethod");
+  if (sel) {
+    if (!_trMethodSchema(_trMethod)) _trMethod = methods.length ? methods[0].name : "";
+    sel.innerHTML = methods
+      .map(function (m) {
+        return (
+          '<option value="' + esc(m.name) + '"' + (m.name === _trMethod ? " selected" : "") + ">" +
+          esc(_trMethodLabel(m)) +
+          "</option>"
+        );
+      })
+      .join("");
+    // 显隐打在外层容器上：面板会把原生 select 替换成自定义下拉，藏原生节点藏不掉外壳
+    var selWrap = _trEl("trSendMethodWrap");
+    if (selWrap) selWrap.style.display = methods.length ? "" : "none";
+  }
+  var accts = (cap && Array.isArray(cap.accounts) ? cap.accounts : []).filter(function (a) {
+    return a && a.name;
+  });
+  var acc = _trEl("trAccount");
+  if (acc) {
+    var has = accts.some(function (a) {
+      return a.name === _trAccount;
+    });
+    if (!has) _trAccount = "";
+    acc.innerHTML =
+      '<option value="">' + esc(t("transcript_account_auto")) + "</option>" +
+      accts
+        .map(function (a) {
+          var on = a.enabled !== false;
+          return (
+            '<option value="' + esc(a.name) + '"' + (a.name === _trAccount ? " selected" : "") +
+            (on ? "" : " disabled") + ">" + esc(a.name) + (on ? "" : " (" + esc(t("module_disabled")) + ")") + "</option>"
+          );
+        })
+        .join("");
+    var accWrap = _trEl("trAccountWrap");
+    if (accWrap) accWrap.style.display = accts.length ? "" : "none";
+  }
+  var apiBtn = document.querySelector(".tr-api-btn");
+  if (apiBtn) apiBtn.disabled = !usable;
+  var input = _trEl("trComposerInput");
+  if (input) input.disabled = !usable;
+  // 适配器已注册但未启动：仍可尝试发送（启动后即可用），给出提示
+  var runHint = _trEl("trRunHint");
+  if (runHint) runHint.style.display = cap && cap.running === false ? "" : "none";
+  var sendBtn = document.querySelector("#transcriptComposer .tr-send-btn");
+  if (sendBtn) sendBtn.disabled = !usable || _trSending;
+  _trRenderSendArgs();
+}
+
+// 当前方法是否落在大输入框里填 JSON（Raw_ob12）
+function _trComposerIsJson() {
+  var m = _trMethodSchema(_trMethod);
+  if (!m || !m.args.length) return false;
+  return m.args.every(function (a) {
+    return a.type === "json";
+  });
+}
+
+// 大输入框承载哪个参数：Text 的正文、单必填字符串参数（图片/语音等），
+// 以及 JSON 类参数；其余走具名参数表单
+function _trComposerArg() {
+  var m = _trMethodSchema(_trMethod);
+  if (!m) {
+    // 适配器未加载：没有方法清单，仍保留一个置灰的输入框来承载"为什么不能发"
+    return _trCap && _trCap.available === false
+      ? { name: "text", type: "string", required: true }
+      : null;
+  }
+  var args = m.args || [];
+  if (_trComposerIsJson()) return args[0];
+  if (_trMethod === "Text") return args[0] || { name: "text", type: "string", required: true };
+  if (args.length === 1 && args[0].required && args[0].type === "string") return args[0];
+  return null;
+}
+
+function _trArgInputHtml(a, value) {
+  // 值一律按字符串提交，由后端按声明的类型还原
+  return (
+    '<input class="fw-input" type="' + (a.type === "number" ? "number" : "text") + '"' +
+    ' step="any" data-arg="' + esc(a.name) + '" value="' + esc(value == null ? "" : value) + '"' +
+    ' placeholder="' + esc(_trArgLabel(a)) + '">'
+  );
+}
+
+function _trRenderSendArgs() {
+  var box = _trEl("trSendArgs");
+  var input = _trEl("trComposerInput");
+  if (!box || !input) return;
+  var m = _trMethodSchema(_trMethod);
+  var big = _trComposerArg();
+  var usable = !!_trCap && _trCap.available !== false;
+  input.classList.toggle("tr-input-mono", !!big && big.type === "json");
+  if (big) {
+    box.innerHTML = "";
+    input.style.display = "";
+    input.setAttribute("data-arg", big.name);
+    input.placeholder = usable
+      ? big.type === "json"
+        ? t("transcript_json_ph")
+        : _trMethod === "Text"
+          ? t("transcript_composer_ph")
+          : _trArgLabel(big)
+      : t("transcript_adapter_unavailable");
+  } else {
+    input.style.display = "none";
+    input.removeAttribute("data-arg");
+    // 同一方法重渲染（刷新 / 发送后能力重载）时保留已填内容，不冲掉正在输入的值
+    var keep = {};
+    box.querySelectorAll("[data-arg]").forEach(function (el) {
+      keep[el.getAttribute("data-arg")] = el.value;
+    });
+    box.innerHTML = (m ? m.args : [])
+      .map(function (a) {
+        var val = Object.prototype.hasOwnProperty.call(keep, a.name) ? keep[a.name] : _trArgDefault(a);
+        return (
+          '<label class="tr-arg"><span class="tr-arg-name">' +
+          esc(_trArgLabel(a)) +
+          (a.required ? ' <i class="tr-req">*</i>' : "") +
+          "</span>" +
+          _trArgInputHtml(a, val) +
+          "</label>"
+        );
+      })
+      .join("");
+  }
+  autoGrowTranscriptComposer(input);
+}
+
+// 参数初始值：会话目标 ID 预填到同义的 ID 参数（群会话 → group_id 等）
+function _trArgDefault(a) {
+  if (a.name === "text" || a.name === "message" || a.name === "file") return "";
+  var k = _trSplitKey(_trCurSession);
+  var dt = String(_trCurSession ? k.detailType : "").toLowerCase();
+  if (a.name === "group_id" && dt === "group") return k.targetId;
+  if (a.name === "channel_id" && dt === "channel") return k.targetId;
+  if (a.name === "user_id" && dt === "private") return k.targetId;
+  return a["default"] != null ? a["default"] : "";
+}
+
+// 从容器里的 [data-arg] 收集参数；返回 { args, missing }
+function _trCollectArgs(container, schema) {
+  var out = {};
+  var missing = [];
+  (schema || []).forEach(function (a) {
+    var el = container.querySelector('[data-arg="' + a.name + '"]');
+    if (!el) return;
+    var v = el.value.trim();
+    if (v === "") {
+      if (a.required) missing.push(_trArgLabel(a));
+      return;
+    }
+    out[a.name] = v;
+  });
+  return { args: out, missing: missing };
+}
+
+export function toggleTranscriptMods() {
+  var row = _trEl("trModsRow");
+  if (row) row.style.display = row.style.display === "none" ? "" : "none";
+}
+
+export function onTranscriptComposerKey(e) {
+  if (e.key !== "Enter" || e.shiftKey || e.isComposing) return;
+  if (_trComposerIsJson() && !(e.ctrlKey || e.metaKey)) return; // JSON 多行编辑：Ctrl+Enter 才发
+  e.preventDefault();
+  sendTranscriptMessage();
+}
+
+export function autoGrowTranscriptComposer(el) {
+  if (!el) return;
+  el.style.height = "auto";
+  el.style.height = Math.min(el.scrollHeight, 160) + "px";
+}
+
+function _trSetSending(on) {
+  _trSending = on;
+  var btn = document.querySelector("#transcriptComposer .tr-send-btn");
+  if (btn) btn.disabled = on || !_trCap || _trCap.available === false;
+}
+
+export async function sendTranscriptMessage() {
+  if (!_trCurSession || _trSending) return;
+  var m = _trMethodSchema(_trMethod);
+  if (!m) {
+    toast(t("transcript_adapter_unavailable"), "er");
+    return;
+  }
+  var collected = _trCollectArgs(_trEl("transcriptComposer"), m.args);
+  if (collected.missing.length) {
+    toast(t("transcript_missing_args").replace("{x}", collected.missing.join(", ")), "er");
+    return;
+  }
+  var body = { session: _trCurSession, method: _trMethod, args: collected.args };
+  var mods = {};
+  var atEl = _trEl("trModAt");
+  var at = atEl
+    ? atEl.value.split(/[,，\s]+/).map(function (s) {
+        return s.trim();
+      }).filter(Boolean)
+    : [];
+  if (at.length) mods.at = at;
+  var allEl = _trEl("trModAtAll");
+  if (allEl && allEl.checked) mods.at_all = true;
+  var replyEl = _trEl("trModReply");
+  if (replyEl && replyEl.value.trim()) mods.reply = replyEl.value.trim();
+  if (Object.keys(mods).length) body.mods = mods;
+  if (_trAccount) body.account_id = _trAccount;
+
+  _trSetSending(true);
+  var d = await api("/api/dsl/send", {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
+  _trSetSending(false);
+  if (!d || d.error) {
+    _trShowResult((d && d.error) || t("server_error"), null);
+    toast((d && d.error) || t("server_error"), "er");
+    return;
+  }
+  var res = d.result && typeof d.result === "object" ? d.result : {};
+  var ok = res.status === "ok" || res.status === "async" || (!res.status && !res.retcode);
+  _trShowResult(ok ? "" : res.message || String(res.retcode || "failed"), res);
+  if (!ok) {
+    toast(t("transcript_send_failed").replace("{x}", res.message || res.retcode || "-"), "er");
+    return;
+  }
+  toast(
+    res.message_id
+      ? t("transcript_sent_with_id").replace("{x}", res.message_id)
+      : t("transcript_sent"),
+    "ok"
+  );
+  if (!_trComposerIsJson()) {
+    var input = _trEl("trComposerInput");
+    if (input) {
+      input.value = "";
+      autoGrowTranscriptComposer(input);
+    }
+  }
+  // 平台把机器人消息回显为事件后，消息流 / 事件流里才可见；稍等再拉
+  setTimeout(loadTranscriptMessages, 600);
+}
+
+// 最近一次调用的标准响应：状态芯片 + message_id + 原始 JSON
+function _trShowResult(errText, res) {
+  var box = _trEl("trSendResult");
+  if (!box) return;
+  var status = errText ? "failed" : String((res && res.status) || "ok");
+  var ok = !errText && (status === "ok" || status === "async");
+  var head =
+    '<span class="chip ' + (ok ? "chip-ok" : "chip-er") + '">' +
+    esc(ok ? t("transcript_call_ok") : t("transcript_call_failed")) +
+    "</span>" +
+    '<span>' + esc("status: " + status) + "</span>" +
+    (res && res.retcode != null ? "<span>" + esc("retcode: " + res.retcode) + "</span>" : "") +
+    (res && res.message_id ? '<span class="tr-result-mid">' + esc("message_id: " + res.message_id) + "</span>" : "");
+  // 失败原因写进结果框（toast 一闪而过，排错时要能回看）
+  if (errText) {
+    head += '<span class="tr-result-err">' + esc(errText) + "</span>";
+  } else if (!ok && res && res.message) {
+    head += '<span class="tr-result-err">' + esc(res.message) + "</span>";
+  }
+  // 窄屏发送区钉在底部：原始 JSON 默认折叠，免得把消息区挤没
+  var toggle = errText
+    ? ""
+    : '<button class="btn-icon tr-result-toggle" onclick="toggleTranscriptResult()" title="' +
+      esc(t("transcript_result_toggle")) +
+      '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></button>';
+  box.className = "tr-result" + (errText ? "" : " tr-result-has-raw") + (errText || window.matchMedia("(max-width: 860px)").matches ? " tr-result-collapsed" : "");
+  box.innerHTML =
+    '<div class="tr-result-head">' +
+    head +
+    toggle +
+    '<button class="btn-icon tr-result-close" onclick="dismissTranscriptResult()" title="' + esc(t("close")) + '">' +
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>' +
+    "</button></div>" +
+    (errText ? "" : '<pre>' + esc(JSON.stringify(res, null, 2)) + "</pre>");
+  box.style.display = "";
+}
+
+export function toggleTranscriptResult() {
+  var box = _trEl("trSendResult");
+  if (box) box.classList.toggle("tr-result-collapsed");
+}
+
+export function dismissTranscriptResult() {
+  var box = _trEl("trSendResult");
+  if (box) {
+    box.style.display = "none";
+    box.innerHTML = "";
+  }
+}
+
+// ════════════════ 标准动作面板（ApiDSL） ════════════════
+
+export async function openTranscriptApiPanel() {
+  if (_trApi || !_trCurSession) return;
+  var cap = await _trLoadCapabilities(_trCurSession);
+  if (_trApi || _trCurSession === "") return;
+  var platform = _trSplitKey(_trCurSession).platform;
+  var st = { ov: null, platform: platform, action: "", custom: false, query: "", busy: false };
+  if (!cap || cap.available === false) {
+    toast(t("transcript_adapter_unavailable"), "er");
+    return;
+  }
+  var prevFocus = document.activeElement;
+  var ov = document.createElement("div");
+  ov.className = "modal-overlay show tr-api-ov";
+  st.ov = ov;
+  ov.innerHTML =
+    '<div class="modal-box tr-api-box" role="dialog" aria-modal="true">' +
+    '<div class="tr-api-head"><div class="tr-api-title">' +
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>' +
+    "<span>" + esc(t("transcript_call_api")) + "</span>" +
+    '<span class="chip chip-pr">' + esc(platform) + "</span>" +
+    '<span class="tr-sel-wrap" data-api-account-wrap><select class="tr-select" data-api-account></select></span>' +
+    '</div><button class="btn-icon" data-api-close title="' + esc(t("close")) + '">' +
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>' +
+    "</button></div>" +
+    '<div class="tr-api-body">' +
+    '<div class="tr-api-side">' +
+    '<input type="text" class="ep-search tr-api-search" data-api-search placeholder="' + esc(t("transcript_api_search") + "…") + '">' +
+    '<div class="tr-api-select-wrap"><select class="tr-select tr-api-select" data-api-select></select></div>' +
+    '<div class="tr-api-list" data-api-list></div>' +
+    "</div>" +
+    '<div class="tr-api-main">' +
+    '<div class="tr-api-action" data-api-action></div>' +
+    '<div class="tr-api-params" data-api-params></div>' +
+    '<div class="tr-api-run">' +
+    '<button class="btn btn-primary btn-sm" data-api-run>' + esc(t("transcript_api_run")) + "</button>" +
+    '<span class="tr-api-hint" data-api-hint></span>' +
+    "</div>" +
+    '<div class="tr-api-result" data-api-result></div>' +
+    "</div></div></div>";
+  document.body.appendChild(ov);
+  document.body.classList.add("modal-open");
+  _trApi = st;
+
+  function onKey(e) {
+    if (e.key === "Escape") {
+      e.preventDefault();
+      e.stopPropagation();
+      closeTranscriptApiPanel();
+    }
+  }
+  st.onKey = onKey;
+  st.prevFocus = prevFocus;
+  document.addEventListener("keydown", onKey, true);
+  ov.onclick = function (e) {
+    if (e.target === ov) closeTranscriptApiPanel();
+  };
+  ov.querySelector("[data-api-close]").onclick = closeTranscriptApiPanel;
+
+  var accts = (cap.accounts || []).filter(function (a) {
+    return a && a.name;
+  });
+  var accSel = ov.querySelector("[data-api-account]");
+  accSel.innerHTML =
+    '<option value="">' + esc(t("transcript_account_auto")) + "</option>" +
+    accts
+      .map(function (a) {
+        return (
+          '<option value="' + esc(a.name) + '"' + (a.name === _trAccount ? " selected" : "") +
+          (a.enabled === false ? " disabled" : "") + ">" + esc(a.name) + "</option>"
+        );
+      })
+      .join("");
+  var accWrap = ov.querySelector("[data-api-account-wrap]");
+  if (accWrap) accWrap.style.display = accts.length ? "" : "none";
+
+  var search = ov.querySelector("[data-api-search]");
+  search.oninput = function () {
+    st.query = this.value;
+    renderTranscriptApiList();
+  };
+  var select = ov.querySelector("[data-api-select]");
+  select.onchange = function () {
+    selectTranscriptApi(this.value);
+  };
+  ov.querySelector("[data-api-run]").onclick = runTranscriptApi;
+
+  // 默认选中「群信息 / 用户信息」这类与会话对应的无破坏性动作
+  var preferred = _trCurSession.indexOf(":private:") > 0 ? "get_user_info" : "get_group_info";
+  var names = (cap.api_actions || []).map(function (a) {
+    return a.name;
+  });
+  selectTranscriptApi(names.indexOf(preferred) >= 0 ? preferred : names[0] || "");
+}
+
+export function closeTranscriptApiPanel() {
+  var st = _trApi;
+  if (!st) return;
+  _trApi = null;
+  document.removeEventListener("keydown", st.onKey, true);
+  document.body.classList.remove("modal-open");
+  st.ov.remove();
+  if (st.prevFocus && st.prevFocus.focus) st.prevFocus.focus();
+}
+
+function _trApiActions() {
+  if (!_trCap || _trCap.available === false) return [];
+  return (Array.isArray(_trCap.api_actions) ? _trCap.api_actions : []).filter(function (a) {
+    return a && a.name;
+  });
+}
+
+function _trApiGroupLabel(group) {
+  for (var i = 0; i < _TR_API_GROUPS.length; i++) {
+    if (_TR_API_GROUPS[i][0] === group) return t(_TR_API_GROUPS[i][1]);
+  }
+  return group;
+}
+
+// 窄屏：动作折成分组下拉
+function _trRenderApiSelect(st, actions) {
+  var select = st.ov.querySelector("[data-api-select]");
+  var html = "";
+  _TR_API_GROUPS.forEach(function (g) {
+    var items = actions.filter(function (a) {
+      return a.group === g[0];
+    });
+    if (!items.length) return;
+    html +=
+      '<optgroup label="' + esc(t(g[1])) + '">' +
+      items
+        .map(function (a) {
+          return '<option value="' + esc(a.name) + '"' + (a.name === st.action ? " selected" : "") + ">" + esc(a.name) + "</option>";
+        })
+        .join("") +
+      "</optgroup>";
+  });
+  if (select) select.innerHTML = html || '<option value="">' + esc(t("transcript_api_select_action")) + "</option>";
+}
+
+export function renderTranscriptApiList() {
+  var st = _trApi;
+  if (!st) return;
+  var list = st.ov.querySelector("[data-api-list]");
+  if (!list) return;
+  var kw = st.query.trim().toLowerCase();
+  var actions = _trApiActions().filter(function (a) {
+    return !kw || a.name.toLowerCase().indexOf(kw) !== -1;
+  });
+  var html = "";
+  _TR_API_GROUPS.forEach(function (g) {
+    var items = actions.filter(function (a) {
+      return a.group === g[0];
+    });
+    if (!items.length) return;
+    html += '<div class="tr-api-group-title">' + esc(t(g[1])) + "</div>";
+    html += items
+      .map(function (a) {
+        return (
+          '<button type="button" class="tr-api-item' + (a.name === st.action && !st.custom ? " active" : "") +
+          '" data-api-name="' + esc(a.name) + '"><span>' + esc(a.name) + "</span>" +
+          (a.danger ? '<i class="tr-api-danger-dot" title="' + esc(t("transcript_api_danger")) + '"></i>' : "") +
+          "</button>"
+        );
+      })
+      .join("");
+  });
+  html +=
+    '<div class="tr-api-group-title">' + esc(t("transcript_ag_ext")) + "</div>" +
+    '<button type="button" class="tr-api-item' + (st.custom ? " active" : "") + '" data-api-name="__custom__"><span>' + esc(t("transcript_api_custom")) + "</span></button>";
+  list.innerHTML = html;
+  list.querySelectorAll("[data-api-name]").forEach(function (b) {
+    b.onclick = function () {
+      var name = b.getAttribute("data-api-name");
+      selectTranscriptApi(name === "__custom__" ? "" : name);
+    };
+  });
+  if (!kw) _trRenderApiSelect(st, _trApiActions());
+}
+
+// 选中动作：name 为空 = 自定义（平台扩展）动作
+export function selectTranscriptApi(name) {
+  var st = _trApi;
+  if (!st) return;
+  st.action = String(name || "");
+  st.custom = !st.action;
+  var action = null;
+  var actions = _trApiActions();
+  for (var i = 0; i < actions.length; i++) {
+    if (actions[i].name === st.action) action = actions[i];
+  }
+  st.def = action;
+  st.ov.querySelector("[data-api-result]").className = "tr-api-result";
+  st.ov.querySelector("[data-api-result]").innerHTML = "";
+  var head = st.ov.querySelector("[data-api-action]");
+  head.innerHTML =
+    '<span class="chip chip-pr">' + esc(st.action || t("transcript_api_custom")) + "</span>" +
+    (action && action.danger ? '<span class="chip chip-wr">' + esc(t("transcript_api_danger")) + "</span>" : "") +
+    '<span class="tr-api-desc">' + esc(action ? _trApiGroupLabel(action.group) : t("transcript_api_custom_desc")) + "</span>";
+  var box = st.ov.querySelector("[data-api-params]");
+  if (st.custom) {
+    box.innerHTML =
+      '<div class="tr-api-field"><label>' + esc(t("transcript_api_custom_name")) + '<i class="tr-req">*</i></label>' +
+      '<input type="text" data-api-custom-name placeholder="' + esc(t("transcript_api_custom_ph")) + '"></div>' +
+      '<div class="tr-api-field"><label>' + esc(t("transcript_api_custom_params")) + "</label>" +
+      '<textarea data-api-custom-params spellcheck="false" placeholder=\'{"key": "value"}\'></textarea></div>';
+    var nameInput = box.querySelector("[data-api-custom-name]");
+    var paramsInput = box.querySelector("[data-api-custom-params]");
+    nameInput.oninput = function () {
+      st.ov.querySelector("[data-api-action] .chip-pr").textContent = this.value.trim() || t("transcript_api_custom");
+    };
+    nameInput.onkeydown = paramsInput.onkeydown = function (e) {
+      if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) runTranscriptApi();
+    };
+    setTimeout(function () {
+      nameInput.focus();
+    }, 30);
+  } else if (!action) {
+    box.innerHTML = '<div class="tr-api-hint">' + esc(t("transcript_api_select_action")) + "</div>";
+  } else if (!(action.args || []).length) {
+    box.innerHTML = '<div class="tr-api-hint">' + esc(t("transcript_api_no_params")) + "</div>";
+  } else {
+    box.innerHTML = action.args
+      .map(function (a) {
+        return (
+          '<div class="tr-api-field"><label>' + esc(_trArgLabel(a)) + (a.required ? '<i class="tr-req">*</i>' : "") +
+          ' <span class="tr-arg-raw">' + esc(a.name) + "</span></label>" + _trArgInputHtml(a, _trArgDefault(a)) + "</div>"
+        );
+      })
+      .join("");
+    var first = box.querySelector("input");
+    if (first) setTimeout(function () {
+      first.focus();
+      first.select();
+    }, 30);
+  }
+  renderTranscriptApiList();
+}
+
+export async function runTranscriptApi() {
+  var st = _trApi;
+  if (!st || st.busy) return;
+  var action = st.action;
+  var params = {};
+  var hint = st.ov.querySelector("[data-api-hint]");
+  var result = st.ov.querySelector("[data-api-result]");
+  var fail = function (msg) {
+    if (hint) hint.textContent = msg;
+  };
+  if (st.custom) {
+    var nameEl = st.ov.querySelector("[data-api-custom-name]");
+    var paramsEl = st.ov.querySelector("[data-api-custom-params]");
+    action = nameEl ? nameEl.value.trim() : "";
+    if (!action) return fail(t("transcript_api_custom_name_required"));
+    var raw = paramsEl ? paramsEl.value.trim() : "";
+    if (raw) {
+      try {
+        params = JSON.parse(raw);
+      } catch (e) {
+        return fail(t("transcript_api_params_invalid"));
+      }
+      if (!params || typeof params !== "object" || Array.isArray(params)) {
+        return fail(t("transcript_api_params_invalid"));
+      }
+    }
+  } else {
+    var def = st.def;
+    if (!def) return fail(t("transcript_api_select_action"));
+    var collected = _trCollectArgs(st.ov.querySelector("[data-api-params]"), def.args);
+    if (collected.missing.length) return fail(t("transcript_missing_args").replace("{x}", collected.missing.join(", ")));
+    params = collected.args;
+    if (def.danger) {
+      // 退群 / 改名 / 撤回等不可撤销操作：二次确认
+      var ok = await confirm2(t("transcript_api_danger_title"), t("transcript_api_danger_confirm").replace("{x}", def.name));
+      if (!ok || _trApi !== st) return;
+    }
+  }
+  var body = { platform: st.platform, action: action, params: params };
+  var accSel = st.ov.querySelector("[data-api-account]");
+  if (accSel && accSel.value) body.account_id = accSel.value;
+  st.busy = true;
+  var runBtn = st.ov.querySelector("[data-api-run]");
+  runBtn.disabled = true;
+  if (hint) hint.textContent = "";
+  var d = await api("/api/dsl/api", { method: "POST", body: JSON.stringify(body) });
+  st.busy = false;
+  runBtn.disabled = false;
+  if (_trApi !== st) return;
+  if (!d || d.error) {
+    if (hint) hint.textContent = (d && d.error) || t("server_error");
+    result.className = "tr-api-result show";
+    result.innerHTML = '<pre>' + esc(JSON.stringify(d, null, 2)) + "</pre>";
+    return;
+  }
+  var res = d.result && typeof d.result === "object" ? d.result : {};
+  var okRes = res.status === "ok" || res.status === "async";
+  if (hint) {
+    hint.textContent = okRes ? t("transcript_call_ok") : t("transcript_send_failed").replace("{x}", res.message || res.retcode || "-");
+  }
+  result.className = "tr-api-result show";
+  result.innerHTML =
+    '<div class="tr-result-head"><span class="chip ' + (okRes ? "chip-ok" : "chip-er") + '">' + esc(res.status || "-") + "</span>" +
+    (res.retcode != null ? "<span>" + esc("retcode: " + res.retcode) + "</span>" : "") +
+    '<button class="btn-link" data-api-copy>' + esc(t("copy")) + "</button></div>" +
+    '<pre>' + esc(JSON.stringify(res, null, 2)) + "</pre>";
+  result.querySelector("[data-api-copy]").onclick = function () {
+    _copyToClipboard(JSON.stringify(res, null, 2)).then(
+      function () {
+        toast(t("copied_to_clipboard"), "ok");
+      },
+      function () {
+        toast(t("copy_failed"), "er");
+      }
+    );
+  };
+}
+
+// ════════════════ 与事件构建器互跳（入站 ↔ 出站闭环） ════════════════
+
+// 去事件构建器为当前会话构造一条入站事件
+export function openBuilderForTranscriptSession() {
+  if (!_trCurSession) return;
+  var k = _trSplitKey(_trCurSession);
+  // 构建器的会话类型只有 private / group / channel 三类，其余（guild / thread）按 group 归并
+  var sessionType =
+    k.detailType === "private" ? "private" : k.detailType === "channel" ? "channel" : "group";
+  var ctx = {
+    platform: k.platform,
+    sessionType: sessionType,
+    sessionId: k.targetId,
+    detailType: k.detailType,
+  };
+  go("event-stream");
+  var btn = document.querySelector('#p-event-stream .pkg-tab[data-tab="ev-builder"]');
+  if (btn && typeof switchEventTab === "function") switchEventTab("ev-builder", btn);
+  import("../pages/events.js").then(function (m) {
+    Object.assign(window, m);
+    if (typeof m.builderPrefillSession === "function") m.builderPrefillSession(ctx);
+  });
 }
 
 // ════════════════ 工具条动作 ════════════════
@@ -698,6 +1610,7 @@ export async function openTranscriptTrace() {
     return;
   }
   _trTraceId = tid;
+  _trSetTab("msgs");
   loadTranscriptMessages();
 }
 

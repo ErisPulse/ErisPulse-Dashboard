@@ -1,14 +1,46 @@
 /* ErisPulse Dashboard – 会话收件箱（transcript）页面
    视觉契约见 docs/design-language.md：全 token、无渐变、主从式卡片布局 */
 
+/* ========== 页面级：PC 两栏各自滚动（一屏内不滚动）；窄屏整页滚动 ========== */
+
+/* 窄屏（≤860）不建 grid：单栏块级排布，列宽不会被 nowrap 的长会话键撑爆
+   （grid 的 1fr 等于 minmax(auto,1fr)，最小宽度跟随内容最小宽度） */
+
+@media (min-width: 861px) {
+    #p-transcript .page-body {
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+    }
+
+    #transcriptMain {
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+        min-height: 0;
+    }
+
+    /* 未启用 / 不支持：空态在剩余空间内居中 */
+    #p-transcript .page-body > .empty-state {
+        margin: auto;
+    }
+}
+
 /* ========== 主从布局：左会话列表卡 / 右消息流卡 ========== */
 
 .transcript-layout {
     display: grid;
-    grid-template-columns: minmax(280px, 340px) minmax(0, 1fr);
+    grid-template-columns: minmax(240px, 320px) minmax(0, 1fr);
     gap: 16px;
-    align-items: start;
+    align-items: stretch;
     margin-top: 14px;
+}
+
+/* grid / flex 子项默认 min-width:auto：长 ID 会把列撑宽后向右裁切 */
+.transcript-sessions,
+.transcript-detail,
+.transcript-msgs-card {
+    min-width: 0;
 }
 
 .transcript-sessions,
@@ -16,9 +48,37 @@
     margin-top: 0;
 }
 
+@media (min-width: 861px) {
+    .transcript-layout {
+        flex: 1;
+        min-height: 0;
+    }
+
+    .transcript-sessions,
+    .transcript-detail,
+    .transcript-msgs-card {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+    }
+
+    .transcript-detail > .empty-state,
+    .transcript-detail > .transcript-msgs-card {
+        flex: 1 1 auto;
+    }
+
+    /* 卡片头 / 标签 / 横幅 / 发送区定高，列表吃掉剩余高度并在内部滚动 */
+    .transcript-sessions > .card-header,
+    .transcript-msgs-card > .card-header,
+    .tr-tabs,
+    .tr-trace-banner,
+    .tr-composer {
+        flex-shrink: 0;
+    }
+}
+
 /* 会话列表滚动区：与卡片头分离，独立滚动 */
 .transcript-session-list {
-    max-height: 560px;
     overflow-y: auto;
     padding: 10px;
     display: flex;
@@ -37,6 +97,10 @@
     border-radius: var(--radius-sm);
     padding: 10px 12px;
     cursor: pointer;
+    min-width: 0;
+    overflow: hidden;
+    /* overflow:hidden 会让自动最小高度归零，纵向 flex 列里行会被压扁；列表放不下时应滚动 */
+    flex-shrink: 0;
     transition: border-color 150ms var(--ease-smooth, ease),
         background-color 150ms var(--ease-smooth, ease);
 }
@@ -77,6 +141,7 @@
     font-size: 12px;
     color: var(--tx-t);
     flex-shrink: 0;
+    white-space: nowrap;
 }
 
 .tr-session-target {
@@ -117,7 +182,12 @@
     align-items: center;
     gap: 8px;
     min-width: 0;
-    flex: 1;
+    flex: 1 1 0;
+}
+
+/* 芯片 / 标题 / 会话键都可收缩：长会话键不再撑宽卡片 */
+.transcript-cur-head > * {
+    min-width: 0;
 }
 
 .tr-detail-title {
@@ -138,39 +208,185 @@
     font-family: var(--font-mono, "Cascadia Code", "Fira Code", Consolas, Monaco, monospace);
 }
 
+.transcript-head-actions {
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.tr-desktop-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+/* 头部「更多」菜单：仅窄屏显示（桌面直接平铺三个图标按钮） */
+.tr-more-wrap {
+    position: relative;
+    display: none;
+}
+
+.tr-more-menu {
+    display: none;
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    z-index: 60;
+    min-width: 176px;
+    padding: 4px;
+    background: var(--bg-t);
+    border: 1px solid var(--bd);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-hover);
+}
+
+.tr-more-wrap.open .tr-more-menu {
+    display: block;
+}
+
+.tr-more-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 9px 10px;
+    min-height: 40px;
+    border: none;
+    border-radius: var(--radius-sm);
+    background: none;
+    color: var(--tx-p);
+    font-size: 13px;
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.tr-more-item svg {
+    width: 16px;
+    height: 16px;
+    flex: 0 0 16px;
+    color: var(--tx-s);
+}
+
+.tr-more-item:hover {
+    background: var(--bg-s);
+}
+
+.tr-more-danger,
+.tr-more-danger svg {
+    color: var(--er-c);
+}
+
+/* ---- 消息 / 事件 标签 ---- */
+
+.tr-tabs {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 10px 0;
+    border-bottom: 1px solid var(--bd);
+}
+
+.tr-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 12px;
+    min-height: 34px;
+    border: 1px solid transparent;
+    border-bottom: none;
+    border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+    background: none;
+    color: var(--tx-s);
+    font-size: 13px;
+    font-weight: 500;
+    font-family: inherit;
+    cursor: pointer;
+    transition: color 150ms var(--ease-smooth, ease),
+        background-color 150ms var(--ease-smooth, ease);
+}
+
+.tr-tab:hover {
+    color: var(--tx-p);
+    background: var(--bg-s);
+}
+
+.tr-tab.active {
+    color: var(--accent);
+    background: var(--accent-soft);
+}
+
+.tr-tab-count {
+    font-size: 11px;
+    color: var(--tx-t);
+}
+
+.tr-tab.active .tr-tab-count {
+    color: var(--accent);
+}
+
+.tr-tab-count:empty {
+    display: none;
+}
+
+.tr-tabs-fill {
+    flex: 1;
+}
+
+.tr-builder-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 34px;
+    white-space: nowrap;
+}
+
+.tr-builder-link svg {
+    width: 14px;
+    height: 14px;
+}
+
 /* 链路查看横幅：header 下的 bg-s 通栏条（flat 分层，无浮层） */
 .tr-trace-banner {
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 8px 20px;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 8px 14px;
     border-bottom: 1px solid var(--bd);
     background: var(--bg-s);
 }
 
+/* 长 trace_id 在窄屏折行显示（可读完整），不撑宽卡片 */
 .tr-trace-id {
+    flex: 1 1 140px;
+    min-width: 0;
     font-size: 12px;
     color: var(--tx-s);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    flex: 1;
+    overflow-wrap: anywhere;
     font-family: var(--font-mono, "Cascadia Code", "Fira Code", Consolas, Monaco, monospace);
 }
 
 /* 消息滚动区：聊天气泡流，user 左 / bot 右 */
 .transcript-msg-list {
-    max-height: 560px;
     overflow-y: auto;
-    padding: 14px 20px 18px;
+    padding: 14px 14px 16px;
     display: flex;
     flex-direction: column;
     gap: 10px;
 }
 
+@media (min-width: 861px) {
+    .transcript-session-list,
+    .transcript-msg-list {
+        flex: 1;
+        min-height: 0;
+    }
+}
+
 .tr-msg {
     display: flex;
     justify-content: flex-start;
+    min-width: 0;
 }
 
 .tr-msg.bot {
@@ -179,10 +395,12 @@
 
 .tr-bubble {
     max-width: 78%;
+    min-width: 0;
     border: 1px solid var(--bd);
     border-radius: var(--radius-sm);
     padding: 8px 12px;
     background: var(--bg-s);
+    overflow-wrap: anywhere;
 }
 
 .tr-msg.bot .tr-bubble {
@@ -204,24 +422,29 @@
     color: var(--tx-p);
     white-space: pre-wrap;
     word-break: break-word;
+    overflow-wrap: anywhere;
 }
 
 .tr-meta {
     display: flex;
     align-items: center;
-    gap: 8px;
+    flex-wrap: wrap;
+    gap: 4px 8px;
     margin-top: 4px;
     font-size: 11px;
     color: var(--tx-t);
+    min-width: 0;
 }
 
+/* 事件 ID：放不下时整段折到下一行，超出仍省略 */
 .tr-eid {
     font-family: var(--font-mono, "Cascadia Code", "Fira Code", Consolas, Monaco, monospace);
     cursor: pointer;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    max-width: 220px;
+    min-width: 0;
+    max-width: 100%;
 }
 
 .tr-eid:hover {
@@ -229,10 +452,96 @@
     text-decoration: underline;
 }
 
+/* ---- 事件标签：会话内事件时间线（点击展开原始 JSON） ---- */
+
+.tr-ev {
+    border: 1px solid var(--bd);
+    border-radius: var(--radius-sm);
+    background: var(--bg-t);
+    min-width: 0;
+}
+
+.tr-ev-head {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 8px;
+    padding: 8px 10px;
+    min-width: 0;
+    min-height: 40px;
+    cursor: pointer;
+}
+
+.tr-ev-time {
+    flex: 0 0 auto;
+    font-size: 11px;
+    color: var(--tx-t);
+    font-family: var(--font-mono, "Cascadia Code", "Fira Code", Consolas, Monaco, monospace);
+}
+
+.tr-ev-type {
+    flex: 0 0 auto;
+    font-size: 11px;
+}
+
+.tr-ev-body {
+    flex: 1 1 150px;
+    min-width: 0;
+}
+
+.tr-ev-title {
+    font-size: 13px;
+    color: var(--tx-p);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.tr-ev-sub {
+    font-size: 11px;
+    color: var(--tx-t);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.tr-ev-chev {
+    flex: 0 0 auto;
+    width: 14px;
+    height: 14px;
+    color: var(--tx-t);
+    transition: transform 150ms var(--ease-smooth, ease);
+}
+
+.tr-ev.open .tr-ev-chev {
+    transform: rotate(90deg);
+}
+
+.tr-ev-raw {
+    display: none;
+    margin: 0;
+    padding: 8px 10px;
+    max-height: 260px;
+    overflow: auto;
+    border-top: 1px solid var(--bd);
+    background: var(--bg-s);
+    font-size: 11px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-family: var(--font-mono, "Cascadia Code", "Fira Code", Consolas, Monaco, monospace);
+    color: var(--tx-s);
+}
+
+.tr-ev.open .tr-ev-raw {
+    display: block;
+}
+
 /* ---- 消息富媒体：图片缩略图 / 占位符 / 引用回复 / 摘要卡片 ---- */
 
 .tr-img {
     max-width: 240px;
+    max-width: min(240px, 100%);
     max-height: 160px;
     border-radius: var(--radius-sm);
     cursor: zoom-in;
@@ -279,6 +588,714 @@
 
 .tr-skel .skeleton-text {
     height: 14px;
+}
+
+/* ========== 发送区（SendDSL）：钉在卡片底部 ========== */
+
+.tr-composer {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px 12px 12px;
+    border-top: 1px solid var(--bd);
+    background: var(--bg-t);
+}
+
+.tr-composer-bar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    min-width: 0;
+}
+
+.tr-composer-fill {
+    flex: 1;
+}
+
+.tr-run-hint {
+    flex: 0 0 auto;
+}
+
+/* 下拉的外层容器：显隐打在这里（原生 select 会被替换成自定义下拉） */
+.tr-sel-wrap {
+    display: inline-flex;
+    align-items: center;
+    min-width: 0;
+    max-width: 100%;
+}
+
+.tr-sel-wrap .ep-combobox {
+    min-width: 0;
+    max-width: 100%;
+}
+
+.tr-select {
+    min-width: 0;
+    max-width: 100%;
+    min-height: 32px;
+    padding: 4px 26px 4px 10px;
+    border: 1px solid var(--bd);
+    border-radius: var(--radius-sm);
+    background-color: var(--bg-s);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23999999' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 8px center;
+    background-size: 14px;
+    appearance: none;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    color: var(--tx-p);
+    font-size: 12px;
+    font-family: inherit;
+    text-overflow: ellipsis;
+    outline: none;
+    cursor: pointer;
+}
+
+.tr-select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.tr-mods-toggle {
+    display: inline-flex;
+    align-items: center;
+    min-height: 32px;
+}
+
+/* 标签行右侧的「调用 API」：桌面全称，窄屏只留 "API" 短标签 */
+.tr-api-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex: 0 0 auto;
+    min-height: 30px;
+}
+
+.tr-api-text-sm {
+    display: none;
+}
+
+.tr-mods-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.tr-mods-row .fw-input {
+    flex: 1 1 170px;
+    width: auto;
+    min-width: 0;
+    min-height: 34px;
+    box-sizing: border-box;
+}
+
+.tr-mods-all {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 34px;
+    font-size: 12px;
+    color: var(--tx-s);
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+/* 非文本方法的具名参数表单（由能力清单的签名生成） */
+.tr-send-args {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.tr-send-args:empty {
+    display: none;
+}
+
+.tr-send-args .fw-input {
+    width: 100%;
+    min-width: 0;
+    min-height: 38px;
+    box-sizing: border-box;
+}
+
+.tr-arg {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    flex: 1 1 170px;
+    min-width: 0;
+}
+
+.tr-arg-name {
+    font-size: 11px;
+    color: var(--tx-t);
+}
+
+.tr-req {
+    font-style: normal;
+    color: var(--er-c);
+}
+
+.tr-composer-input {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    min-width: 0;
+}
+
+.tr-input {
+    flex: 1;
+    min-width: 0;
+    box-sizing: border-box;
+    padding: 9px 12px;
+    max-height: 160px;
+    border: 1px solid var(--bd);
+    border-radius: var(--radius-md);
+    background: var(--bg-s);
+    color: var(--tx-p);
+    font-size: 14px;
+    font-family: inherit;
+    line-height: 1.5;
+    resize: none;
+    outline: none;
+    transition: border-color 150ms var(--ease-smooth, ease),
+        box-shadow 150ms var(--ease-smooth, ease);
+}
+
+.tr-input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+/* Raw_ob12：大输入框按等宽字体编辑消息段 JSON */
+.tr-input.tr-input-mono {
+    font-family: var(--font-mono, "Cascadia Code", "Fira Code", Consolas, Monaco, monospace);
+    font-size: 12px;
+}
+
+.tr-send-btn {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 42px;
+    min-height: 40px;
+    padding: 0 12px;
+}
+
+.tr-send-btn svg {
+    width: 16px;
+    height: 16px;
+}
+
+.tr-send-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+/* 最近一次调用的标准响应（status / retcode / message_id + 原始 JSON） */
+.tr-result {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+    padding: 8px 10px;
+    border: 1px solid var(--bd);
+    border-radius: var(--radius-sm);
+    background: var(--bg-s);
+}
+
+.tr-result-head {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--tx-s);
+}
+
+.tr-result-mid,
+.tr-result-err {
+    overflow-wrap: anywhere;
+}
+
+.tr-result-err {
+    color: var(--er-c);
+}
+
+.tr-result-toggle {
+    flex: 0 0 auto;
+    width: 26px;
+    height: 26px;
+    min-width: 26px;
+    min-height: 26px;
+    margin-left: auto;
+}
+
+.tr-result-toggle svg {
+    width: 14px;
+    height: 14px;
+    transition: transform 150ms var(--ease-smooth, ease);
+}
+
+/* 折叠态：只留状态行；展开按钮只在有原始 JSON 时渲染 */
+.tr-result-collapsed pre {
+    display: none;
+}
+
+.tr-result-collapsed .tr-result-toggle svg {
+    transform: rotate(180deg);
+}
+
+.tr-result-has-raw .tr-result-close {
+    margin-left: 0;
+}
+
+.tr-result-close {
+    flex: 0 0 auto;
+    width: 26px;
+    height: 26px;
+    min-width: 26px;
+    min-height: 26px;
+    margin-left: auto;
+}
+
+.tr-result-close svg {
+    width: 14px;
+    height: 14px;
+}
+
+.tr-result pre {
+    margin: 0;
+    max-height: 140px;
+    overflow: auto;
+    font-size: 11px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-family: var(--font-mono, "Cascadia Code", "Fira Code", Consolas, Monaco, monospace);
+    color: var(--tx-s);
+}
+
+/* ========== 标准动作面板（ApiDSL）：左动作清单 / 右参数与结果 ========== */
+
+.tr-api-ov {
+    z-index: 1180;
+}
+
+.tr-api-box {
+    display: flex;
+    flex-direction: column;
+    width: min(880px, 94vw);
+    max-width: none;
+    max-height: min(86vh, 720px);
+    padding: 0;
+    overflow: hidden;
+}
+
+.tr-api-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+    padding: 12px 12px 12px 16px;
+    border-bottom: 1px solid var(--bd);
+}
+
+.tr-api-title {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    flex: 1;
+    min-width: 0;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--tx-p);
+}
+
+.tr-api-title svg {
+    width: 18px;
+    height: 18px;
+    color: var(--tx-s);
+}
+
+.tr-api-body {
+    display: grid;
+    grid-template-columns: 240px minmax(0, 1fr);
+    flex: 1;
+    min-height: 0;
+}
+
+.tr-api-side {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+    min-height: 0;
+    padding: 8px;
+    border-right: 1px solid var(--bd);
+}
+
+.tr-api-search {
+    flex: 0 0 auto;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.tr-api-list {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+}
+
+.tr-api-group-title {
+    padding: 8px 8px 4px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--tx-t);
+}
+
+.tr-api-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    min-height: 34px;
+    padding: 6px 8px;
+    border: none;
+    border-radius: var(--radius-sm);
+    background: none;
+    color: var(--tx-p);
+    font-size: 12px;
+    font-family: var(--font-mono, "Cascadia Code", "Fira Code", Consolas, Monaco, monospace);
+    text-align: left;
+    cursor: pointer;
+}
+
+.tr-api-item:hover {
+    background: var(--bg-s);
+}
+
+.tr-api-item.active {
+    background: var(--accent-soft);
+    color: var(--accent);
+}
+
+/* 破坏性动作（退群 / 改名 / 撤回）：清单里以警示点标记 */
+.tr-api-danger-dot {
+    flex: 0 0 6px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--wr-c);
+}
+
+/* 窄屏专用的动作下拉（桌面用左侧清单），显隐打在外层容器上 */
+.tr-api-select-wrap {
+    display: none;
+}
+
+.tr-api-main {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+}
+
+.tr-api-action {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    flex-shrink: 0;
+    padding: 12px 16px 0;
+}
+
+.tr-api-desc {
+    font-size: 12px;
+    color: var(--tx-t);
+}
+
+.tr-arg-raw {
+    font-size: 11px;
+    color: var(--tx-t);
+}
+
+.tr-api-params {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    flex: 1;
+    min-height: 0;
+    padding: 12px 16px;
+    overflow-y: auto;
+}
+
+.tr-api-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.tr-api-field label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--tx-s);
+    font-family: var(--font-mono, "Cascadia Code", "Fira Code", Consolas, Monaco, monospace);
+}
+
+.tr-api-field .tr-req {
+    color: var(--er-c);
+}
+
+.tr-api-field input,
+.tr-api-field textarea {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 8px 10px;
+    border: 1px solid var(--bd);
+    border-radius: var(--radius-sm);
+    background: var(--bg-s);
+    color: var(--tx-p);
+    font-size: 14px;
+    font-family: inherit;
+    outline: none;
+}
+
+.tr-api-field textarea {
+    min-height: 64px;
+    resize: vertical;
+}
+
+.tr-api-field input:focus,
+.tr-api-field textarea:focus {
+    border-color: var(--accent);
+}
+
+.tr-api-run {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+    padding: 10px 16px;
+    border-top: 1px solid var(--bd);
+}
+
+.tr-api-hint {
+    flex: 1;
+    min-width: 0;
+    font-size: 12px;
+    color: var(--tx-t);
+}
+
+.tr-api-result {
+    display: none;
+    flex-shrink: 0;
+    max-height: 240px;
+    overflow: auto;
+    padding: 10px 16px;
+    border-top: 1px solid var(--bd);
+}
+
+.tr-api-result.show {
+    display: block;
+}
+
+.tr-api-result pre {
+    margin: 0;
+    font-size: 11px;
+    line-height: 1.55;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-family: var(--font-mono, "Cascadia Code", "Fira Code", Consolas, Monaco, monospace);
+    color: var(--tx-p);
+}
+
+/* ========== 窄屏：单栏列表 → 详情切换 ========== */
+
+/* 返回按钮：仅移动端单栏详情态可见 */
+.tr-back-btn {
+    display: none;
+}
+
+@media (max-width: 860px) {
+    /* 单栏铺满视口：头部 / 标签 / 发送区定高，列表吃掉剩余高度并在内部滚动，
+       发送区钉在拇指可达的底部（聊天界面的基本盘）。flex-shrink 为 0 + 卡片最小高度：
+       视口过矮（横屏、键盘弹起）时内容超出，由 .page-body 兜底滚动。 */
+    #p-transcript .page-body {
+        display: flex;
+        flex-direction: column;
+    }
+
+    #transcriptMain,
+    .transcript-layout,
+    .transcript-sessions,
+    .transcript-detail,
+    .transcript-msgs-card {
+        display: flex;
+        flex-direction: column;
+        flex: 1 0 auto;
+        min-height: 0;
+    }
+
+    .transcript-msgs-card {
+        min-height: 440px;
+    }
+
+    .transcript-msg-list {
+        flex: 1 1 0;
+        min-height: 120px;
+        padding: 12px 12px 14px;
+    }
+
+    .transcript-session-list {
+        flex: 1 1 0;
+        min-height: 200px;
+    }
+
+    /* 输入框聚焦（软键盘弹起）时把消息流压到几行高，发送区留在键盘上方 */
+    .transcript-layout.tr-typing .transcript-msg-list {
+        flex: 0 0 auto;
+        height: 88px;
+        min-height: 88px;
+    }
+
+    .transcript-layout {
+        margin-top: 10px;
+    }
+
+    /* 单栏模式：默认展示列表，选中会话后切到详情 */
+    .transcript-layout.show-detail .transcript-sessions {
+        display: none;
+    }
+
+    .transcript-layout:not(.show-detail) .transcript-detail {
+        display: none;
+    }
+
+    .transcript-layout.show-detail .tr-back-btn {
+        display: inline-flex;
+    }
+
+    .transcript-sessions .card-header {
+        flex-wrap: wrap;
+    }
+
+    .tr-bubble {
+        max-width: 90%;
+    }
+
+    /* 头部两行：第一行 返回 + 更多菜单，第二行 会话标题整行 */
+    .tr-desktop-actions {
+        display: none;
+    }
+
+    .tr-more-wrap {
+        display: block;
+    }
+
+    .transcript-head-actions {
+        margin-left: auto;
+    }
+
+    .transcript-cur-head {
+        order: 3;
+        flex: 1 0 100%;
+        flex-wrap: wrap;
+        gap: 4px 8px;
+    }
+
+    /* 会话键完整换行显示，不截断也不撑宽 */
+    .tr-detail-sub {
+        flex: 1 0 100%;
+        white-space: normal;
+        overflow: visible;
+        text-overflow: clip;
+        overflow-wrap: anywhere;
+    }
+
+    /* 触控目标 ≥40px */
+    .tr-tab,
+    .tr-builder-link,
+    .tr-api-btn {
+        min-height: 40px;
+    }
+
+    /* 发送结果：长 message_id 独占一行，不与状态行挤在一起折成三行 */
+    .tr-result .tr-result-mid {
+        flex: 1 0 100%;
+    }
+
+    /* 链路横幅两行：标签 + 退出按钮一行，完整 trace_id 独占下一行 */
+    .tr-trace-banner .tr-trace-id {
+        order: 3;
+        flex: 1 0 100%;
+    }
+
+    .tr-trace-banner .btn {
+        margin-left: auto;
+    }
+
+    /* 窄屏：构建入口在「更多」菜单里，API 按钮用短标签 */
+    .tr-builder-link {
+        display: none;
+    }
+
+    .tr-api-text-full {
+        display: none;
+    }
+
+    .tr-api-text-sm {
+        display: inline;
+    }
+
+    /* 聚焦输入防 iOS 自动缩放 */
+    .tr-input,
+    .tr-send-args .fw-input,
+    .tr-mods-row .fw-input {
+        font-size: 16px;
+    }
+
+    .tr-tabs {
+        padding: 4px 6px 0;
+    }
+}
+
+@media (max-width: 768px) {
+    /* 动作面板：近全屏，清单折成分组下拉 */
+    .tr-api-box {
+        width: 100%;
+        max-height: calc(100dvh - 16px);
+    }
+
+    .tr-api-body {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .tr-api-side {
+        flex: 0 0 auto;
+        border-right: none;
+        border-bottom: 1px solid var(--bd);
+    }
+
+    .tr-api-search,
+    .tr-api-list {
+        display: none;
+    }
+
+    .tr-api-select-wrap {
+        display: block;
+    }
 }
 
 /* ========== 空态补充 ========== */
@@ -334,61 +1351,3 @@
     color: var(--wr-c);
     line-height: 1.5;
 }
-
-/* ========== 窄屏：单栏列表 → 详情切换 ========== */
-
-/* 返回按钮：仅移动端单栏详情态可见 */
-.tr-back-btn {
-    display: none;
-}
-
-@media (max-width: 860px) {
-    .transcript-layout {
-        grid-template-columns: 1fr;
-    }
-
-    /* 单栏模式：默认展示列表，选中会话后切到详情 */
-    .transcript-layout.show-detail .transcript-sessions {
-        display: none;
-    }
-
-    .transcript-layout:not(.show-detail) .transcript-detail {
-        display: none;
-    }
-
-    .transcript-layout.show-detail .tr-back-btn {
-        display: inline-flex;
-    }
-
-    .transcript-session-list,
-    .transcript-msg-list {
-        max-height: 62vh;
-    }
-
-    .tr-bubble {
-        max-width: 88%;
-    }
-}
-
-/* 窄屏：单列折叠后间距与字号收紧 */
-@media (max-width: 640px) {
-    .transcript-layout {
-        padding: 14px 12px;
-        gap: 12px;
-    }
-
-    .transcript-list-item {
-        padding: 10px 12px;
-    }
-
-    .transcript-detail {
-        padding: 12px;
-        font-size: 13px;
-    }
-
-    .transcript-detail pre,
-    .transcript-detail code {
-        font-size: 11px;
-    }
-}
-
