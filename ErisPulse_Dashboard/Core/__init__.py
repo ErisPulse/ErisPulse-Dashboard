@@ -23,6 +23,7 @@ from .ApiBuilder import ApiBuilderMixin
 from .ApiFramework import ApiFrameworkMixin
 from .ApiObservability import ApiObservabilityMixin
 from .ApiTranscript import ApiTranscriptMixin
+from .ApiDsl import ApiDslMixin
 from .ApiFiles import ApiFilesMixin
 from .ApiScope import ApiScopeMixin
 from .ApiCluster import ApiClusterMixin
@@ -47,6 +48,7 @@ class Main(
     ApiFrameworkMixin,
     ApiObservabilityMixin,
     ApiTranscriptMixin,
+    ApiDslMixin,
     ApiFilesMixin,
     ApiScopeMixin,
     ApiClusterMixin,

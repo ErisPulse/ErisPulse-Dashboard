@@ -304,6 +304,18 @@ class RoutesMixin:
             methods=["PUT"],
         )
         r.register_http_route(
+            mn,
+            "/api/dsl/capabilities",
+            handler=self._api_dsl_capabilities,
+            methods=["GET"],
+        )
+        r.register_http_route(
+            mn, "/api/dsl/send", handler=self._api_dsl_send, methods=["POST"]
+        )
+        r.register_http_route(
+            mn, "/api/dsl/api", handler=self._api_dsl_api, methods=["POST"]
+        )
+        r.register_http_route(
             mn, "/api/config", handler=self._api_config, methods=["GET"]
         )
         r.register_http_route(

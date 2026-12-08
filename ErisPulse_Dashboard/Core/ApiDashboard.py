@@ -9,6 +9,33 @@ from fastapi import Request
 from fastapi.responses import JSONResponse
 
 
+def _event_in_session(entry: dict, session: str) -> bool:
+    """
+    事件条目是否属于给定会话（``platform:detail_type:target_id``）
+
+    群/频道/子频道按 group_id 等目标字段比对，私聊按 user_id 比对；
+    事件日志没有对应字段时视为不匹配（宁可漏掉也不串台）。
+    """
+    parts = session.split(":", 2)
+    if len(parts) != 3:
+        return False
+    platform, detail_type, target = parts
+    if str(entry.get("platform") or "") != platform:
+        return False
+    dt = (detail_type or "").lower()
+    if dt in ("private", "user"):
+        return str(entry.get("user_id") or "") == target
+    if dt == "group":
+        return str(entry.get("group_id") or "") == target
+    if dt in ("channel", "guild", "thread"):
+        # 频道类目标字段各平台命名不一，事件日志多只记 group_id；命中即算
+        return target in (
+            str(entry.get("group_id") or ""),
+            str(entry.get("channel_id") or ""),
+        )
+    return str(entry.get("group_id") or "") == target
+
+
 class ApiDashboardMixin:
     """机器人、事件、配置、外观与存储 API。"""
 
@@ -77,6 +104,10 @@ class ApiDashboardMixin:
             evts = [e for e in evts if e["type"] == et]
         if ep:
             evts = [e for e in evts if e["platform"] == ep]
+        # 会话维度（收件箱「事件」标签用）：session 形如 platform:detail_type:target
+        session = str(request.query_params.get("session") or "").strip()
+        if session:
+            evts = [e for e in evts if _event_in_session(e, session)]
         return JSONResponse(
             {
                 "events": evts[-limit:],
