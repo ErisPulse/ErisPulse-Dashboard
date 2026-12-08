@@ -775,6 +775,13 @@ html[data-oled="on"][data-theme="dark"].bg-image.bg-level-strong {
         --bg-a-t: 88%;
     }
 }
+/* 壁纸加载完成前避免白底：body 的 --bg-p 已被调成半透明（透感档位），
+   html 层仍是实色——用它兜底，图片未就绪时呈现主题底色而非浏览器白底。
+   注：--bg-p-o 在 body 层会一路解析回半透明的 --bg-p，不能当兜底色用 */
+html.bg-image {
+    background: var(--bg-p);
+}
+
 html.bg-image body {
     --bg-p: color-mix(in srgb, var(--bg-p-o) var(--bg-a-p), transparent);
     --bg-s: color-mix(in srgb, var(--bg-s-o) var(--bg-a-s), transparent);
@@ -792,16 +799,25 @@ html.bg-image.bg-level-strong .node-dropdown {
     backdrop-filter: blur(16px);
 }
 html[data-ui-style="eris"].bg-image[data-bg-effect="frosted"] .header,
-html[data-ui-style="eris"].bg-image[data-bg-effect="frosted"] .sidebar,
 html[data-ui-style="eris"].bg-image[data-bg-effect="frosted"] .card,
 html[data-ui-style="eris"].bg-image[data-bg-effect="frosted"] .stat-card {
     -webkit-backdrop-filter: blur(14px) saturate(1.15);
     backdrop-filter: blur(14px) saturate(1.15);
 }
 html[data-ui-style="eris"].bg-image[data-bg-effect="misty"] .header,
-html[data-ui-style="eris"].bg-image[data-bg-effect="misty"] .sidebar,
 html[data-ui-style="eris"].bg-image[data-bg-effect="misty"] .card,
 html[data-ui-style="eris"].bg-image[data-bg-effect="misty"] .stat-card {
+    -webkit-backdrop-filter: blur(8px) saturate(1.05);
+    backdrop-filter: blur(8px) saturate(1.05);
+}
+/* 侧边栏的毛玻璃改由伪元素承载：.sidebar 内部是滚动容器（.sidebar-nav），
+   滚动容器内直接套 backdrop-filter 会在滚动时留下横向残影（"鬼影"条带）。
+   伪元素自成一层，滚动内容不参与 blur 重绘，视觉效果不变。 */
+html[data-ui-style="eris"].bg-image[data-bg-effect="frosted"] .sidebar::before {
+    -webkit-backdrop-filter: blur(14px) saturate(1.15);
+    backdrop-filter: blur(14px) saturate(1.15);
+}
+html[data-ui-style="eris"].bg-image[data-bg-effect="misty"] .sidebar::before {
     -webkit-backdrop-filter: blur(8px) saturate(1.05);
     backdrop-filter: blur(8px) saturate(1.05);
 }
@@ -811,13 +827,13 @@ html.bg-image[data-bg-effect="misty"] {
 }
 @media (max-width: 768px) {
     html.bg-image[data-bg-effect="frosted"] .header,
-    html.bg-image[data-bg-effect="frosted"] .sidebar,
     html.bg-image[data-bg-effect="frosted"] .card,
     html.bg-image[data-bg-effect="frosted"] .stat-card,
+    html.bg-image[data-bg-effect="frosted"] .sidebar::before,
     html.bg-image[data-bg-effect="misty"] .header,
-    html.bg-image[data-bg-effect="misty"] .sidebar,
     html.bg-image[data-bg-effect="misty"] .card,
-    html.bg-image[data-bg-effect="misty"] .stat-card {
+    html.bg-image[data-bg-effect="misty"] .stat-card,
+    html.bg-image[data-bg-effect="misty"] .sidebar::before {
         -webkit-backdrop-filter: none;
         backdrop-filter: none;
     }
