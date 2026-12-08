@@ -221,6 +221,15 @@ export function _ensurePageBody(pageEl) {
   }
 }
 
+// 启动时给所有页面包上 .page-body（幂等）。HTML 里自带 active 的默认首页不经过
+// go()（applyDefaultPageOnLogin 对 dashboard 直接返回），此前它没有滚动容器，
+// 内容被 .page 的 overflow:hidden 裁掉——首页无法滚动/鼠标滚轮失效。
+export function ensureAllPageBodies() {
+  document.querySelectorAll(".page").forEach(function (p) {
+    _ensurePageBody(p);
+  });
+}
+
 export function toggleNavGroup(titleEl) {
   titleEl.parentElement.classList.toggle("collapsed");
   // 保存状态

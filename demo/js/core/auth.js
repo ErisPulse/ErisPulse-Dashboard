@@ -37,6 +37,8 @@ export async function doLogin() {
     authed = true;
     closeLogin();
     document.querySelector(".app").classList.add("authed");
+    // 页面外壳：与启动路径一致，给每页包上唯一的滚动容器
+    if (typeof ensureAllPageBodies === "function") ensureAllPageBodies();
     loadAll();
     // 恢复上次更新重载引导（如更新后刷新了页面）
     restoreUpdateHint();
