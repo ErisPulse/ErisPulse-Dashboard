@@ -182,16 +182,17 @@
 
 /* ───────────────────────── 日志控制台 ───────────────────────── */
 
-/* 页面高度收敛：页面自身不滚动，卡片吃满剩余高度，滚动收敛在列表容器内部 */
+/* 页面高度收敛：卡片吃满剩余高度，滚动收敛在列表容器内部。
+   视口过矮时控制台有 320px 兜底，页面自身转为可滚动（内容不被裁掉） */
 #p-logs.active {
     display: flex;
     flex-direction: column;
-    overflow: hidden;
+    overflow-x: hidden;
+    overflow-y: auto;
 }
 
 #p-logs .tab-section {
-    flex: 1;
-    min-height: 0;
+    flex: 1 0 auto;
 }
 
 /* tab 切换器写入内联 display:block，此处以更高优先级恢复纵向弹性布局，
@@ -202,8 +203,7 @@
 }
 
 #p-logs .tab-section > .card {
-    flex: 1;
-    min-height: 0;
+    flex: 1 0 auto;
     display: flex;
     flex-direction: column;
     overflow: hidden;
@@ -224,7 +224,10 @@
 
 .log-console {
     flex: 1;
-    min-height: 0;
+    /* 高度区间：视口充裕时吃满剩余（≤ 视口-340px 的工具区占用）；
+       视口过矮时兜底 320px，页面转为滚动承接（见 #p-logs.active） */
+    min-height: 320px;
+    max-height: calc(100dvh - 340px);
     overflow-y: auto;
     font-family: var(--font-mono, "Cascadia Code", "Fira Code", Consolas, Monaco, monospace);
     font-size: 12px;
@@ -879,21 +882,24 @@
         min-height: 0;
     }
 
-    #p-logs .tab-section[style*="block"] {
-        overflow: visible;
+    /* 页面自身滚动时不压缩卡片：控制台有固定上下限且被卡片完整包住，
+       不再溢出卡片边界（此前 55dvh 兜底 + 卡片 overflow:visible 会让
+       条目画到卡片外面、压到页签和工具条） */
+    #p-logs .tab-section {
+        flex: 0 0 auto;
     }
 
     #p-logs .tab-section > .card {
-        overflow: visible;
+        flex: 0 0 auto;
+        overflow: hidden;
     }
 
     .log-console-card {
         margin-top: 14px;
-        overflow: visible;
     }
 
     .log-console {
-        min-height: 55dvh;
+        min-height: 320px;
         max-height: 70dvh;
         overflow-y: auto;
     }
