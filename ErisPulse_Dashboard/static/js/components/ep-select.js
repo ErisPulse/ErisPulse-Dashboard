@@ -45,37 +45,65 @@ EP._needsEnhance = function (s) {
   return !s.dataset.epEnhanced;
 };;
 
+// 浮层可用视口：fixed 定位坐标以布局视口为准，但移动端软键盘弹出时视觉视口
+// 会变矮——纵向可用区按 visualViewport 裁，横向仍按布局视口（缩放平移不接管）
+EP._viewport = function () {
+  var vv = window.visualViewport;
+  if (!vv) return { left: 0, right: window.innerWidth, top: 0, bottom: window.innerHeight };
+  return {
+    left: vv.offsetLeft || 0,
+    right: (vv.offsetLeft || 0) + vv.width,
+    top: vv.offsetTop || 0,
+    bottom: (vv.offsetTop || 0) + vv.height,
+  };
+};
+
 EP.positionList = function (el, anchor, maxH) {
   var rc = anchor.getBoundingClientRect();
+  var vp = EP._viewport();
   var margin = 8;
-  var vw = window.innerWidth;
-  var vh = window.innerHeight;
-  var below = vh - rc.bottom - margin;
-  var above = rc.top - margin;
-  // 先以 auto 宽度渲染测量内容自然宽度（不可见
+  // 量内容自然尺寸前先归零定位与限高：否则会量到上一次摆放后的尺寸
   var prevVis = el.style.visibility;
   el.style.visibility = "hidden";
   el.style.display = "block";
   el.style.width = "auto";
+  el.style.maxHeight = "none";
+  el.style.top = "0px";
+  el.style.left = "0px";
+  el.style.bottom = "auto";
   var contentW = el.offsetWidth;
+  var contentH = el.offsetHeight;
   el.style.visibility = prevVis;
-  var width = Math.max(rc.width, contentW, 160);
-  if (width > vw - margin) width = vw - margin;
-  var left = Math.min(rc.left, vw - margin);
-  if (left + width > vw - margin) left = Math.max(margin, vw - width - margin);
-  var flipUp = below < 120 && above > below;
+
+  var below = vp.bottom - rc.bottom - margin;
+  var above = rc.top - vp.top - margin;
+  var need = Math.min(maxH, contentH);
+  // 下方放不下而上方更宽敞才翻转
+  var flipUp = below < need && above > below;
   var space = flipUp ? above : below;
   var maxH2 = Math.max(80, Math.min(maxH, space));
+
+  var width = Math.max(rc.width, contentW, 160);
+  var maxW = vp.right - vp.left - margin * 2;
+  if (width > maxW) width = maxW;
+  var left = rc.left;
+  if (left + width > vp.right - margin) left = vp.right - width - margin;
+  if (left < vp.left + margin) left = vp.left + margin;
+
   el.style.position = "fixed";
   el.style.left = left + "px";
   el.style.width = width + "px";
-  el.style.maxWidth = vw - margin + "px";
+  el.style.maxWidth = maxW + "px";
+  el.style.maxHeight = maxH2 + "px";
+  // 向上翻转按"底边贴住触发器"定位：内容是矮菜单时，按 maxHeight 算顶边会把
+  // 它浮到半屏之上（曾复现：触发器 y=725、菜单高 106、却被放到 y=461）
   if (flipUp) {
-    el.style.top = Math.max(margin, rc.top - maxH2 - 4) + "px";
+    el.style.top = "auto";
+    el.style.bottom = window.innerHeight - rc.top + 4 + "px";
   } else {
+    el.style.bottom = "auto";
     el.style.top = rc.bottom + 4 + "px";
   }
-  el.style.maxHeight = maxH2 + "px";
   el.style.display = "block";
 };;
 
@@ -238,6 +266,7 @@ EP._enhanceSelectInner = function (sel) {
     api.list.style.zIndex = String(EP.Z_MENU);
     api.list.addEventListener("wheel", wheelGuard);
     wrap.dataset.open = "1";
+    EP._watchOpenMenus();
     btn.setAttribute("aria-expanded", "true");
     var active = api.list.querySelector('.ep-combobox-opt[data-selected="1"]');
     if (active && active.offsetTop != null)
@@ -481,6 +510,7 @@ EP.createMultiSelect = function (opts) {
     panel.style.zIndex = String(EP.Z_MENU);
     panel.addEventListener("wheel", wheelGuard);
     wrap.dataset.open = "1";
+    EP._watchOpenMenus();
     // 仅精确指针设备自动聚焦；触屏不弹键盘（用户可手动点击搜索框）
     if (EP._finePointer) search.focus();
     render();
@@ -608,6 +638,55 @@ window.addEventListener(
   },
   true,
 );;
+
+// 展开中的菜单跟随触发器：滚动 / 旋转 / 键盘都有事件可依，但 textarea 自增高、
+// 图片加载、卡片布局动画等挪动触发器时没有任何事件——打开期间每 120ms 比对一次
+// 触发器矩形，变了就重排（只在有菜单展开时运行，全部收起即停）
+EP._openMenus = function () {
+  var out = [];
+  EP._enhanced.forEach(function (api) {
+    try {
+      if (api && api.wrap && api.wrap.dataset.open === "1" && api.btn && api.list)
+        out.push({ menu: api.list, anchor: api.btn, maxH: 260 });
+    } catch (e) {}
+  });
+  EP._multis.forEach(function (m) {
+    try {
+      if (!m || !m.wrap || m.wrap.dataset.open !== "1" || !m.panel) return;
+      var trg = m.wrap.querySelector(".ep-multiselect-trigger");
+      if (trg) out.push({ menu: m.panel, anchor: trg, maxH: 320 });
+    } catch (e) {}
+  });
+  return out;
+};
+
+EP._watchOpenMenus = function () {
+  if (EP._watchTimer) return;
+  var last = "";
+  var tick = function () {
+    var open = EP._openMenus();
+    if (!open.length) {
+      EP._watchTimer = null;
+      return;
+    }
+    var sig = open
+      .map(function (o) {
+        var r = o.anchor.getBoundingClientRect();
+        return [r.left, r.top, r.width, r.height].map(Math.round).join(",");
+      })
+      .join("|");
+    if (sig !== last) {
+      last = sig;
+      open.forEach(function (o) {
+        try {
+          EP.positionList(o.menu, o.anchor, o.maxH);
+        } catch (e) {}
+      });
+    }
+    EP._watchTimer = setTimeout(tick, 120);
+  };
+  EP._watchTimer = setTimeout(tick, 120);
+};
 
 // resize 时仅宽度变化（旋转/分屏）才关闭；高度变化（移动端键盘弹出）
 // visualViewport（视觉视口变化时同样重算位置）
