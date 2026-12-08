@@ -1162,11 +1162,11 @@
         min-height: 200px;
     }
 
-    /* 输入框聚焦（软键盘弹起）时把消息流压到几行高，发送区留在键盘上方 */
+    /* 输入框聚焦（软键盘弹起）时允许消息流压得更矮，发送区留在键盘上方。
+       只降 min-height、保留 flex: 1 1 0：列表始终吃满剩余高度，状态即使残留在
+       也不会在底部留下空白（曾用固定 88px，class 卡住时卡片下半截全空） */
     .transcript-layout.tr-typing .transcript-msg-list {
-        flex: 0 0 auto;
-        height: 88px;
-        min-height: 88px;
+        min-height: 48px;
     }
 
     .transcript-layout {

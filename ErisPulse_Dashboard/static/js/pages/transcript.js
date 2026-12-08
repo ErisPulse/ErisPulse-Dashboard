@@ -204,6 +204,7 @@ export function selectTranscriptSession(key, keepMobile) {
   _trCurSession = key;
   _trTraceId = ""; // 选中会话即退出链路查看模式
   _trMsgSeq++; // 立即失效在途请求
+  _trSetTyping(false); // 换会话即结束上一段输入态
   _trSetTab("msgs");
   // 移动端单栏切换：进入详情
   if (!keepMobile) {
@@ -656,20 +657,35 @@ function _trBindMoreDismiss() {
   });
 }
 
-// 窄屏软键盘：发送区聚焦期间给布局打 tr-typing（消息流压矮，见 transcript.css）
+// 窄屏软键盘：只认「正文输入框」的聚焦（点发送区里的下拉按钮不该触发），
+// 且三重兜底清状态——失焦、点发送区以外、切换会话。状态本身只降 min-height，
+// 即使某条路径漏掉也不会把布局弄坏（见 transcript.css）
+function _trSetTyping(on) {
+  var layout = _trEl("transcriptLayout");
+  if (layout) layout.classList.toggle("tr-typing", !!on);
+}
+
 function _trBindTyping() {
   if (_trTypingBound) return;
   _trTypingBound = true;
-  var composer = _trEl("transcriptComposer");
-  if (!composer) return;
-  composer.addEventListener("focusin", function () {
-    var layout = _trEl("transcriptLayout");
-    if (layout) layout.classList.add("tr-typing");
+  var input = _trEl("trComposerInput");
+  if (!input) return;
+  input.addEventListener("focus", function () {
+    _trSetTyping(true);
   });
-  composer.addEventListener("focusout", function () {
-    var layout = _trEl("transcriptLayout");
-    if (layout) layout.classList.remove("tr-typing");
+  input.addEventListener("blur", function () {
+    _trSetTyping(false);
   });
+  // 戳发送区以外的任何位置都算结束输入（软键盘被系统收起时不一定有 blur）
+  document.addEventListener(
+    "pointerdown",
+    function (e) {
+      var composer = _trEl("transcriptComposer");
+      if (composer && e.target && composer.contains(e.target)) return;
+      _trSetTyping(false);
+    },
+    true
+  );
 }
 
 // 消息区加载骨架（三行 skeleton）：切换会话/链路时清空并立即给反馈
