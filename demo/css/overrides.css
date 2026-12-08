@@ -90,10 +90,7 @@
         transform: translateX(0);
     }
 
-    /* modules.css 以 ID 选择器给合并页设了同属性 clamp，类选择器无法竞争，须 !important */
-    .content .page {
-        padding: 16px !important;
-    }
+    /* 页面留白由 layout.css 的页面外壳统一管（.page 归零，留白落在标题 margin 与 .page-body） */
 
     .grid-2,
     .grid-3,
@@ -178,10 +175,6 @@
         font-size: 14px;
     }
 
-    .page {
-        padding: 12px;
-    }
-
     .sidebar {
         width: 260px;
     }
@@ -247,7 +240,6 @@ html[data-bg-effect="misty"] .header {
 }
 
 .page {
-    padding: clamp(16px, 3vw, 32px) clamp(14px, 3.4vw, 36px);
     scroll-behavior: smooth;
 }
 
@@ -797,10 +789,7 @@ body {
     letter-spacing: -0.02em;
 }
 
-/* 内容区呼吸感 */
-.page {
-    padding: clamp(16px, 3vw, 32px) clamp(14px, 3.4vw, 36px);
-}
+/* 内容区呼吸感：留白规则见 layout.css「页面外壳固定」（.page 自身不再吃 padding） */
 
 /* 卡片网格间距 */
 .grid-2,
@@ -1440,16 +1429,6 @@ html[data-scrollbar="hidden"] .CodeMirror-hscrollbar::-webkit-scrollbar {
 }
 
 /* ══════════ 移动端 UX 适配（≤768） ══════════ */
-/* 本文件中部有一条无 scoped 的 .page padding clamp() 规则，
-   会压掉前面的媒体查询留白，故在文件末尾重新声明以生效 */
-
-@media (max-width: 1023px) {
-    /* 提高特异性：部分内核对后置 @media 规则与前置裸规则的同特异性排序不稳定 */
-    .content .page {
-        /* 抽屉/平板档：四边 16px */
-        padding: 16px;
-    }
-}
 
 @media (max-width: 768px) {
     /* 列表正文 13 → 14px，行高放宽 */
@@ -1484,11 +1463,6 @@ html[data-scrollbar="hidden"] .CodeMirror-hscrollbar::-webkit-scrollbar {
 }
 
 @media (max-width: 480px) {
-    /* 手机档：四边 16px，不贴边 */
-    .content .page {
-        padding: 16px !important;
-    }
-
     .header h1 {
         max-width: 46vw;
     }
@@ -1540,9 +1514,10 @@ html[data-scrollbar="hidden"] .CodeMirror-hscrollbar::-webkit-scrollbar {
     }
 }
 
-/* iOS 刘海/底部手势条：滚动内容与模态底部留出 safe-area */
+/* iOS 刘海/底部手势条：滚动内容底部留出 safe-area
+   （外壳固定后页面不整体滚动，留白落在 .page-body 的滚动内容末尾） */
 @media (max-width: 1023px) {
-    .page {
+    .page > .page-body {
         padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
     }
 }

@@ -215,6 +215,10 @@ export function _ensurePageBody(pageEl) {
     body.appendChild(el);
   });
   pageEl.appendChild(body);
+  // 无页标题的页面：顶部留白由内容区承担（见 layout.css .page-no-title）
+  if (!pageEl.querySelector(":scope > .page-title")) {
+    pageEl.classList.add("page-no-title");
+  }
 }
 
 export function toggleNavGroup(titleEl) {
