@@ -6,6 +6,11 @@
 会话键格式：``platform:detail_type:target_id``。
 """
 
+import asyncio
+import time
+
+from typing import Any
+
 from fastapi import Request
 from fastapi.responses import JSONResponse
 
@@ -23,6 +28,13 @@ _TRANSCRIPT_DEFAULT_N = 100
 _TRANSCRIPT_MAX_N = 500
 # 会话摘要的最大长度（字符）
 _TRANSCRIPT_SUMMARY_CHARS = 100
+# 会话名解析：单次请求的键数上限、单动作超时（秒）与缓存 TTL（秒）
+_TRANSCRIPT_NAMES_MAX_KEYS = 50
+_TRANSCRIPT_NAMES_TIMEOUT = 6.0
+_TRANSCRIPT_NAMES_TTL = 600.0
+
+# 会话名缓存：(platform, detail_type, target_id) → (时间, 名称)；名称为空串表示解析失败
+_transcript_name_cache: dict = {}
 
 
 # ---- 媒体消息占位归一（仅用于会话列表摘要，与前端渲染管线对齐） ----
@@ -141,11 +153,89 @@ class ApiTranscriptMixin:
             "target_id": parts[2] if len(parts) > 2 else "",
         }
 
+    @staticmethod
+    def _parse_row_meta(raw: Any) -> dict:
+        """transcript 行的 meta 字段（JSON 文本或 dict）→ dict"""
+        if isinstance(raw, dict):
+            return raw
+        if isinstance(raw, str) and raw:
+            try:
+                parsed = json.loads(raw)
+            except Exception:
+                return {}
+            return parsed if isinstance(parsed, dict) else {}
+        return {}
+
     @classmethod
     def _summarize(cls, text: str) -> str:
         """{!--< internal-use >!--} 单行摘要（换行折叠，超长截断）"""
         flat = " ".join(str(text or "").split())
         return flat[:_TRANSCRIPT_SUMMARY_CHARS]
+
+    async def _resolve_session_names(self, keys: list) -> dict:
+        """
+        经适配器 Api 解析会话名（私聊 get_user_info，其余 get_group_info），带 TTL 缓存
+
+        返回 ``{会话键: 名称}``；适配器缺失 / 未实现对应动作 / 超时的键不出现在
+        结果里，前端回落显示目标 ID。
+        """
+        out: dict = {}
+        now = time.time()
+        pending: dict = {}
+        for key in keys:
+            parts = str(key).split(":", 2)
+            if len(parts) != 3 or not all(parts):
+                continue
+            platform, detail_type, target = parts
+            ck = (platform, detail_type, target)
+            hit = _transcript_name_cache.get(ck)
+            if hit and now - hit[0] < _TRANSCRIPT_NAMES_TTL:
+                if hit[1]:
+                    out[key] = hit[1]
+                continue
+            pending.setdefault(platform, []).append((key, detail_type.lower(), target))
+        for platform, items in pending.items():
+            adapter = self._dsl_adapter(platform)
+            if adapter is None:
+                continue
+            for key, detail_type, target in items:
+                name = ""
+                try:
+                    if detail_type in ("private", "user"):
+                        resp = await asyncio.wait_for(
+                            adapter.Api.get_user_info(target), _TRANSCRIPT_NAMES_TIMEOUT
+                        )
+                    else:
+                        resp = await asyncio.wait_for(
+                            adapter.Api.get_group_info(target), _TRANSCRIPT_NAMES_TIMEOUT
+                        )
+                    if isinstance(resp, dict) and resp.get("status") == "ok":
+                        data = resp.get("data") or {}
+                        if isinstance(data, dict):
+                            name = str(
+                                data.get("user_name")
+                                or data.get("user_displayname")
+                                or data.get("group_name")
+                                or ""
+                            )
+                except Exception:
+                    name = ""
+                _transcript_name_cache[(platform, detail_type, target)] = (now, name)
+                if name:
+                    out[key] = name
+        return out
+
+    async def _api_transcript_names(self, request: Request) -> JSONResponse:
+        """批量解析会话名（``?sessions=k1,k2,...``，上限 ``_TRANSCRIPT_NAMES_MAX_KEYS``）"""
+        raw = str(request.query_params.get("sessions") or "")
+        keys = [k for k in raw.split(",") if k][:_TRANSCRIPT_NAMES_MAX_KEYS]
+        if not keys:
+            return JSONResponse({"names": {}})
+        try:
+            names = await self._resolve_session_names(keys)
+        except Exception:
+            names = {}
+        return JSONResponse({"names": names})
 
     async def _api_transcript_info(self, request: Request) -> JSONResponse:
         """能力探测 + 配置段读取（enabled / max_per_session / ttl_hours）"""
@@ -196,6 +286,8 @@ class ApiTranscriptMixin:
         if not isinstance(rows, list):
             rows = []
 
+        # 消息 ID 检索：q 命中 event_id / meta.message_id / 文本时记录会话内匹配项
+        q = str(request.query_params.get("q") or "").strip().lower()
         sessions: dict[str, dict] = {}
         for row in rows:
             if not isinstance(row, dict):
@@ -212,6 +304,7 @@ class ApiTranscriptMixin:
                     "last_ts": 0.0,
                     "last_text": "",
                     "last_role": "",
+                    "matches": [],
                 }
                 sessions[key] = entry
             entry["count"] += 1
@@ -219,6 +312,27 @@ class ApiTranscriptMixin:
                 entry["last_ts"] = ts
                 entry["last_text"] = str(row.get("text") or "")
                 entry["last_role"] = str(row.get("role") or "")
+            if q:
+                meta = self._parse_row_meta(row.get("meta"))
+                message_id = str(meta.get("message_id") or "")
+                hay = " ".join(
+                    [
+                        str(row.get("event_id") or ""),
+                        message_id,
+                        str(row.get("text") or ""),
+                    ]
+                ).lower()
+                if q in hay and len(entry["matches"]) < 20:
+                    entry["matches"].append(
+                        {
+                            "event_id": str(row.get("event_id") or ""),
+                            "message_id": message_id,
+                            "ts": ts,
+                            "preview": self._summarize(
+                                _transcript_media_placeholder(str(row.get("text") or ""))
+                            ),
+                        }
+                    )
 
         result = []
         for key, entry in sessions.items():
@@ -233,6 +347,8 @@ class ApiTranscriptMixin:
                     "last_role": entry["last_role"],
                 }
             )
+            if q:
+                info["matches"] = entry["matches"]
             result.append(info)
         result.sort(key=lambda s: s["last_ts"], reverse=True)
         return JSONResponse(
