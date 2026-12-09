@@ -776,6 +776,7 @@
     transcript_filter_type: "会话类型",
     transcript_filters: "筛选",
     transcript_meta_action: "查看元数据",
+    transcript_multi_bot: "多 bot 收到",
     transcript_meta_title: "消息元数据",
     transcript_pick_file: "选择文件",
     transcript_file_ready: "已选择 {x}",

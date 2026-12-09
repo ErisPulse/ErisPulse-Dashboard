@@ -776,6 +776,7 @@
     transcript_filter_type: "Type",
     transcript_filters: "Filters",
     transcript_meta_action: "View metadata",
+    transcript_multi_bot: "Multiple bots",
     transcript_meta_title: "Message metadata",
     transcript_pick_file: "Choose file",
     transcript_file_ready: "Selected {x}",
