@@ -10,6 +10,55 @@
     right: var(--gap-shell);
 }
 
+/* 节点不可达横幅：切到远端节点后该节点掉线时提示，不自动跳转 */
+.node-offline-banner {
+    display: none;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px 8px 14px;
+    border: 1px solid color-mix(in srgb, var(--wr-c) 35%, transparent);
+    border-radius: var(--radius-md);
+    background: var(--wr-bg);
+    color: var(--tx-p);
+    font-size: 13px;
+    flex-shrink: 0;
+}
+
+.node-offline-banner.show {
+    display: flex;
+}
+
+.node-offline-banner > svg {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+    color: var(--wr-c);
+}
+
+.node-offline-text {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.node-offline-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+.node-offline-close {
+    flex-shrink: 0;
+}
+
+.node-offline-close svg {
+    width: 13px;
+    height: 13px;
+}
+
 /* 悬浮壳：header 为独立圆角卡片，浮在 --bg-p 底色上（间隙由 .app 的 gap 提供） */
 .header {
     background: var(--bg-t);
@@ -77,31 +126,47 @@
     align-items: center;
 }
 
-.conn-badge {
+/* 连接状态：安静的状态点 + 文案，不用整块底，开关面板时才浮出 */
+.header .conn-badge {
     display: flex;
     align-items: center;
-    padding: 4px 10px;
-    border-radius: var(--radius-md);
-    border: 1px solid var(--bd);
-    background: var(--bg-t);
-    gap: 4px;
-    cursor: default;
-    transition: border-color 0.3s;
+    padding: 5px 10px 5px 9px;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    background: transparent;
+    gap: 6px;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
 }
 
-.conn-badge.connected {
-    border-color: var(--ok-bd);
-    background: var(--ok-bg);
+.conn-badge::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: var(--tx-t);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--tx-t) 16%, transparent);
+    transition: background-color 0.2s ease, box-shadow 0.2s ease;
 }
 
-.conn-badge.disconnected {
-    border-color: var(--er-bd);
-    background: var(--er-bg);
+.conn-badge.connected::before {
+    background: var(--ok-c);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok-c) 18%, transparent);
 }
 
+.conn-badge.disconnected::before {
+    background: var(--er-c);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--er-c) 18%, transparent);
+}
+
+.header .conn-badge:hover {
+    background: var(--bg-s);
+}
+
+/* 徽标位置只保留状态点：看板娘/线性图标留给展开面板 */
 .conn-badge .status-icon-frames {
-    width: 20px;
-    height: 20px;
+    display: none;
 }
 
 .conn-badge .status-icon-container {
@@ -118,7 +183,7 @@
 }
 
 .conn-badge.connected .conn-badge-text {
-    color: var(--ok-c);
+    color: var(--tx-s);
 }
 
 .conn-badge.disconnected .conn-badge-text {
