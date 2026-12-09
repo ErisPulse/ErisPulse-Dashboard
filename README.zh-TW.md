@@ -21,17 +21,14 @@
 
 | | |
 |---|---|
-| **儀表板** | **模組商店** |
-| ![](.github/screenshots/dashboard.png) | ![](.github/screenshots/store.png) |
-| **模組管理** | **會話收件匣** |
-| ![](.github/screenshots/modules.png) | ![](.github/screenshots/transcript.png) |
-| **設定** | **檔案管理** |
-| ![](.github/screenshots/settings.png) | ![](.github/screenshots/files.png) |
-| **拓撲圖譜** | |
-| ![](.github/screenshots/topology.png) | |
-
-> 截圖含使用者自訂背景與強調色，實際外觀會隨你的設定自由變化。
-
+| **儀表板** | **會話收件匣 · 訊息** |
+| ![](.github/assets/overview.png) | ![](.github/assets/transcript-messages.png) |
+| **收件匣 · 事件** | **收件匣 · 呼叫 API** |
+| ![](.github/assets/transcript-events.png) | ![](.github/assets/transcript-api.png) |
+| **事件建構器** | **Bot 管理** |
+| ![](.github/assets/event-builder.png) | ![](.github/assets/bots.png) |
+| **模組商店** |  |
+| ![](.github/assets/module-store.png) |  |
 
 ## 簡介
 
@@ -41,46 +38,19 @@ ErisPulse Dashboard 是 ErisPulse 的官方 Web 管理面板：機器人掛在�
 
 ## 功能
 
-**監控**
-
-- 系統概覽：框架版本、執行時長、CPU / 記憶體、儲存與連線狀態
-- 事件流：即時事件與訊息，可過濾搜尋，也能自己構造事件發給介面卡
-- 拓撲圖譜：模組 / 介面卡 / Bot 和資源的歸屬關係，可拖曳縮放
-- Bot 管理：各平台 Bot 的連線狀態
-
-**管理**
-
-- 模組與介面卡：啟停、重載、改設定，支援影子測試
-- 模組商店：線上安裝，批次多選
-- 套件管理：pip 套件升級、解除安裝、whl 上傳安裝
-- 權限控制：主人列表與三維作用域（模組 / 身份 / 出站）
-- 命令管理：命令規則、別名、參數覆寫
-
-**資料與運維**
-
-- 會話收件匣：各會話近期的使用者與機器人訊息（需 ErisPulse 2.11.0+）
-- 儲存瀏覽：鍵值資料與資料庫表的檢視和清理
-- 檔案管理：線上編輯程式碼，圖片影片直接預覽
-- 系統日誌：即時日誌、生命週期事件、稽核記錄，可匯出
-- 叢集管理：接入遠端節點，跨節點操作
+- **系統概覽** — 版本、執行時長、CPU / 記憶體、儲存與連線狀態
+- **Bot 管理** — 各平台連線狀態與資訊
+- <img src="ErisPulse_Dashboard/static/res/emote/wave-static.webp" width="16" height="16" alt="" /> **會話收件匣** — 按會話檢視訊息與事件時間軸，支援檢索、媒體渲染，面板內直接出站傳送（SendDSL）與呼叫標準動作（ApiDSL）；同一會話有多個 Bot 時按 Bot 分會話（2.11.0+）
+- **拓撲圖譜** — 模組 / 介面卡 / Bot 的歸屬連線與作用域（2.8.0+）
+- <img src="ErisPulse_Dashboard/static/res/emote/gift-static.webp" width="16" height="16" alt="" /> **模組與外掛** — 啟停 / 重載模組與介面卡，外掛商店線上安裝，套件管理與 whl 上傳
+- <img src="ErisPulse_Dashboard/static/res/emote/question-static.webp" width="16" height="16" alt="" /> **權限與命令** — 主人系統、三維作用域（模組 / 身份 / 出站）、命令 ACL 與參數覆寫（2.8.0+）
+- **設定與儲存** — 執行時編輯框架設定、KV 資料與資料表
+- **檔案與日誌** — 瀏覽器內編輯與預覽檔案；即時日誌、生命週期事件與稽核記錄
+- **叢集與外觀** — 多節點管控與遠端重啟；5 種介面語言、深色 / 淺色 / OLED、透感背景
 
 ## 外觀與行動端
 
 深色 / 淺色 / OLED 純黑，賽璐璐動畫皮膚，8 種強調色，背景圖隨便換（介面會為背景讓利，半透明展示），字體也能上傳替換。設定支援多裝置同步。手機瀏覽器開啟一樣能用。
-
-## 截圖
-
-儀表板總覽：
-
-![Overview](.github/assets/overview.png)
-
-跨平台發現的機器人：
-
-![Bots](.github/assets/bots.png)
-
-模組商店 —— 線上安裝套件：
-
-![Module Store](.github/assets/module-store.png)
 
 ## 安裝
 

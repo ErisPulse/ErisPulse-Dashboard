@@ -17,22 +17,6 @@
 
 ---
 
-## スクリーンショット
-
-| | |
-|---|---|
-| **ダッシュボード** | **モジュールストア** |
-| ![](.github/screenshots/dashboard.png) | ![](.github/screenshots/store.png) |
-| **モジュール管理** | **セッション受信箱** |
-| ![](.github/screenshots/modules.png) | ![](.github/screenshots/transcript.png) |
-| **設定** | **ファイル管理** |
-| ![](.github/screenshots/settings.png) | ![](.github/screenshots/files.png) |
-| **トポロジーマップ** | |
-| ![](.github/screenshots/topology.png) | |
-
-> スクリーンショットにはユーザー独自の背景とアクセントカラーが含まれます。実際の見た目は設定によって自由に変わります。
-
-
 ## 概要
 
 ErisPulse Dashboard は ErisPulse公式の Web 管理パネルです。ボットをサーバーに置いたあとの、状態確認・モジュール管理・設定変更・ログの確認などをすべてブラウザから行えます。
@@ -41,28 +25,15 @@ ErisPulse Dashboard は ErisPulse公式の Web 管理パネルです。ボット
 
 ## 機能
 
-**モニタリング**
-
-- システム概要：フレームワークのバージョン、稼働時間、CPU / メモリ、ストレージと接続の状態
-- イベントストリーム：リアルタイムのイベントとメッセージ。絞り込み・検索・イベントの構築送信
-- トポロジーマップ：モジュール / アダプター / Bot とリソースの帰属関係。ドラッグ・ズーム対応
-- Bot 管理：各プラットフォームの Bot 接続状態
-
-**管理**
-
-- モジュールとアダプター：起動停止 / 再読み込み / 設定変更。シャドーテスト対応
-- モジュールストア：オンラインインストール、複数選択
-- パッケージ管理：pip パッケージの更新 / アンインストール / whl アップロード
-- 権限管理：オーナー一覧と三次元スコープ（モジュール / 身元 / 送信）
-- コマンド管理：コマンドルール、エイリアス、パラメータ上書き
-
-**データと運用**
-
-- セッション受信箱：各セッションの最近のユーザー / ボットメッセージ（ErisPulse 2.11.0+ 必要）
-- ストレージブラウザ：KV データとテーブルの閲覧・クリア
-- ファイル管理：コードのオンライン編集、画像や動画のプレビュー
-- システムログ：リアルタイムログ、ライフサイクルイベント、監査記録、export 対応
-- クラスタ管理：リモートノードの接続と運用
+- **システム概要** — バージョン、稼働時間、CPU / メモリ、ストレージと接続の状態
+- **Bot 管理** — 各プラットフォームの接続状態と情報
+- <img src="ErisPulse_Dashboard/static/res/emote/wave-static.webp" width="16" height="16" alt="" /> **セッション受信箱** — セッションごとのメッセージとイベントのタイムライン。検索、メディア表示、パネルからの送信（SendDSL）と標準アクション（ApiDSL）に対応。同一セッションに複数 Bot がある場合は Bot ごとに分割（2.11.0+）
+- **トポロジーマップ** — モジュール / アダプター / Bot の帰属関係とスコープ（2.8.0+）
+- <img src="ErisPulse_Dashboard/static/res/emote/gift-static.webp" width="16" height="16" alt="" /> **モジュールとパッケージ** — モジュール / アダプターの起動停止・再読み込み、ストアからのインストール、pip パッケージと whl アップロード
+- <img src="ErisPulse_Dashboard/static/res/emote/question-static.webp" width="16" height="16" alt="" /> **権限とコマンド** — オーナー、三次元スコープ（モジュール / 身元 / 送信）、コマンド ACL とパラメータ上書き（2.8.0+）
+- **設定とストレージ** — 実行中にフレームワーク設定、KV データ、テーブルを編集
+- **ファイルとログ** — ブラウザ上での編集・プレビュー、リアルタイムログ、ライフサイクル、監査記録
+- **クラスタと外観** — マルチノード管理とリモート再起動。5 言語、ダーク / ライト / OLED、背景透過
 
 ## 外観とモバイル
 
@@ -70,17 +41,16 @@ ErisPulse Dashboard は ErisPulse公式の Web 管理パネルです。ボット
 
 ## スクリーンショット
 
-ダッシュボード概要：
-
-![Overview](.github/assets/overview.png)
-
-プラットフォーム横断で見つかったボット：
-
-![Bots](.github/assets/bots.png)
-
-モジュールストア — オンラインでインストール：
-
-![Module Store](.github/assets/module-store.png)
+| | |
+|---|---|
+| **ダッシュボード** | **セッション受信箱 · メッセージ** |
+| ![](.github/assets/overview.png) | ![](.github/assets/transcript-messages.png) |
+| **受信箱 · イベント** | **受信箱 · API 呼び出し** |
+| ![](.github/assets/transcript-events.png) | ![](.github/assets/transcript-api.png) |
+| **イベントビルダー** | **Bot 管理** |
+| ![](.github/assets/event-builder.png) | ![](.github/assets/bots.png) |
+| **モジュールストア** |  |
+| ![](.github/assets/module-store.png) |  |
 
 ## インストール
 

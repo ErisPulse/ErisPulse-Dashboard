@@ -23,33 +23,28 @@ ErisPulse Dashboard is the official web admin panel for the ErisPulse framework.
 
 ## Core Features
 
-- **System overview** — framework version, uptime, adapter and module status at a glance
-- **Bot management** — connection status and info for bots on every platform
-- **Topology graph** — visualizes ownership links between modules / adapters / bots and their resources & scopes (ErisPulse 2.8.0+)
-- **Module management** — enable, disable and load modules and adapters
-- **Plugin store** — browse the remote registry and install packages online
-- **Master system** — manage framework masters, global or per-platform permissions, identity-provider attribution
-- **Scope management** — three-axis control plane (module binding / identity admission / outbound limits), global fallback switches, runtime stats, runtime binding ownership and a decision tester (ErisPulse 2.8.0+)
-- **Command management** — edit command rules with owning-module display, ACL user allow/deny lists, argument overrides (`master` / `hidden`) and command conversion
-- **Config editor** — view and modify framework config at runtime
-- **Storage manager** — view, edit and delete persisted key-value data
-- **Remote restart** — safely restart the framework from the web UI
-- **Cluster management** — monitor and manage multi-node clusters
-- **Unified UI components** — custom dropdowns and searchable multi-selects replace native controls while staying backward compatible
+- **System overview** — version, uptime, CPU / memory, storage and connection health
+- **Bots** — connection status and info for every platform
+- <img src="ErisPulse_Dashboard/static/res/emote/wave-static.webp" width="16" height="16" alt="" /> **Session inbox** — per-conversation message and event timeline with search, media rendering, outbound send (SendDSL) and standard actions (ApiDSL); conversations with multiple bots are split per bot (2.11.0+)
+- **Topology graph** — ownership links between modules, adapters, bots and their resources & scopes (2.8.0+)
+- <img src="ErisPulse_Dashboard/static/res/emote/gift-static.webp" width="16" height="16" alt="" /> **Modules & packages** — enable or reload modules and adapters, install from the plugin store, manage pip packages and whl uploads
+- <img src="ErisPulse_Dashboard/static/res/emote/question-static.webp" width="16" height="16" alt="" /> **Access control & commands** — masters, three-axis scopes (module / identity / outbound), command ACLs and argument overrides (2.8.0+)
+- **Config & storage** — edit framework config, KV data and tables at runtime
+- **Files & logs** — edit and preview files in the browser; live logs, lifecycle events and audit records
+- **Clusters & appearance** — multi-node management and remote restart; English / 简体中文 / 繁體中文 / 日本語 / Русский with dark, light and OLED themes
 
 ## Screenshots
 
-Dashboard overview:
-
-![Overview](.github/assets/overview.png)
-
-Bots discovered across platforms:
-
-![Bots](.github/assets/bots.png)
-
-Module store — install packages online:
-
-![Module Store](.github/assets/module-store.png)
+| | |
+|---|---|
+| **Dashboard** | **Session inbox — messages** |
+| ![](.github/assets/overview.png) | ![](.github/assets/transcript-messages.png) |
+| **Inbox — events** | **Inbox — call API** |
+| ![](.github/assets/transcript-events.png) | ![](.github/assets/transcript-api.png) |
+| **Event builder** | **Bots** |
+| ![](.github/assets/event-builder.png) | ![](.github/assets/bots.png) |
+| **Module store** |  |
+| ![](.github/assets/module-store.png) |  |
 
 ## Install
 

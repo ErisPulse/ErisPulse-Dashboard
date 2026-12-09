@@ -23,33 +23,28 @@ ErisPulse Dashboard 是 ErisPulse 框架的官方 Web 管理面板模块。通�
 
 ## 核心特性
 
-- **系统概览** — 框架版本、运行时间、适配器与模块状态一目了然
-- **Bot 管理** — 查看所有平台的 Bot 连接状态与信息
-- **拓扑图谱** — 可视化模块 / 适配器 / Bot 及其资源与作用域的归属连线关系（需 ErisPulse 2.8.0+）
-- **模块管理** — 启用、禁用、加载模块与适配器
-- **插件商店** — 浏览远程包仓库，在线安装依赖包
-- **主人系统** — 管理框架主人，支持全局或按平台设置权限，展示身份源 Provider 归属
-- **作用域管理** — 三维控制面（模块绑定 / 身份准入 / 出站限制）、全局兜底开关、运行统计、运行时绑定归属权管理与判定测试器（需 ErisPulse 2.8.0+）
-- **命令管理** — 命令规则编辑，支持归属模块展示、ACL 用户黑白名单、参数覆写（master / hidden）与命令转换
-- **配置编辑** — 运行时查看与修改框架配置
-- **存储管理** — 查看、编辑、删除持久化存储的键值数据
-- **远程重启** — 通过 Web 界面安全重启框架
-- **集群管理** — 多节点集群监控与管理
-- **统一 UI 组件** — 自定义下拉与可搜索多选替代原生控件，且保持向后兼容
+- **系统概览** — 版本、运行时间、CPU / 内存、存储与连接状态
+- **Bot 管理** — 各平台连接状态与信息
+- <img src="ErisPulse_Dashboard/static/res/emote/wave-static.webp" width="16" height="16" alt="" /> **会话收件箱** — 按会话的消息与事件时间线，支持检索、媒体渲染、面板内出站发送（SendDSL）与标准动作（ApiDSL）；同一会话有多个 Bot 时按 Bot 分会话（2.11.0+）
+- **拓扑图谱** — 模块 / 适配器 / Bot 的归属连线与作用域（2.8.0+）
+- <img src="ErisPulse_Dashboard/static/res/emote/gift-static.webp" width="16" height="16" alt="" /> **模块与插件** — 启停 / 重载模块与适配器，插件商店在线安装，包管理与 whl 上传
+- <img src="ErisPulse_Dashboard/static/res/emote/question-static.webp" width="16" height="16" alt="" /> **权限与命令** — 主人系统、三维作用域（模块 / 身份 / 出站）、命令 ACL 与参数覆写（2.8.0+）
+- **配置与存储** — 运行时编辑框架配置、KV 数据与数据表
+- **文件与日志** — 浏览器内编辑与预览文件；实时日志、生命周期事件与审计记录
+- **集群与外观** — 多节点管控与远程重启；5 种界面语言、深色 / 浅色 / OLED、透感壁纸
 
 ## 截图
 
-仪表盘总览：
-
-![Overview](.github/assets/overview.png)
-
-跨平台发现的机器人：
-
-![Bots](.github/assets/bots.png)
-
-模块商店 —— 在线安装包：
-
-![Module Store](.github/assets/module-store.png)
+| | |
+|---|---|
+| **仪表盘** | **会话收件箱 · 消息** |
+| ![](.github/assets/overview.png) | ![](.github/assets/transcript-messages.png) |
+| **收件箱 · 事件** | **收件箱 · 调用 API** |
+| ![](.github/assets/transcript-events.png) | ![](.github/assets/transcript-api.png) |
+| **事件构建器** | **机器人** |
+| ![](.github/assets/event-builder.png) | ![](.github/assets/bots.png) |
+| **模块商店** |  |
+| ![](.github/assets/module-store.png) |  |
 
 ## 安装
 
