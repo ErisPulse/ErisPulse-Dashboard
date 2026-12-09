@@ -789,7 +789,13 @@ html.bg-image body {
 }
 
 html.bg-image .modal-box,
-html.bg-image .node-dropdown {
+html.bg-image .node-dropdown,
+html.bg-image .conn-panel,
+html.bg-image .ws-inspector,
+html.bg-image .update-hint-bar,
+html.bg-image .task-panel {
+    /* 浮层压在页面内容上：表面收实，只留少量透感 */
+    background: color-mix(in srgb, var(--bg-t-o, var(--bg-t)) 96%, transparent);
     -webkit-backdrop-filter: blur(12px);
     backdrop-filter: blur(12px);
 }

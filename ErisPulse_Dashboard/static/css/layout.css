@@ -21,6 +21,7 @@
     border-radius: var(--radius-panel);
     flex-shrink: 0;
     position: relative;
+    z-index: 900; /* 页头浮层（连接详情 / 通知 / 更新提示）需要盖住页面内容 */
 }
 
 .header-left {
@@ -231,6 +232,9 @@
     display: flex;
     flex-direction: column;
     gap: 7px;
+    /* 行数多时滚动，不靠 overflow:hidden 直接裁掉末行 */
+    min-height: 0;
+    overflow-y: auto;
 }
 .ws-insp-row {
     display: flex;
