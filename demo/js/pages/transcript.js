@@ -261,7 +261,7 @@ function _trRenderSessionList() {
     if (_trPlatformFilter && String(x.platform || "") !== _trPlatformFilter) return false;
     if (!kw) return true;
     if (x.matches && x.matches.length) return true;
-    var name = _trNames[x.session_key] || "";
+    var name = _trNameOf(x.session_key);
     return (x.session_key + " " + name + " " + (x.summary || "")).toLowerCase().indexOf(kw) !== -1;
   });
   if (!shown.length) {
@@ -272,7 +272,7 @@ function _trRenderSessionList() {
   var html = "";
   for (var i = 0; i < shown.length; i++) {
     var s = shown[i];
-    var name = _trNames[s.session_key] || "";
+    var name = _trNameOf(s.session_key);
     html +=
       '<div class="tr-session' +
       (s.session_key === _trCurSession ? " active" : "") +
@@ -303,6 +303,7 @@ function _trRenderSessionList() {
       t("transcript_msg_count") +
       " " +
       (s.count || 0) +
+      (s.bot ? " · bot " + esc(s.bot) : "") +
       "</div>" +
       ((s.matches || [])
         .slice(0, 2)
@@ -334,7 +335,13 @@ function _trRenderSessionList() {
 
 // 批量解析会话名；返回后重绘列表与详情头
 async function _trLoadNames(keys) {
-  var todo = keys.filter(function (k) {
+  // 名称按基础会话键解析：同一会话的多个 bot 共用一个名字
+  var bases = [];
+  keys.forEach(function (k) {
+    var base = _trSplitKey(k).key;
+    if (base && bases.indexOf(base) === -1) bases.push(base);
+  });
+  var todo = bases.filter(function (k) {
     return !_trNames.hasOwnProperty(k) && !_trNames["_pending_" + k];
   });
   if (!todo.length) return;
@@ -856,16 +863,35 @@ function _trRenderDetailEmpty() {
   if (card) card.style.display = "none";
 }
 
+// 会话键：platform:detail_type:target_id[#bot]；同一会话多个 bot 各自一个会话
 function _trSplitKey(key) {
-  var parts = String(key || "").split(":");
-  return { platform: parts[0] || "-", detailType: parts[1] || "-", targetId: parts[2] || "-" };
+  var raw = String(key || "");
+  var bot = "";
+  var h = raw.indexOf("#");
+  if (h >= 0) {
+    bot = raw.slice(h + 1);
+    raw = raw.slice(0, h);
+  }
+  var parts = raw.split(":");
+  return {
+    key: raw,
+    bot: bot,
+    platform: parts[0] || "-",
+    detailType: parts[1] || "-",
+    targetId: parts[2] || "-",
+  };
+}
+
+// 会话名按基础键缓存（不含 bot）
+function _trNameOf(sessionKey) {
+  return _trNames[_trSplitKey(sessionKey).key] || "";
 }
 
 function _trSessionHeader(sessionKey) {
   var k = _trSplitKey(sessionKey);
   var head = _trEl("transcriptCurHead");
   if (!head) return;
-  var name = _trNames[sessionKey] || "";
+  var name = _trNameOf(sessionKey);
   head.innerHTML =
     '<span class="chip chip-pr tr-session-plat" title="' +
     esc(k.platform) +
@@ -880,7 +906,8 @@ function _trSessionHeader(sessionKey) {
     '<span class="tr-detail-sub">' +
     esc(k.detailType) +
     " · " +
-    esc(sessionKey) +
+    esc(k.key) +
+    (k.bot ? " · bot " + esc(k.bot) : "") +
     "</span>";
 }
 
@@ -1149,10 +1176,23 @@ function _trMsgHtml(m) {
     "<span>" +
     esc(formatTime(ts)) +
     "</span>" +
+    (m.received_by && m.received_by.length > 1
+      ? '<span class="tr-multi-bot" title="' +
+        esc(m.received_by.join(", ")) +
+        '">' +
+        esc(t("transcript_multi_bot")) +
+        "</span>"
+      : "") +
     '<button class="tr-meta-btn" onclick="openTranscriptMeta(this)" data-eid="' +
     esc(eid) +
     '" data-meta="' +
-    esc(JSON.stringify(meta || {})) +
+    esc(
+      JSON.stringify(
+        m.received_by
+          ? Object.assign({}, meta || {}, { received_by: m.received_by })
+          : meta || {},
+      ),
+    ) +
     '" title="' +
     esc(t("transcript_meta_action")) +
     '" aria-label="' +
@@ -1428,7 +1468,9 @@ function _trRenderEvents() {
 async function _trLoadEvents(seq) {
   var listEl = _trEl("transcriptMsgList");
   var d = await api(
-    "/api/events?session=" + encodeURIComponent(_trCurSession) + "&limit=200"
+    "/api/events?session=" +
+      encodeURIComponent(_trSplitKey(_trCurSession).key) +
+      "&limit=200"
   );
   if (seq !== _trMsgSeq) return;
   var evts = d && Array.isArray(d.events) ? d.events.slice() : [];
@@ -1472,6 +1514,8 @@ export function _trWsEvent(ev) {
       ? String(ev.user_id || "")
       : String(ev.group_id || ev.channel_id || "");
   if (!target || evTarget !== target) return;
+  var curBot = _trSplitKey(_trCurSession).bot;
+  if (curBot && String(ev.self_id || "") !== curBot) return;
   var ts = Number(ev.time != null ? ev.time : ev.timestamp) || Date.now() / 1000;
   if (_trTab === "events") {
     var evId = String(ev.id || "");
@@ -1905,7 +1949,8 @@ export async function sendTranscriptMessage() {
     toast(t("transcript_missing_args").replace("{x}", collected.missing.join(", ")), "er");
     return;
   }
-  var body = { session: _trCurSession, method: _trMethod, args: collected.args };
+  var curKey = _trSplitKey(_trCurSession);
+  var body = { session: curKey.key, method: _trMethod, args: collected.args };
   var mods = {};
   var atEl = _trEl("trModAt");
   var at = atEl
@@ -1920,6 +1965,7 @@ export async function sendTranscriptMessage() {
   if (replyEl && replyEl.value.trim()) mods.reply = replyEl.value.trim();
   if (Object.keys(mods).length) body.mods = mods;
   if (_trAccount) body.account_id = _trAccount;
+  else if (curKey.bot) body.account_id = curKey.bot;
   _trSendBody(body);
 }
 

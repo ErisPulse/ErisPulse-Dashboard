@@ -745,6 +745,17 @@
 }
 
 
+/* 同一消息被多个 bot 收到：气泡内提示 */
+.tr-multi-bot {
+    padding: 0 6px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--wr-c, #d8a12a) 16%, transparent);
+    color: var(--wr-c, #d8a12a);
+    font-size: 10px;
+    line-height: 18px;
+    white-space: nowrap;
+}
+
 /* 消息 ID：点击复制 */
 .tr-mid {
     max-width: 46%;

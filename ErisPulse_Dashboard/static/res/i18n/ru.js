@@ -765,6 +765,7 @@
     transcript_filter_type: "Тип",
     transcript_filters: "Фильтры",
     transcript_meta_action: "Метаданные",
+    transcript_multi_bot: "Несколько ботов",
     transcript_meta_title: "Метаданные сообщения",
     transcript_pick_file: "Выбрать файл",
     transcript_file_ready: "Выбран {x}",

@@ -765,6 +765,7 @@
     transcript_filter_type: "種類",
     transcript_filters: "フィルター",
     transcript_meta_action: "メタデータを表示",
+    transcript_multi_bot: "複数 bot 受信",
     transcript_meta_title: "メッセージのメタデータ",
     transcript_pick_file: "ファイルを選択",
     transcript_file_ready: "{x} を選択しました",
