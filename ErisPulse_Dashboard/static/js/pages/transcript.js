@@ -22,6 +22,13 @@ var _trSending = false;
 var _trApi = null; // 标准动作面板状态（打开期间非空）
 var _trMoreBound = false; // 「更多」菜单的关闭监听只挂一次
 var _trTypingBound = false; // 发送区聚焦态监听只挂一次
+var _trNames = {}; // 会话键 → 已解析的群名 / 用户名
+var _trNamesSeq = 0; // 名称解析竞态令牌
+var _trSessionQuery = ""; // 会话列表搜索词
+var _trEvFilter = "all"; // 事件标签的类型过滤
+var _trLastSendBody = null; // 最近一次发送请求体（失败重试用）
+var _trApiElapsed = 0; // 动作调用计时器 id
+var _trPendingScrollEid = ""; // 搜索跳转待定位的消息 event_id
 
 // Raw_ob12 的初始模板：一条文本段
 var _TR_JSON_TEMPLATE = '[\n  { "type": "text", "data": { "text": "" } }\n]';
@@ -127,19 +134,30 @@ export function onTranscriptHoursChange(value) {
   loadTranscriptSessions();
 }
 
+var _trSearchTimer = 0;
+
+export function onTranscriptSessionSearch(value) {
+  _trSessionQuery = String(value || "");
+  _trRenderSessionList();
+  clearTimeout(_trSearchTimer);
+  _trSearchTimer = setTimeout(function () {
+    loadTranscriptSessions();
+  }, 260);
+}
+
 export async function loadTranscriptSessions() {
   var listEl = _trEl("transcriptSessionList");
   if (!listEl) return;
-  var d = await api("/api/transcript/sessions?hours=" + _trHours);
+  var url = "/api/transcript/sessions?hours=" + _trHours;
+  if (_trSessionQuery.trim()) url += "&q=" + encodeURIComponent(_trSessionQuery.trim());
+  var d = await api(url);
   if (!d || d.supported === false) {
     listEl.innerHTML =
       '<div class="empty-state"><p>' + esc(t("server_error")) + "</p></div>";
     return;
   }
   _trSessions = (d.sessions || []).map(function (s) {
-    // 后端 _api_transcript_sessions 的条目由三段键拆解而来，可能不带
-    // session_key 字段；缺失时由 platform/detail_type/target_id 拼回，
-    // 否则 data-key/onclick 为空，选中会话会静默失效（右栏不渲染）。
+    // 后端条目可能不带 session_key 字段，缺失时由三段拼回
     if (!s.session_key) {
       s.session_key = [s.platform, s.detail_type, s.target_id]
         .filter(function (p) {
@@ -158,12 +176,29 @@ export async function loadTranscriptSessions() {
       "</p></div>";
     return;
   }
+  _trRenderSessionList();
+}
+
+// 会话列表渲染（搜索词过滤 + 已解析名称优先）
+function _trRenderSessionList() {
+  var listEl = _trEl("transcriptSessionList");
+  if (!listEl) return;
+  var kw = _trSessionQuery.trim().toLowerCase();
+  var shown = _trSessions.filter(function (x) {
+    if (!kw) return true;
+    if (x.matches && x.matches.length) return true;
+    var name = _trNames[x.session_key] || "";
+    return (x.session_key + " " + name + " " + (x.summary || "")).toLowerCase().indexOf(kw) !== -1;
+  });
+  if (!shown.length) {
+    listEl.innerHTML =
+      '<div class="empty-state tr-session-empty"><p>' + esc(t("transcript_no_match")) + "</p></div>";
+    return;
+  }
   var html = "";
-  for (var i = 0; i < _trSessions.length; i++) {
-    var s = _trSessions[i];
-    var platform = s.platform || "-";
-    var target = s.target_id || "-";
-    var summary = s.summary || t("transcript_summary_empty");
+  for (var i = 0; i < shown.length; i++) {
+    var s = shown[i];
+    var name = _trNames[s.session_key] || "";
     html +=
       '<div class="tr-session' +
       (s.session_key === _trCurSession ? " active" : "") +
@@ -174,7 +209,7 @@ export async function loadTranscriptSessions() {
       "')\">" +
       '<div class="tr-session-top">' +
       '<span class="chip chip-pr tr-session-plat">' +
-      esc(platform) +
+      esc(s.platform || "-") +
       "</span>" +
       '<span class="tr-session-type">' +
       esc(s.detail_type || "-") +
@@ -184,19 +219,71 @@ export async function loadTranscriptSessions() {
       "</span>" +
       "</div>" +
       '<div class="tr-session-target">' +
-      esc(target) +
+      esc(name || s.target_id || "-") +
       "</div>" +
+      (name ? '<div class="tr-session-id">' + esc(s.target_id || "-") + "</div>" : "") +
       '<div class="tr-session-summary">' +
-      esc(summary) +
+      esc(s.summary || t("transcript_summary_empty")) +
       "</div>" +
       '<div class="tr-session-meta">' +
       t("transcript_msg_count") +
       " " +
       (s.count || 0) +
       "</div>" +
+      ((s.matches || [])
+        .slice(0, 2)
+        .map(function (mt) {
+          return (
+            '<button class="tr-session-match" onclick="event.stopPropagation();openTranscriptMatch(\'' +
+            _jsq(s.session_key) +
+            "','" +
+            _jsq(mt.event_id || "") +
+            "')\">" +
+            '<span class="tr-session-match-id">' +
+            esc(mt.message_id || mt.event_id || "") +
+            "</span>" +
+            '<span class="tr-session-match-text">' +
+            esc(mt.preview || "") +
+            "</span></button>"
+          );
+        })
+        .join("")) +
       "</div>";
   }
   listEl.innerHTML = html;
+  _trLoadNames(
+    shown.map(function (x) {
+      return x.session_key;
+    })
+  );
+}
+
+// 批量解析会话名；返回后重绘列表与详情头
+async function _trLoadNames(keys) {
+  var todo = keys.filter(function (k) {
+    return !_trNames.hasOwnProperty(k) && !_trNames["_pending_" + k];
+  });
+  if (!todo.length) return;
+  todo.forEach(function (k) {
+    _trNames["_pending_" + k] = 1;
+  });
+  var seq = ++_trNamesSeq;
+  var d = await api("/api/transcript/names?sessions=" + encodeURIComponent(todo.join(",")));
+  if (seq !== _trNamesSeq) return;
+  todo.forEach(function (k) {
+    delete _trNames["_pending_" + k];
+  });
+  var names = d && d.names ? d.names : {};
+  var changed = false;
+  Object.keys(names).forEach(function (k) {
+    if (_trNames[k] !== names[k]) {
+      _trNames[k] = names[k];
+      changed = true;
+    }
+  });
+  if (!changed) return;
+  _trRenderSessionList();
+  if (_trCurSession && _trNames[_trCurSession]) _trSessionHeader(_trCurSession);
 }
 
 export function selectTranscriptSession(key, keepMobile) {
@@ -218,6 +305,12 @@ export function selectTranscriptSession(key, keepMobile) {
     });
   }
   loadTranscriptMessages();
+}
+
+// 点搜索命中的消息：进入会话并滚动到该条（带高亮）
+export function openTranscriptMatch(sessionKey, eventId) {
+  _trPendingScrollEid = eventId || "";
+  selectTranscriptSession(sessionKey);
 }
 
 export function showTranscriptList() {
@@ -428,8 +521,29 @@ function _trCardHtml(data) {
   }
   var body = title ? esc(String(title)) : "";
   if (desc && desc !== title) body += (body ? " · " : "") + esc(String(desc));
+  var raw = typeof raw === "string" ? raw : JSON.stringify(raw, null, 2);
   return (
-    '<div class="tr-card">' + _trPh("卡片") + (body ? " " + body : "") + "</div>"
+    '<div class="tr-card tr-card-x" onclick="toggleTranscriptCard(this)">' +
+    _trPh("卡片") +
+    (body ? " " + body : "") +
+    '<span class="tr-card-chev">▾</span>' +
+    '<pre class="tr-card-raw">' +
+    esc(raw) +
+    "</pre>" +
+    "</div>"
+  );
+}
+
+export function toggleTranscriptCard(el) {
+  if (el) el.classList.toggle("open");
+}
+
+// 音视频段：http(s) 地址渲染播放器，其余回落占位
+function _trMediaHtml(data, tag, label) {
+  var u = _trSafeLinkUrl(data.url || data.file);
+  if (!u) return _trPh(label);
+  return (
+    "<" + tag + ' class="tr-media" src="' + esc(u) + '" controls preload="none"></' + tag + ">"
   );
 }
 
@@ -444,15 +558,18 @@ function _trRenderSegment(seg) {
       return _trImgHtml(data.url || data.file);
     case "record":
     case "voice":
-      return _trPh("语音");
+      return _trMediaHtml(data, "audio", "语音");
     case "video":
-      return _trPh("视频");
+      return _trMediaHtml(data, "video", "视频");
     case "file": {
       var name = String(data.name || data.file_name || data.file || "");
       return _trPh(name ? "文件 " + name : "文件");
     }
     case "at":
-      return "@" + esc(String(data.qq == null ? "" : data.qq));
+    case "mention":
+      return "@" + esc(String(data.qq == null ? data.user_id == null ? "" : data.user_id : data.qq));
+    case "mention_all":
+      return "@全体";
     case "face":
       return _trPh("表情");
     case "reply": {
@@ -566,6 +683,7 @@ function _trSessionHeader(sessionKey) {
   var k = _trSplitKey(sessionKey);
   var head = _trEl("transcriptCurHead");
   if (!head) return;
+  var name = _trNames[sessionKey] || "";
   head.innerHTML =
     '<span class="chip chip-pr tr-session-plat" title="' +
     esc(k.platform) +
@@ -573,9 +691,9 @@ function _trSessionHeader(sessionKey) {
     esc(k.platform) +
     "</span>" +
     '<span class="tr-detail-title" title="' +
-    esc(k.targetId) +
+    esc(name || k.targetId) +
     '">' +
-    esc(k.targetId) +
+    esc(name || k.targetId) +
     "</span>" +
     '<span class="tr-detail-sub">' +
     esc(k.detailType) +
@@ -657,9 +775,7 @@ function _trBindMoreDismiss() {
   });
 }
 
-// 窄屏软键盘：只认「正文输入框」的聚焦（点发送区里的下拉按钮不该触发），
-// 且三重兜底清状态——失焦、点发送区以外、切换会话。状态本身只降 min-height，
-// 即使某条路径漏掉也不会把布局弄坏（见 transcript.css）
+// 键盘态：正文输入框 focus/blur 置态；点发送区以外与切换会话时清除
 function _trSetTyping(on) {
   var layout = _trEl("transcriptLayout");
   if (layout) layout.classList.toggle("tr-typing", !!on);
@@ -719,7 +835,7 @@ export async function loadTranscriptMessages() {
     if (emptyEl) emptyEl.style.display = "none";
     card.style.display = "";
     _trRenderTraceBanner();
-    // 保留会话头部（知道自己在哪个会话里回放），链路由横幅标明
+    // 链路回放保留会话头部
     _trSessionHeader(_trCurSession);
     _trShowListSkeleton(listEl);
     var dTrace = await api(
@@ -769,8 +885,21 @@ export async function loadTranscriptMessages() {
   _trRenderMsgList(listEl, msgs);
 }
 
+function _trDateLabel(ts) {
+  var d = new Date(ts * 1000);
+  var days = ["日", "一", "二", "三", "四", "五", "六"];
+  var today = new Date();
+  var yest = new Date(today.getTime() - 86400000);
+  var md = d.getMonth() + 1 + "月" + d.getDate() + "日";
+  if (d.toDateString() === today.toDateString()) return t("today") + " " + md;
+  if (d.toDateString() === yest.toDateString()) return t("yesterday") + " " + md;
+  return md + " 周" + days[d.getDay()];
+}
+
 function _trRenderMsgList(listEl, msgs) {
   var html = "";
+  var lastDay = "";
+  var k = _trSplitKey(_trCurSession);
   for (var i = 0; i < msgs.length; i++) {
     var m = msgs[i];
     var isBot = String(m.role || "") === "bot";
@@ -783,9 +912,46 @@ function _trRenderMsgList(listEl, msgs) {
     } else if (m.sender) {
       sender = String(m.sender);
     }
+    // 私聊会话：发送者 ID 与会话目标一致时显示已解析的会话名
+    if (sender && sender === k.targetId && _trNames[_trCurSession]) sender = _trNames[_trCurSession];
+    var day = ts ? new Date(ts * 1000).toDateString() : "";
+    if (day && day !== lastDay) {
+      lastDay = day;
+      html += '<div class="tr-date">' + esc(_trDateLabel(ts)) + "</div>";
+    }
+    var mid = "";
+    if (meta && typeof meta === "object" && meta.message_id) mid = String(meta.message_id);
+    var actions =
+      '<div class="tr-actions">' +
+      (mid
+        ? '<button class="tr-act" onclick="quoteTranscriptMessage(\'' +
+          _jsq(mid) +
+          "')\">" +
+          esc(t("transcript_reply")) +
+          "</button>"
+        : "") +
+      (!isBot && m.sender
+        ? '<button class="tr-act" onclick="mentionTranscriptSender(\'' +
+          _jsq(String(m.sender)) +
+          "')\">" +
+          esc(t("transcript_mention")) +
+          "</button>"
+        : "") +
+      "</div>";
+    var midChip = mid
+      ? '<span class="tr-mid" onclick="copyTranscriptText(this)" data-copy="' +
+        esc(mid) +
+        '" title="' +
+        esc(t("copy")) +
+        '">' +
+        esc(mid) +
+        "</span>"
+      : "";
     html +=
       '<div class="tr-msg ' +
       (isBot ? "bot" : "user") +
+      '" data-eid="' +
+      esc(eid) +
       '">' +
       '<div class="tr-bubble">' +
       (sender
@@ -794,10 +960,12 @@ function _trRenderMsgList(listEl, msgs) {
       '<div class="tr-text">' +
       _trFormatMessageText(m.text) +
       "</div>" +
+      actions +
       '<div class="tr-meta">' +
       "<span>" +
       esc(formatTime(ts)) +
       "</span>" +
+      midChip +
       (eid
         ? '<span class="tr-eid" onclick="copyTranscriptTraceId(this)" data-eid="' +
           esc(eid) +
@@ -812,8 +980,77 @@ function _trRenderMsgList(listEl, msgs) {
       "</div>";
   }
   listEl.innerHTML = html;
-  // 聊天语义：新消息沉底
+  // 聊天语义：新消息沉底；搜索跳转时定位到目标并高亮
+  if (_trPendingScrollEid) {
+    var target = null;
+    var all = listEl.querySelectorAll(".tr-msg");
+    for (var j = 0; j < all.length; j++) {
+      if (all[j].getAttribute("data-eid") === _trPendingScrollEid) {
+        target = all[j];
+        break;
+      }
+    }
+    _trPendingScrollEid = "";
+    if (target) {
+      target.classList.add("tr-msg-hit");
+      target.scrollIntoView({ block: "center" });
+      setTimeout(function () {
+        target.classList.remove("tr-msg-hit");
+      }, 1600);
+      return;
+    }
+  }
   listEl.scrollTop = listEl.scrollHeight;
+}
+
+// 回复消息：填入回复目标并聚焦输入框
+export function quoteTranscriptMessage(messageId) {
+  var row = _trEl("trModsRow");
+  if (row) row.style.display = "";
+  var reply = _trEl("trModReply");
+  if (reply) reply.value = messageId;
+  var input = _trEl("trComposerInput");
+  if (input) {
+    input.focus({ preventScroll: true });
+    input.scrollIntoView({ block: "nearest" });
+  }
+}
+
+// @ 发言者：追加到 @ 列表并聚焦输入框
+export function mentionTranscriptSender(userId) {
+  if (!userId) return;
+  var row = _trEl("trModsRow");
+  if (row) row.style.display = "";
+  var at = _trEl("trModAt");
+  if (at) {
+    var cur = at.value
+      .split(/[,，\s]+/)
+      .map(function (x) {
+        return x.trim();
+      })
+      .filter(Boolean);
+    if (cur.indexOf(String(userId)) === -1) cur.push(String(userId));
+    at.value = cur.join(", ");
+  }
+  var input = _trEl("trComposerInput");
+  if (input) {
+    input.focus({ preventScroll: true });
+    input.scrollIntoView({ block: "nearest" });
+  }
+}
+
+// 复制文本（消息 ID 等）
+export function copyTranscriptText(el) {
+  var v = el ? el.getAttribute("data-copy") : "";
+  if (!v || typeof _copyToClipboard !== "function") return;
+  _copyToClipboard(v).then(
+    function () {
+      toast(t("copied_to_clipboard"), "ok");
+    },
+    function () {
+      toast(t("copy_failed"), "er");
+    }
+  );
 }
 
 export function copyTranscriptTraceId(el) {
@@ -884,6 +1121,42 @@ export function toggleTranscriptEvent(el) {
   if (el) el.classList.toggle("open");
 }
 
+var _trEvCache = []; // 当前会话的事件（时间升序）
+
+function _trEvFilterBarHtml() {
+  var types = ["all", "message", "notice", "request", "meta"];
+  var html = '<div class="tr-ev-filter" id="trEvFilterBar">';
+  for (var i = 0; i < types.length; i++) {
+    var tp = types[i];
+    html +=
+      '<button class="tr-ev-chip' + (_trEvFilter === tp ? " active" : "") +
+      '" data-type="' + tp + '" onclick="setTranscriptEvFilter(\'' + tp + '\')">' +
+      esc(tp === "all" ? t("transcript_filter_all") : t(tp) || tp) +
+      "</button>";
+  }
+  return html + "</div>";
+}
+
+export function setTranscriptEvFilter(type) {
+  _trEvFilter = type;
+  _trRenderEvents();
+}
+
+function _trRenderEvents() {
+  var listEl = _trEl("transcriptMsgList");
+  if (!listEl) return;
+  var evts = _trEvCache.filter(function (e) {
+    return _trEvFilter === "all" || String(e.type || "meta") === _trEvFilter;
+  });
+  listEl.innerHTML =
+    _trEvFilterBarHtml() +
+    (evts.length
+      ? evts.map(_trEventHtml).join("")
+      : '<div class="empty-state"><p>' + esc(t("transcript_events_empty")) + "</p></div>");
+  var bar = listEl.querySelector("#trEvFilterBar");
+  if (bar) bar.onclick = null;
+}
+
 async function _trLoadEvents(seq) {
   var listEl = _trEl("transcriptMsgList");
   var d = await api(
@@ -894,13 +1167,75 @@ async function _trLoadEvents(seq) {
   evts.sort(function (a, b) {
     return _trEvTs(a) - _trEvTs(b);
   });
+  _trEvCache = evts;
   _trSetTabCount("trTabEvCount", evts.length);
   if (!evts.length) {
     listEl.innerHTML =
       '<div class="empty-state"><p>' + esc(t("transcript_events_empty")) + "</p></div>";
     return;
   }
-  listEl.innerHTML = evts.map(_trEventHtml).join("");
+  _trRenderEvents();
+}
+
+// WS 事件增量：命中当前会话时把消息 / 事件追加到打开的标签（ws.js 转发）
+export function _trWsEvent(ev) {
+  if (!ev || !authed) return;
+  if (document.querySelector(".page.active")?.id !== "p-transcript") return;
+  if (!_trCurSession || _trTraceId) return;
+  var type = String(ev.type || "");
+  if (type !== "message" && type !== "notice" && type !== "request" && type !== "meta") return;
+  var parts = _trCurSession.split(":");
+  if (String(ev.platform || "") !== parts[0]) return;
+  var target = parts[2] || "";
+  var dt = (parts[1] || "").toLowerCase();
+  var evTarget =
+    dt === "private" || dt === "user"
+      ? String(ev.user_id || "")
+      : String(ev.group_id || ev.channel_id || "");
+  if (!target || evTarget !== target) return;
+  var ts = Number(ev.time != null ? ev.time : ev.timestamp) || Date.now() / 1000;
+  if (_trTab === "events") {
+    _trEvCache.push(ev);
+    _trSetTabCount("trTabEvCount", _trEvCache.length);
+    if (_trEvFilter === "all" || _trEvFilter === type) {
+      var listEl = _trEl("transcriptMsgList");
+      if (listEl) {
+        listEl.insertAdjacentHTML("beforeend", _trEventHtml(ev));
+        while (listEl.querySelectorAll(".tr-ev").length > 300) {
+          var firstEv = listEl.querySelector(".tr-ev");
+          if (!firstEv) break;
+          firstEv.remove();
+        }
+        listEl.scrollTop = listEl.scrollHeight;
+      }
+    }
+    return;
+  }
+  if (type !== "message") return;
+  var listEl = _trEl("transcriptMsgList");
+  if (!listEl) return;
+  var text = String(ev.alt_message || "");
+  if (!text) return;
+  var sender = String(ev.user_id || "");
+  if (sender === target && _trNames[_trCurSession]) sender = _trNames[_trCurSession];
+  var html =
+    '<div class="tr-msg user">' +
+    '<div class="tr-bubble">' +
+    '<div class="tr-sender">' + esc(privText(sender)) + "</div>" +
+    '<div class="tr-text">' + _trFormatMessageText(text) + "</div>" +
+    '<div class="tr-meta"><span>' + esc(formatTime(ts)) + "</span></div>" +
+    "</div></div>";
+  var empty = listEl.querySelector(".empty-state");
+  if (empty) empty.remove();
+  listEl.insertAdjacentHTML("beforeend", html);
+  var count = listEl.querySelectorAll(".tr-msg").length;
+  while (count > 300) {
+    var firstMsg = listEl.querySelector(".tr-msg");
+    if (!firstMsg) break;
+    firstMsg.remove();
+    count--;
+  }
+  _trSetTabCount("trTabMsgCount", count);
   listEl.scrollTop = listEl.scrollHeight;
 }
 
@@ -955,9 +1290,12 @@ function _trArgLabel(a) {
 export function onTranscriptMethodChange(name) {
   var wasJson = _trComposerIsJson();
   _trMethod = name;
+  try {
+    localStorage.setItem("ep_tr_method", name);
+  } catch (e) {}
   var input = _trEl("trComposerInput");
   if (input && _trComposerIsJson() !== wasJson) {
-    // 文本 ↔ JSON 切换：内容形态不同，直接换掉而不是保留
+    // 文本 ↔ JSON 切换时重置内容
     input.value = _trComposerIsJson() ? _TR_JSON_TEMPLATE : "";
     autoGrowTranscriptComposer(input);
   }
@@ -966,6 +1304,9 @@ export function onTranscriptMethodChange(name) {
 
 export function onTranscriptAccountChange(value) {
   _trAccount = value || "";
+  try {
+    localStorage.setItem("ep_tr_account", _trAccount);
+  } catch (e) {}
 }
 
 function _trRenderComposer() {
@@ -974,7 +1315,13 @@ function _trRenderComposer() {
   var usable = !!cap && cap.available !== false;
   var sel = _trEl("trSendMethod");
   if (sel) {
-    if (!_trMethodSchema(_trMethod)) _trMethod = methods.length ? methods[0].name : "";
+    if (!_trMethodSchema(_trMethod)) {
+      var saved = "";
+      try {
+        saved = localStorage.getItem("ep_tr_method") || "";
+      } catch (e) {}
+      _trMethod = _trMethodSchema(saved) ? saved : methods.length ? methods[0].name : "";
+    }
     sel.innerHTML = methods
       .map(function (m) {
         return (
@@ -984,7 +1331,7 @@ function _trRenderComposer() {
         );
       })
       .join("");
-    // 显隐打在外层容器上：面板会把原生 select 替换成自定义下拉，藏原生节点藏不掉外壳
+    // 显隐打在容器上；原生 select 由组件库替换
     var selWrap = _trEl("trSendMethodWrap");
     if (selWrap) selWrap.style.display = methods.length ? "" : "none";
   }
@@ -996,6 +1343,14 @@ function _trRenderComposer() {
     var has = accts.some(function (a) {
       return a.name === _trAccount;
     });
+    if (!has && _trAccount) {
+      try {
+        _trAccount = localStorage.getItem("ep_tr_account") || "";
+      } catch (e) {}
+      has = accts.some(function (a) {
+        return a.name === _trAccount;
+      });
+    }
     if (!has) _trAccount = "";
     acc.innerHTML =
       '<option value="">' + esc(t("transcript_account_auto")) + "</option>" +
@@ -1015,7 +1370,7 @@ function _trRenderComposer() {
   if (apiBtn) apiBtn.disabled = !usable;
   var input = _trEl("trComposerInput");
   if (input) input.disabled = !usable;
-  // 适配器已注册但未启动：仍可尝试发送（启动后即可用），给出提示
+  // 适配器未运行的提示
   var runHint = _trEl("trRunHint");
   if (runHint) runHint.style.display = cap && cap.running === false ? "" : "none";
   var sendBtn = document.querySelector("#transcriptComposer .tr-send-btn");
@@ -1037,7 +1392,7 @@ function _trComposerIsJson() {
 function _trComposerArg() {
   var m = _trMethodSchema(_trMethod);
   if (!m) {
-    // 适配器未加载：没有方法清单，仍保留一个置灰的输入框来承载"为什么不能发"
+    // 适配器未加载：保留置灰输入框显示不可用原因
     return _trCap && _trCap.available === false
       ? { name: "text", type: "string", required: true }
       : null;
@@ -1135,8 +1490,7 @@ export function toggleTranscriptMods() {
   if (row) row.style.display = row.style.display === "none" ? "" : "none";
 }
 
-// 发送快捷键：桌面 Enter 发送、Shift+Enter 换行；窄屏（软键盘没有 Shift）Enter 只换行，
-// 发送点按钮。输入法组合中的 Enter 不触发
+// 桌面 Enter 发送、Shift+Enter 换行；窄屏 Enter 换行。输入法组合中的 Enter 不触发
 function _trEnterToSend() {
   return window.matchMedia("(min-width: 861px)").matches;
 }
@@ -1153,6 +1507,16 @@ export function autoGrowTranscriptComposer(el) {
   if (!el) return;
   el.style.height = "auto";
   el.style.height = Math.min(el.scrollHeight, 160) + "px";
+}
+
+// 发送相关错误：toast 带详情入口（记录到 EP 错误列表）
+function _trToastErr(msg) {
+  var entry =
+    typeof EP !== "undefined" && EP._fbHttpError
+      ? EP._fbHttpError({ path: "/api/dsl/send", method: "POST", status: 200, body: { error: msg } })
+      : null;
+  if (entry && typeof EP !== "undefined" && EP._fbErrorToast) EP._fbErrorToast(entry, msg);
+  else toast(msg, "er");
 }
 
 function _trSetSending(on) {
@@ -1188,7 +1552,11 @@ export async function sendTranscriptMessage() {
   if (replyEl && replyEl.value.trim()) mods.reply = replyEl.value.trim();
   if (Object.keys(mods).length) body.mods = mods;
   if (_trAccount) body.account_id = _trAccount;
+  _trSendBody(body);
+}
 
+async function _trSendBody(body) {
+  _trLastSendBody = body;
   _trSetSending(true);
   var d = await api("/api/dsl/send", {
     method: "POST",
@@ -1197,14 +1565,14 @@ export async function sendTranscriptMessage() {
   _trSetSending(false);
   if (!d || d.error) {
     _trShowResult((d && d.error) || t("server_error"), null);
-    toast((d && d.error) || t("server_error"), "er");
+    _trToastErr((d && d.error) || t("server_error"));
     return;
   }
   var res = d.result && typeof d.result === "object" ? d.result : {};
   var ok = res.status === "ok" || res.status === "async" || (!res.status && !res.retcode);
   _trShowResult(ok ? "" : res.message || String(res.retcode || "failed"), res);
   if (!ok) {
-    toast(t("transcript_send_failed").replace("{x}", res.message || res.retcode || "-"), "er");
+    _trToastErr(t("transcript_send_failed").replace("{x}", res.message || res.retcode || "-"));
     return;
   }
   toast(
@@ -1220,7 +1588,7 @@ export async function sendTranscriptMessage() {
       autoGrowTranscriptComposer(input);
     }
   }
-  // 平台把机器人消息回显为事件后，消息流 / 事件流里才可见；稍等再拉
+  // 发送后延迟刷新消息流
   setTimeout(loadTranscriptMessages, 600);
 }
 
@@ -1237,13 +1605,18 @@ function _trShowResult(errText, res) {
     '<span>' + esc("status: " + status) + "</span>" +
     (res && res.retcode != null ? "<span>" + esc("retcode: " + res.retcode) + "</span>" : "") +
     (res && res.message_id ? '<span class="tr-result-mid">' + esc("message_id: " + res.message_id) + "</span>" : "");
-  // 失败原因写进结果框（toast 一闪而过，排错时要能回看）
+  // 失败原因写入结果框
   if (errText) {
     head += '<span class="tr-result-err">' + esc(errText) + "</span>";
   } else if (!ok && res && res.message) {
     head += '<span class="tr-result-err">' + esc(res.message) + "</span>";
   }
-  // 窄屏发送区钉在底部：原始 JSON 默认折叠，免得把消息区挤没
+  var retry =
+    errText && _trLastSendBody
+      ? '<button class="btn btn-secondary btn-xs" onclick="retryTranscriptSend()">' +
+        esc(t("transcript_retry")) +
+        "</button>"
+      : "";
   var toggle = errText
     ? ""
     : '<button class="btn-icon tr-result-toggle" onclick="toggleTranscriptResult()" title="' +
@@ -1253,12 +1626,17 @@ function _trShowResult(errText, res) {
   box.innerHTML =
     '<div class="tr-result-head">' +
     head +
+    retry +
     toggle +
     '<button class="btn-icon tr-result-close" onclick="dismissTranscriptResult()" title="' + esc(t("close")) + '">' +
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>' +
     "</button></div>" +
     (errText ? "" : '<pre>' + esc(JSON.stringify(res, null, 2)) + "</pre>");
   box.style.display = "";
+}
+
+export function retryTranscriptSend() {
+  if (_trLastSendBody) _trSendBody(_trLastSendBody);
 }
 
 export function toggleTranscriptResult() {
@@ -1278,14 +1656,8 @@ export function dismissTranscriptResult() {
 
 export async function openTranscriptApiPanel() {
   if (_trApi || !_trCurSession) return;
-  var cap = await _trLoadCapabilities(_trCurSession);
-  if (_trApi || _trCurSession === "") return;
   var platform = _trSplitKey(_trCurSession).platform;
   var st = { ov: null, platform: platform, action: "", custom: false, query: "", busy: false };
-  if (!cap || cap.available === false) {
-    toast(t("transcript_adapter_unavailable"), "er");
-    return;
-  }
   var prevFocus = document.activeElement;
   var ov = document.createElement("div");
   ov.className = "modal-overlay show tr-api-ov";
@@ -1334,6 +1706,28 @@ export async function openTranscriptApiPanel() {
   };
   ov.querySelector("[data-api-close]").onclick = closeTranscriptApiPanel;
 
+
+  // 能力清单后填：面板先开（骨架），数据到了再选默认动作
+  var cap = await _trLoadCapabilities(_trCurSession);
+  if (_trApi !== st) return;
+  var accWrap = ov.querySelector("[data-api-account-wrap]");
+  if (!cap || cap.available === false) {
+    st.ready = false;
+    ov.querySelector("[data-api-list]").innerHTML =
+      '<div class="tr-api-empty">' + esc(t("transcript_adapter_unavailable")) + "</div>";
+    ov.querySelector("[data-api-run]").disabled = true;
+    if (accWrap) accWrap.style.display = "none";
+    return;
+  }
+  st.ready = true;
+  fillTranscriptApiPanel(cap);
+}
+
+// 用能力清单填充已打开的面板（账号 / 动作清单 / 默认动作）
+export function fillTranscriptApiPanel(cap) {
+  var st = _trApi;
+  if (!st || !st.ov) return;
+  var ov = st.ov;
   var accts = (cap.accounts || []).filter(function (a) {
     return a && a.name;
   });
@@ -1361,8 +1755,8 @@ export async function openTranscriptApiPanel() {
     selectTranscriptApi(this.value);
   };
   ov.querySelector("[data-api-run]").onclick = runTranscriptApi;
+  ov.querySelector("[data-api-run]").disabled = false;
 
-  // 默认选中「群信息 / 用户信息」这类与会话对应的无破坏性动作
   var preferred = _trCurSession.indexOf(":private:") > 0 ? "get_user_info" : "get_group_info";
   var names = (cap.api_actions || []).map(function (a) {
     return a.name;
@@ -1558,17 +1952,29 @@ export async function runTranscriptApi() {
   st.busy = true;
   var runBtn = st.ov.querySelector("[data-api-run]");
   runBtn.disabled = true;
-  if (hint) hint.textContent = "";
+  var baseHint = hint ? hint.textContent : "";
+  var t0 = Date.now();
+  if (hint) hint.textContent = "0.0s";
+  _trApiElapsed = setInterval(function () {
+    if (!hint) return;
+    hint.textContent = ((Date.now() - t0) / 1000).toFixed(1) + "s";
+  }, 100);
   var d = await api("/api/dsl/api", { method: "POST", body: JSON.stringify(body) });
   st.busy = false;
   runBtn.disabled = false;
+  if (_trApiElapsed) {
+    clearInterval(_trApiElapsed);
+    _trApiElapsed = 0;
+  }
   if (_trApi !== st) return;
+  if (hint) hint.textContent = baseHint;
   if (!d || d.error) {
     if (hint) hint.textContent = (d && d.error) || t("server_error");
     result.className = "tr-api-result show";
     result.innerHTML = '<pre>' + esc(JSON.stringify(d, null, 2)) + "</pre>";
     return;
   }
+
   var res = d.result && typeof d.result === "object" ? d.result : {};
   var okRes = res.status === "ok" || res.status === "async";
   if (hint) {

@@ -242,8 +242,53 @@ function _paletteActionEntries() {
   });
 }
 
+// 会话懒加载（直达收件箱会话）
+function _paletteEnsureSessions() {
+  if (window._paletteSessions) return;
+  api("/api/transcript/sessions?hours=168").then(function (d) {
+    if (!d || !d.sessions) return;
+    window._paletteSessions = d.sessions;
+    api("/api/transcript/names?sessions=" +
+      encodeURIComponent(
+        d.sessions.map(function (s) { return s.session_key; }).slice(0, 50).join(","),
+      )
+    ).then(function (nd) {
+      window._paletteSessionNames = nd && nd.names ? nd.names : {};
+      if (_paletteOpen) renderPalette(document.getElementById("paletteInput").value);
+    });
+    if (_paletteOpen) renderPalette(document.getElementById("paletteInput").value);
+  });
+}
+
+function _paletteSessionEntries() {
+  var sessions = window._paletteSessions || [];
+  var names = window._paletteSessionNames || {};
+  return sessions.map(function (s) {
+    var key = s.session_key || [s.platform, s.detail_type, s.target_id].filter(Boolean).join(":");
+    var name = names[key] || "";
+    var label = (name || s.target_id || key) + " · " + (s.platform || "");
+    var icon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>';
+    return {
+      id: "session:" + key,
+      group: "sessions",
+      label: label,
+      icon: icon,
+      badge: s.detail_type || "",
+      hay: [label, key, name, s.target_id || "", s.summary || ""].join(" ").toLowerCase(),
+      run: function () {
+        if (typeof transcriptOpenSession === "function") transcriptOpenSession(key);
+        else go("transcript");
+      },
+    };
+  });
+}
+
 function _paletteBuildIndex() {
-  return _palettePageEntries().concat(_paletteComponentEntries(), _paletteActionEntries());
+  return _palettePageEntries().concat(
+    _paletteComponentEntries(),
+    _paletteSessionEntries(),
+    _paletteActionEntries(),
+  );
 }
 
 function _paletteRecentIds() {
@@ -292,6 +337,7 @@ function _paletteEnsureCommands() {
 
 // 商店包名懒加载（进商店页）
 function _paletteEnsureStorePkgs() {
+  _paletteEnsureSessions();
   if (window._paletteStorePkgs) return;
   api("/api/store/remote").then(function (d) {
     var pkgs = d && d.packages;
@@ -319,6 +365,7 @@ function _paletteGroupTitle(group) {
   if (group === "components") return t("palette_group_components");
   if (group === "actions") return t("palette_group_actions");
   if (group === "recent") return t("palette_group_recent");
+  if (group === "sessions") return t("palette_group_sessions");
   return "";
 }
 
@@ -365,6 +412,7 @@ export function renderPalette(query) {
     });
     pushGroup("pages", matched.filter(function (e) { return e.group === "pages"; }));
     pushGroup("components", matched.filter(function (e) { return e.group === "components"; }));
+    pushGroup("sessions", matched.filter(function (e) { return e.group === "sessions"; }));
     pushGroup("actions", matched.filter(function (e) { return e.group === "actions"; }));
   }
 

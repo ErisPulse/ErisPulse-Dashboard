@@ -299,6 +299,12 @@ class RoutesMixin:
         )
         r.register_http_route(
             mn,
+            "/api/transcript/names",
+            handler=self._api_transcript_names,
+            methods=["GET"],
+        )
+        r.register_http_route(
+            mn,
             "/api/transcript/retention",
             handler=self._api_transcript_retention_set,
             methods=["PUT"],

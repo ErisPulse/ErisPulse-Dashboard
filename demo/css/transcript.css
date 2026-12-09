@@ -3,8 +3,7 @@
 
 /* ========== 页面级：PC 两栏各自滚动（一屏内不滚动）；窄屏整页滚动 ========== */
 
-/* 窄屏（≤860）不建 grid：单栏块级排布，列宽不会被 nowrap 的长会话键撑爆
-   （grid 的 1fr 等于 minmax(auto,1fr)，最小宽度跟随内容最小宽度） */
+/* 窄屏为块级单栏 */
 
 @media (min-width: 861px) {
     #p-transcript .page-body {
@@ -36,7 +35,7 @@
     margin-top: 14px;
 }
 
-/* grid / flex 子项默认 min-width:auto：长 ID 会把列撑宽后向右裁切 */
+/* grid / flex 子项允许收缩到内容宽度以下 */
 .transcript-sessions,
 .transcript-detail,
 .transcript-msgs-card {
@@ -67,7 +66,7 @@
         flex: 1 1 auto;
     }
 
-    /* 卡片头 / 标签 / 横幅 / 发送区定高，列表吃掉剩余高度并在内部滚动 */
+    /* 头部 / 标签 / 横幅 / 发送区不收缩，列表吃剩余高度 */
     .transcript-sessions > .card-header,
     .transcript-msgs-card > .card-header,
     .tr-tabs,
@@ -535,6 +534,238 @@
 
 .tr-ev.open .tr-ev-raw {
     display: block;
+}
+
+/* 会话搜索（列表卡头部） */
+.tr-session-search {
+    width: 110px;
+    min-height: 30px;
+}
+
+/* 左栏较窄：标题与工具条分两行，标题不被挤压 */
+.transcript-sessions > .card-header {
+    flex-wrap: wrap;
+    row-gap: 8px;
+}
+
+.transcript-sessions > .card-header .header-actions {
+    flex: 1 1 100%;
+    margin-left: 0;
+    justify-content: flex-end;
+}
+
+/* 已解析名称下方的会话 ID（次级） */
+.tr-session-id {
+    margin-top: 1px;
+    font-size: 11px;
+    color: var(--tx-t);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* ---- 搜索命中的消息（会话行内） ---- */
+.tr-session-match {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    width: 100%;
+    margin-top: 4px;
+    padding: 4px 8px;
+    border: 1px solid var(--bd);
+    border-radius: var(--radius-xs);
+    background: var(--bg-s);
+    color: var(--tx-s);
+    font-size: 11px;
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+    overflow: hidden;
+}
+
+.tr-session-match:hover {
+    border-color: var(--accent);
+}
+
+.tr-session-match-id {
+    flex-shrink: 0;
+    max-width: 45%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-family: var(--font-mono, "Cascadia Code", "Fira Code", Consolas, Monaco, monospace);
+    color: var(--tx-p);
+}
+
+.tr-session-match-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* ---- 消息气泡动作：回复 / @ 发言者 ---- */
+.tr-actions {
+    display: flex;
+    gap: 6px;
+    margin-top: 2px;
+    opacity: 0;
+    transition: opacity 150ms var(--ease-smooth, ease);
+}
+
+.tr-msg:hover .tr-actions,
+.tr-msg:focus-within .tr-actions {
+    opacity: 1;
+}
+
+@media (hover: none) {
+    .tr-actions {
+        opacity: 1;
+    }
+}
+
+.tr-act {
+    padding: 1px 8px;
+    min-height: 24px;
+    border: 1px solid var(--bd);
+    border-radius: 999px;
+    background: none;
+    color: var(--tx-s);
+    font-size: 11px;
+    font-family: inherit;
+    cursor: pointer;
+}
+
+.tr-act:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
+/* 消息 ID：点击复制 */
+.tr-mid {
+    max-width: 46%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: pointer;
+    font-family: var(--font-mono, "Cascadia Code", "Fira Code", Consolas, Monaco, monospace);
+}
+
+.tr-mid:hover {
+    color: var(--accent);
+    text-decoration: underline;
+}
+
+/* 搜索跳转命中高亮 */
+.tr-msg-hit .tr-bubble {
+    animation: tr-hit 1.6s ease-out;
+}
+
+@keyframes tr-hit {
+    0%,
+    40% {
+        box-shadow: 0 0 0 2px var(--accent);
+    }
+    100% {
+        box-shadow: 0 0 0 2px transparent;
+    }
+}
+
+/* ---- 日期分隔线 ---- */
+.tr-date {
+    align-self: center;
+    padding: 2px 10px;
+    margin: 4px 0;
+    border-radius: 999px;
+    background: var(--bg-s);
+    font-size: 11px;
+    color: var(--tx-t);
+}
+
+/* 音视频段播放器 */
+.tr-media {
+    display: block;
+    max-width: min(260px, 100%);
+    margin-top: 4px;
+    border-radius: var(--radius-sm);
+}
+
+.tr-media.audio,
+audio.tr-media {
+    height: 36px;
+}
+
+/* ---- JSON 卡片：点击展开原始 JSON ---- */
+.tr-card-x {
+    cursor: pointer;
+    max-width: 100%;
+}
+
+.tr-card-chev {
+    margin-left: 6px;
+    font-size: 10px;
+    color: var(--tx-t);
+    transition: transform 150ms var(--ease-smooth, ease);
+}
+
+.tr-card.open .tr-card-chev {
+    transform: rotate(180deg);
+}
+
+.tr-card-raw {
+    display: none;
+    margin: 6px 0 0;
+    padding: 6px 8px;
+    max-height: 220px;
+    overflow: auto;
+    border-top: 1px solid var(--bd);
+    font-size: 11px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-family: var(--font-mono, "Cascadia Code", "Fira Code", Consolas, Monaco, monospace);
+    color: var(--tx-s);
+}
+
+.tr-card.open .tr-card-raw {
+    display: block;
+}
+
+/* ---- 事件标签：类型过滤 ---- */
+.tr-ev-filter {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 2px 0 10px;
+}
+
+.tr-ev-chip {
+    padding: 3px 12px;
+    min-height: 28px;
+    border: 1px solid var(--bd);
+    border-radius: 999px;
+    background: none;
+    color: var(--tx-s);
+    font-size: 12px;
+    font-family: inherit;
+    cursor: pointer;
+}
+
+.tr-ev-chip:hover {
+    color: var(--tx-p);
+}
+
+.tr-ev-chip.active {
+    background: var(--accent-soft);
+    border-color: color-mix(in srgb, var(--accent) 30%, transparent);
+    color: var(--accent);
+}
+
+/* ---- 标准动作面板 ---- */
+.tr-api-empty {
+    padding: 16px 10px;
+    font-size: 12px;
+    color: var(--tx-t);
 }
 
 /* ---- 消息富媒体：图片缩略图 / 占位符 / 引用回复 / 摘要卡片 ---- */
@@ -1162,9 +1393,7 @@
         min-height: 200px;
     }
 
-    /* 输入框聚焦（软键盘弹起）时允许消息流压得更矮，发送区留在键盘上方。
-       只降 min-height、保留 flex: 1 1 0：列表始终吃满剩余高度，状态即使残留在
-       也不会在底部留下空白（曾用固定 88px，class 卡住时卡片下半截全空） */
+    /* 键盘态消息流最小高度 */
     .transcript-layout.tr-typing .transcript-msg-list {
         min-height: 48px;
     }
@@ -1230,7 +1459,17 @@
         min-height: 40px;
     }
 
-    /* 发送结果：长 message_id 独占一行，不与状态行挤在一起折成三行 */
+    .tr-ev-chip {
+        min-height: 36px;
+        padding: 4px 14px;
+    }
+
+    .tr-session-search {
+        flex: 1 1 100%;
+        width: 100%;
+    }
+
+    /* message_id 独占一行 */
     .tr-result .tr-result-mid {
         flex: 1 0 100%;
     }
