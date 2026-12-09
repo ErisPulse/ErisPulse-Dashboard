@@ -455,6 +455,10 @@ export async function loadHealthStatus() {
 // Object.assign(window, ns) 挂载各页面导出，且 m_pages_dashboard 先于
 export async function refreshDashboard() {
   await _dashboardRefresh();
+  // 性能环 / 消息统计 / 健康行只属于仪表盘：其它页面或后台标签页不采
+  var active = document.querySelector(".page.active");
+  if (!active || active.id !== "p-dashboard") return;
+  if (document.hidden) return;
   await loadPerformance();
   await loadMessageStats();
   await loadHealthStatus();
