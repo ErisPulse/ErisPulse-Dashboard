@@ -433,8 +433,7 @@ function _trImgHtml(url) {
   var u = String(url || "").trim();
   var src = "";
   if (/^base64:\/\//i.test(u)) src = _trBase64ToDataUri(u);
-  else if (/^https?:\/\//i.test(u)) src = u;
-  else if (/^data:image\//i.test(u)) src = u;
+  else if (_trIsRenderableUrl(u)) src = u;
   if (!src) return _trPh("图片");
   return (
     '<img class="tr-img" src="' +
@@ -715,8 +714,8 @@ function _trRenderMediaList(list, platform) {
           : type === "image" || type === "sticker" || type === "emoji"
             ? "image"
             : "file";
-    var src = m.url || m.file || "";
-    var hasSrc = /^(https?:\/\/|data:image\/)/i.test(String(src));
+    var src = String(m.url || m.file || "");
+    var hasSrc = _trIsRenderableUrl(src);
     if (hasSrc) {
       out +=
         kind === "image"
@@ -747,6 +746,17 @@ function _trRenderMediaList(list, platform) {
   return out;
 }
 
+// 可渲染地址：http(s)/data:image 或同源相对路径；其余带 scheme 的一律拒绝
+function _trIsRenderableUrl(u) {
+  var s = String(u || "").trim();
+  if (!s) return false;
+  var scheme = s.match(/^([a-z][a-z0-9+.-]*):/i);
+  if (!scheme) return !s.startsWith("//");
+  var name = scheme[1].toLowerCase();
+  if (name === "http" || name === "https") return true;
+  return name === "data" && /^data:image\//i.test(s);
+}
+
 function _trMediaFileHtml(m) {
   var name = String(m.name || m.filename || "");
   return _trPh(name ? "文件 " + name : "文件");
@@ -768,7 +778,7 @@ async function _trResolveMediaRefs(rootEl) {
         encodeURIComponent(fid) +
         "&type=url"
     );
-    if (!d || !d.success || !d.url) continue;
+    if (!d || !d.success || !d.url || !_trIsRenderableUrl(d.url)) continue;
     var kind = el.getAttribute("data-kind");
     var html =
       kind === "image"

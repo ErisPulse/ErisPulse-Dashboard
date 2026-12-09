@@ -46,8 +46,11 @@ with open(os.path.join(static, "dash.html"), "r", encoding="utf-8") as f:
 html = html.replace("/Dashboard/static/", "")
 
 # mock.js 需在应用模块执行前加载：经典脚本先于 deferred module 运行，
-# 注入到 </body> 前即可
-mock = '<script src="mock.js"></script>\n'
+# 注入到 </body> 前即可；带静态资源缓存版本，升级后不沿用旧 mock
+import re as _re
+_m = _re.search(r"\?v=(\d+)", html)
+_ver = _m.group(1) if _m else ""
+mock = '<script src="mock.js?v=%s"></script>\n' % _ver
 html = html.replace("</body>", mock + "</body>", 1)
 
 # Demo 提示：右下角一枚与主题同色的小胶囊，点 ✕ 关掉（关闭逻辑在 mock.js）
