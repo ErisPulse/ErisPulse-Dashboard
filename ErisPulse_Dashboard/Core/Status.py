@@ -11,6 +11,11 @@ from fastapi.responses import JSONResponse
 from .Helpers import _CoreHelpers
 
 
+def _monotonic() -> float:
+    """缓存时间基（独立函数便于测试打桩，不影响 asyncio 调度时钟）"""
+    return time.monotonic()
+
+
 class StatusMixin:
     """系统状态 / 框架信息聚合与认证、系统状态 API。"""
 
@@ -39,6 +44,29 @@ class StatusMixin:
         }
 
     async def _get_system_status(self) -> dict:
+        """系统状态：短期缓存 + 并发合并（同一时刻只采集一次）
+
+        psutil 的 CPU 采样与连接数枚举是阻塞调用，多个页面同时轮询时会把事件
+        循环占满；这里统一成 TTL 缓存，并发请求复用同一个采集任务。
+        """
+        ttl = 3.0
+        now = _monotonic()
+        cached = getattr(self, "_sys_status_cache", None)
+        if cached is not None and now - cached[0] < ttl:
+            return cached[1]
+        task = getattr(self, "_sys_status_task", None)
+        if task is not None and not task.done():
+            return await task
+        task = asyncio.create_task(self._collect_system_status())
+        self._sys_status_task = task
+        try:
+            data = await task
+        finally:
+            self._sys_status_task = None
+        self._sys_status_cache = (_monotonic(), data)
+        return data
+
+    async def _collect_system_status(self) -> dict:
         import platform as pf
 
         uptime = time.time() - self._start_time
@@ -70,27 +98,21 @@ class StatusMixin:
             # 部分 /proc 不可读的环境
 
             try:
-                mem_info_rss = proc.memory_info()
+                mem_info_rss = await asyncio.to_thread(proc.memory_info)
                 mem["rss_mb"] = round(mem_info_rss.rss / 1024 / 1024, 1)
                 mem["vms_mb"] = round(mem_info_rss.vms / 1024 / 1024, 1)
             except Exception as e:
                 self.logger.debug(f"memory_info failed: {e}")
 
             try:
-                loop = asyncio.get_event_loop()
-                cpu_val = await loop.run_in_executor(
-                    None, lambda: proc.cpu_percent(interval=1.0)
-                )
+                # interval=None：返回自上次调用以来的占用，不等待采样窗口
+                cpu_val = await asyncio.to_thread(proc.cpu_percent, None)
                 mem["cpu_percent"] = round(cpu_val, 1)
             except Exception as e:
                 self.logger.debug(f"CPU measurement failed: {e}")
-                try:
-                    mem["cpu_percent"] = round(proc.cpu_percent(interval=None), 1)
-                except Exception as e2:
-                    self.logger.debug(f"CPU fallback failed: {e2}")
 
             try:
-                vm = psutil.virtual_memory()
+                vm = await asyncio.to_thread(psutil.virtual_memory)
                 mem["system_percent"] = round(vm.percent, 1)
                 mem["system_total_gb"] = round(vm.total / 1024 / 1024 / 1024, 2)
                 mem["system_available_gb"] = round(vm.available / 1024 / 1024 / 1024, 2)
@@ -98,39 +120,38 @@ class StatusMixin:
                 self.logger.debug(f"virtual_memory failed: {e}")
 
             try:
-                loop = asyncio.get_event_loop()
                 mem["system_cpu_percent"] = round(
-                    await loop.run_in_executor(None, lambda: psutil.cpu_percent(interval=0.1)), 1
+                    await asyncio.to_thread(psutil.cpu_percent, None), 1
                 )
             except Exception:
                 pass
 
             try:
-                swap = psutil.swap_memory()
+                swap = await asyncio.to_thread(psutil.swap_memory)
                 mem["swap_percent"] = round(swap.percent, 1)
                 mem["swap_used_mb"] = round(swap.used / 1024 / 1024, 1)
             except Exception as e:
                 self.logger.debug(f"swap_memory failed: {e}")
 
             try:
-                proc_info["threads"] = proc.num_threads()
+                proc_info["threads"] = await asyncio.to_thread(proc.num_threads)
             except Exception as e:
                 self.logger.debug(f"num_threads failed: {e}")
 
             try:
-                proc_info["open_files"] = len(proc.open_files())
+                proc_info["open_files"] = len(await asyncio.to_thread(proc.open_files))
             except Exception as e:
                 self.logger.debug(f"open_files failed: {e}")
 
             try:
-                cpu_times = proc.cpu_times()
+                cpu_times = await asyncio.to_thread(proc.cpu_times)
                 proc_info["cpu_user"] = round(cpu_times.user, 2)
                 proc_info["cpu_system"] = round(cpu_times.system, 2)
             except Exception as e:
                 self.logger.debug(f"cpu_times failed: {e}")
 
             try:
-                io_counters = proc.io_counters()
+                io_counters = await asyncio.to_thread(proc.io_counters)
                 proc_info["read_bytes_mb"] = round(
                     io_counters.read_bytes / 1024 / 1024, 1
                 )
@@ -141,7 +162,7 @@ class StatusMixin:
                 pass
 
             try:
-                connections = proc.connections()
+                connections = await asyncio.to_thread(proc.connections)
                 proc_info["connections"] = len(connections)
                 proc_info["listening"] = len(
                     [c for c in connections if c.status == "LISTEN"]
@@ -150,7 +171,7 @@ class StatusMixin:
                 pass
 
             try:
-                proc_info["created"] = proc.create_time()
+                proc_info["created"] = await asyncio.to_thread(proc.create_time)
             except Exception as e:
                 self.logger.debug(f"create_time failed: {e}")
 
@@ -272,7 +293,7 @@ class StatusMixin:
             import psutil as _psutil
             from pathlib import Path as _Path
 
-            du = _psutil.disk_usage(str(_Path.cwd()))
+            du = await asyncio.to_thread(_psutil.disk_usage, str(_Path.cwd()))
             disk = {
                 "total_gb": round(du.total / 1024**3, 1),
                 "used_gb": round(du.used / 1024**3, 1),
