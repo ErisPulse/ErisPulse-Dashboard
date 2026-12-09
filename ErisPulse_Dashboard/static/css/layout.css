@@ -763,11 +763,39 @@ code.ws-insp-val {
 }
 
 .sidebar .node-selector-header {
+    border: 1px solid var(--bd);
     border-radius: var(--radius-md);
+    background: var(--bg-s);
+    padding: 8px 10px;
+    min-height: 36px;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
 .sidebar .node-selector-header:hover {
     background: var(--bg-s);
+    border-color: var(--bd-h);
+}
+
+/* 展开时：描边与箭头呼应，明确当前是打开状态 */
+.sidebar .node-selector:has(.node-dropdown.open) .node-selector-header {
+    background: var(--accent-soft, color-mix(in srgb, var(--accent) 14%, transparent));
+    border-color: color-mix(in srgb, var(--accent) 35%, transparent);
+}
+
+.sidebar .node-selector:has(.node-dropdown.open) .node-selector-arrow {
+    transform: rotate(180deg);
+    opacity: 0.8;
+}
+
+.sidebar .node-selector-current {
+    min-width: 0;
+    font-weight: 600;
+}
+
+.sidebar .node-selector-current > span:last-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .sidebar-footer {
