@@ -93,7 +93,7 @@ export async function loadClusterNodes() {
 export function renderNodeDropdown(nodes) {
   var list = document.getElementById("nodeDropdownList");
   if (!list) return;
-  var html = "";
+  var html = '<div class="node-dropdown-head">' + esc(t("cluster")) + "</div>";
   html +=
     '<div class="node-dropdown-item' +
     (currentNode === "local" ? " active" : "") +
@@ -113,9 +113,10 @@ export function renderNodeDropdown(nodes) {
     html += '<span class="node-dot ' + dotClass + '"></span>';
     html +=
       '<span class="node-dropdown-label">' + esc(n.name || n.id) + "</span>";
-    if (info.latency_ms >= 0) {
-      html += '<span class="node-latency">' + info.latency_ms + "ms</span>";
-    }
+    html +=
+      '<span class="node-latency">' +
+      (info.online ? (info.latency_ms >= 0 ? info.latency_ms + "ms" : "") : esc(t("node_offline"))) +
+      "</span>";
     html += "</div>";
   });
   list.innerHTML = html;
