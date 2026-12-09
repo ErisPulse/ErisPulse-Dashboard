@@ -720,6 +720,9 @@ var _FRAMEWORK_VERSIONS = ["2.12.2", "2.12.1", "2.12.0", "2.11.2", "2.11.1", "2.
             api_actions: accounts.length ? _dslApiActions : []
         });
     };
+    API_MAP['/api/dsl/upload'] = function () {
+        return _json({ success: true, path: '/tmp/erispulse-dashboard-uploads/demo-' + _r(1000, 9999) + '.bin', name: 'demo.bin', size: 1024, mime: 'application/octet-stream' });
+    };
     API_MAP['/api/dsl/send'] = function (opts) {
         var b = {}; try { b = JSON.parse((opts && opts.body) || '{}'); } catch (e) {}
         var session = String(b.session || ''), method = String(b.method || 'Text');

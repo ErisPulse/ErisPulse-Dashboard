@@ -1621,23 +1621,23 @@ export function pickTranscriptFile(argName) {
       toast(t("transcript_file_too_large").replace("{x}", Math.round(_TR_MAX_UPLOAD / 1048576)), "er");
       return;
     }
-    var reader = new FileReader();
-    reader.onload = function () {
-      var b64 = String(reader.result || "");
-      var comma = b64.indexOf(",");
-      if (comma >= 0) b64 = b64.slice(comma + 1);
-      var val = "base64://" + b64;
+    var fd = new FormData();
+    fd.append("file", f, f.name);
+    api("/api/dsl/upload", { method: "POST", body: fd }).then(function (d) {
+      if (!d || !d.path) {
+        toast((d && d.error) || t("server_error"), "er");
+        return;
+      }
       var box = _trEl("transcriptComposer");
       var target = box.querySelector('[data-arg="' + argName + '"]');
-      if (target) target.value = val;
+      if (target) target.value = d.path;
       var chip = _trEl("trFileChip");
       if (chip) {
         chip.style.display = "";
         chip.textContent = f.name + " · " + Math.round(f.size / 1024) + "KB";
       }
       toast(t("transcript_file_ready").replace("{x}", f.name), "ok");
-    };
-    reader.readAsDataURL(f);
+    });
   };
   inp.click();
 }
@@ -1896,7 +1896,8 @@ function _trClearFileArgs() {
   var box = _trEl("transcriptComposer");
   if (box) {
     box.querySelectorAll("[data-arg]").forEach(function (el) {
-      if (el.value && el.value.indexOf("base64://") === 0) el.value = "";
+      var v = el.value || "";
+      if (v.indexOf("erispulse-dashboard-uploads") !== -1) el.value = "";
     });
   }
   var chip = _trEl("trFileChip");
