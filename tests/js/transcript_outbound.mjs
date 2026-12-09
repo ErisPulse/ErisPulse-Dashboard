@@ -663,6 +663,31 @@ check(
   list().textContent
 );
 check("消息流：发送者昵称取自 meta.nickname", list().textContent.indexOf("小雪") >= 0, list().innerHTML.slice(0, 300) + " || " + list().textContent);
+check(
+  "消息流：动作胶囊挂在各自气泡内（回复 / @ 发言者）",
+  list()
+    .querySelectorAll(".tr-msg")
+    .every((m) => !!m.querySelector(".tr-bubble .tr-actions")) &&
+    list().querySelectorAll(".tr-act").length > 0 &&
+    list().querySelectorAll(".tr-bubble .tr-act").length === list().querySelectorAll(".tr-act").length,
+  list().innerHTML.slice(0, 400)
+);
+{
+  // 触屏：点按气泡展开动作，点别处收起；鼠标环境点按不展开
+  const mq = globalThis.matchMedia;
+  const firstMsg = list().querySelectorAll(".tr-msg")[0];
+  const textEl = firstMsg.querySelector(".tr-text");
+  globalThis.matchMedia = (q) => ({ matches: q === "(hover: none)" });
+  docClickListeners.forEach((fn) => fn({ target: textEl }));
+  const shown = firstMsg.classList.contains("is-active");
+  docClickListeners.forEach((fn) => fn({ target: el("transcriptSessionList") }));
+  const hidden = !firstMsg.classList.contains("is-active");
+  globalThis.matchMedia = () => ({ matches: false });
+  docClickListeners.forEach((fn) => fn({ target: textEl }));
+  const mouseIgnored = !firstMsg.classList.contains("is-active");
+  globalThis.matchMedia = mq;
+  check("触屏：点按气泡展开动作，点别处收起；鼠标环境点按不展开", shown && hidden && mouseIgnored);
+}
 check("标签计数 = 消息条数", el("trTabMsgCount").textContent === "2");
 
 // 元数据按钮 → 按链路查看
