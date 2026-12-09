@@ -121,6 +121,32 @@ def _transcript_media_placeholder(text: str) -> str:
     return s
 
 
+def _dedupe_transcript_rows(rows: list) -> list:
+    """合并重复投递的行
+
+    同一条消息被平台/适配器重复投递时会出现多行：发送者、文本、时间戳（精确值）
+    完全相同，只有 message_id / event_id 不同。真实连发的时间戳不会精确相同，
+    因此以 (session_key, role, sender, text, ts) 作为去重键。
+    """
+    seen = set()
+    out = []
+    for row in rows or []:
+        if not isinstance(row, dict):
+            continue
+        key = (
+            str(row.get("session_key") or ""),
+            str(row.get("role") or ""),
+            str(row.get("sender") or ""),
+            str(row.get("text") or ""),
+            round(float(row.get("ts") or 0.0), 6),
+        )
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append(row)
+    return out
+
+
 class ApiTranscriptMixin:
     """会话收件箱查询、清空与保留策略 API。"""
 
@@ -285,6 +311,7 @@ class ApiTranscriptMixin:
             rows = []
         if not isinstance(rows, list):
             rows = []
+        rows = _dedupe_transcript_rows(rows)
 
         # 消息 ID 检索：q 命中 event_id / meta.message_id / 文本时记录会话内匹配项
         q = str(request.query_params.get("q") or "").strip().lower()
@@ -374,7 +401,7 @@ class ApiTranscriptMixin:
             messages = []
         if not isinstance(messages, list):
             messages = []
-        messages = [m for m in messages if isinstance(m, dict)]
+        messages = _dedupe_transcript_rows(messages)
         return JSONResponse(
             {
                 "supported": True,
