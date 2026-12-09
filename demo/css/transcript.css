@@ -437,21 +437,36 @@
 
 /* 元数据按钮：气泡只留一个入口，ID 放进模态 */
 .tr-meta-btn {
+    position: relative;
     margin-left: auto;
-    padding: 0 6px;
-    min-height: 20px;
-    border: 1px solid var(--bd);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    border: none;
     border-radius: var(--radius-xs);
     background: none;
     color: var(--tx-t);
-    font-size: 10px;
-    font-family: var(--font-mono, "Cascadia Code", "Fira Code", Consolas, Monaco, monospace);
     cursor: pointer;
 }
 
+/* 热区向外扩 4px，不占布局 */
+.tr-meta-btn::after {
+    content: "";
+    position: absolute;
+    inset: -4px;
+}
+
+.tr-meta-btn svg {
+    width: 13px;
+    height: 13px;
+}
+
 .tr-meta-btn:hover {
-    border-color: var(--accent);
     color: var(--accent);
+    background: var(--accent-soft, color-mix(in srgb, var(--accent) 14%, transparent));
 }
 
 /* 事件 ID：放不下时整段折到下一行，超出仍省略 */
