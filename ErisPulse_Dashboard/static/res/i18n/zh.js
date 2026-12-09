@@ -775,6 +775,8 @@
     transcript_retry: "重试",
     transcript_filter_type: "会话类型",
     transcript_filters: "筛选",
+    transcript_meta_action: "查看元数据",
+    transcript_meta_title: "消息元数据",
     transcript_pick_file: "选择文件",
     transcript_file_ready: "已选择 {x}",
     transcript_file_too_large: "文件超过 {x}MB 上限",

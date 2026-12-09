@@ -568,7 +568,11 @@ var _FRAMEWORK_VERSIONS = ["2.12.2", "2.12.1", "2.12.0", "2.11.2", "2.11.1", "2.
                 role: isBot ? 'bot' : 'user',
                 sender: isBot ? bot : 'user_' + ((i * 37 + si * 11) % 900 + 100),
                 text: isBot ? '已收到：' + def.texts[i % def.texts.length] : def.texts[i % def.texts.length],
-                meta: { nickname: isBot ? def.platform + 'Bot' : def.users[i % def.users.length], self_id: bot, message_id: _trMid(i + si * 10) },
+                meta: Object.assign(
+                    { nickname: isBot ? def.platform + 'Bot' : def.users[i % def.users.length], self_id: bot, message_id: _trMid(i + si * 10) },
+                    // 第 2 条消息演示媒体描述渲染（框架 meta.media 约定）
+                    i === 1 ? { media: [{ type: 'image', url: 'res/adapter_logo/onebot.png', name: 'demo.png' }] } : {}
+                ),
                 ts: NOW - (n - i) * 421
             });
         }

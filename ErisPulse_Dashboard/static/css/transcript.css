@@ -435,6 +435,25 @@
     min-width: 0;
 }
 
+/* 元数据按钮：气泡只留一个入口，ID 放进模态 */
+.tr-meta-btn {
+    margin-left: auto;
+    padding: 0 6px;
+    min-height: 20px;
+    border: 1px solid var(--bd);
+    border-radius: var(--radius-xs);
+    background: none;
+    color: var(--tx-t);
+    font-size: 10px;
+    font-family: var(--font-mono, "Cascadia Code", "Fira Code", Consolas, Monaco, monospace);
+    cursor: pointer;
+}
+
+.tr-meta-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
 /* 事件 ID：放不下时整段折到下一行，超出仍省略 */
 .tr-eid {
     font-family: var(--font-mono, "Cascadia Code", "Fira Code", Consolas, Monaco, monospace);

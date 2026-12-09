@@ -700,8 +700,32 @@ function _trRenderSegments(arr) {
   return out;
 }
 
-// 主入口：按形态归一渲染消息文本 → 安全 HTML（保留换行，外层 pre-wrap）
-export function _trFormatMessageText(raw) {
+// meta.media 描述（框架可选提供）：[{type, url, name, size}]，仅渲染 http(s)/data 地址
+function _trRenderMediaList(list) {
+  var out = "";
+  for (var i = 0; i < list.length; i++) {
+    var m = list[i];
+    if (!m || typeof m !== "object") continue;
+    var type = String(m.type || "").toLowerCase();
+    if (type === "image" || type === "sticker" || type === "emoji") {
+      out += _trImgHtml(m.url || m.file);
+    } else if (type === "audio" || type === "voice" || type === "record") {
+      out += _trMediaHtml(m, "audio", "语音");
+    } else if (type === "video") {
+      out += _trMediaHtml(m, "video", "视频");
+    } else {
+      var name = String(m.name || m.filename || "");
+      out += _trPh(name ? "文件 " + name : "文件");
+    }
+  }
+  return out;
+}
+
+// 主入口：meta.media 描述优先；否则按形态归一渲染消息文本
+export function _trFormatMessageText(raw, meta) {
+  if (meta && Array.isArray(meta.media) && meta.media.length) {
+    return _trRenderMediaList(meta.media);
+  }
   var text = raw == null ? "" : String(raw);
   if (!text) return "";
   if (_trLooksLikeBytesRepr(text)) return _trRenderBytesRepr(text);
@@ -1020,15 +1044,6 @@ function _trRenderMsgList(listEl, msgs) {
           "</button>"
         : "") +
       "</div>";
-    var midChip = mid
-      ? '<span class="tr-mid" onclick="copyTranscriptText(this)" data-copy="' +
-        esc(mid) +
-        '" title="' +
-        esc(t("copy")) +
-        '">' +
-        esc(mid) +
-        "</span>"
-      : "";
     html +=
       '<div class="tr-msg ' +
       (isBot ? "bot" : "user") +
@@ -1040,22 +1055,19 @@ function _trRenderMsgList(listEl, msgs) {
         ? '<div class="tr-sender">' + esc(sender) + "</div>"
         : "") +
       '<div class="tr-text">' +
-      _trFormatMessageText(m.text) +
+      _trFormatMessageText(m.text, meta) +
       "</div>" +
       '<div class="tr-meta">' +
       "<span>" +
       esc(formatTime(ts)) +
       "</span>" +
-      midChip +
-      (eid
-        ? '<span class="tr-eid" onclick="copyTranscriptTraceId(this)" data-eid="' +
-          esc(eid) +
-          '" title="' +
-          esc(t("transcript_trace_action")) +
-          '">' +
-          esc(eid) +
-          "</span>"
-        : "") +
+      '<button class="tr-meta-btn" onclick="openTranscriptMeta(this)" data-eid="' +
+      esc(eid) +
+      '" data-meta="' +
+      esc(JSON.stringify(meta || {})) +
+      '" title="' +
+      esc(t("transcript_meta_action")) +
+      '">{ }</button>' +
       "</div>" +
       "</div>" +
       actions +
@@ -1083,6 +1095,61 @@ function _trRenderMsgList(listEl, msgs) {
     }
   }
   listEl.scrollTop = listEl.scrollHeight;
+}
+
+// 气泡元数据：消息 ID / 事件 ID / 发送者 / 原始 meta
+export function openTranscriptMeta(btn) {
+  if (!btn) return;
+  var eid = btn.getAttribute("data-eid") || "";
+  var raw = btn.getAttribute("data-meta") || "{}";
+  var meta = {};
+  try {
+    meta = JSON.parse(raw);
+  } catch (e) {}
+  var rows = [];
+  var add = function (k, v) {
+    if (v == null || v === "") return;
+    rows.push(
+      '<div class="fb-err-row"><span>' +
+        esc(k) +
+        "</span><code>" +
+        esc(privText(String(v))) +
+        "</code></div>"
+    );
+  };
+  add("message_id", meta.message_id);
+  add("event_id", eid);
+  add("sender", meta.sender || "");
+  add("self_id", meta.self_id);
+  add("nickname", meta.nickname);
+  add("sub_type", meta.sub_type);
+  var json = JSON.stringify(meta, null, 2);
+  var html =
+    '<div class="fb-err">' +
+    (rows.join("") || '<div class="fb-err-row"><span>' + esc(t("no_data")) + "</span></div>") +
+    '<pre class="fb-err-body">' + esc(json) + "</pre></div>";
+  showModal(t("transcript_meta_title"), html, [
+    eid ? { label: t("transcript_trace_action"), value: "trace" } : null,
+    { label: t("copy"), value: "copy" },
+    { label: t("close"), value: null, primary: true },
+  ].filter(Boolean)).then(function (choice) {
+    if (choice === "trace") {
+      _trTraceId = eid;
+      _trSetTab("msgs");
+      loadTranscriptMessages();
+      return;
+    }
+    if (choice === "copy" && typeof _copyToClipboard === "function") {
+      _copyToClipboard(json).then(
+        function () {
+          toast(t("copied_to_clipboard"), "ok");
+        },
+        function () {
+          toast(t("copy_failed"), "er");
+        }
+      );
+    }
+  });
 }
 
 // 回复消息：填入回复目标并聚焦输入框
@@ -1315,7 +1382,7 @@ export function _trWsEvent(ev) {
     '<div class="tr-msg user">' +
     '<div class="tr-bubble">' +
     '<div class="tr-sender">' + esc(privText(sender)) + "</div>" +
-    '<div class="tr-text">' + _trFormatMessageText(text) + "</div>" +
+    '<div class="tr-text">' + _trFormatMessageText(text, ev.meta) + "</div>" +
     '<div class="tr-meta"><span>' + esc(formatTime(ts)) + "</span></div>" +
     "</div></div>";
   var empty = listEl.querySelector(".empty-state");

@@ -651,21 +651,27 @@ check("选中会话：进入详情态", el("transcriptLayout").classList.contain
 check("选中会话：头部换成该会话", headText().indexOf(GROUP) >= 0 && headText().indexOf("630821131") >= 0, headText());
 check("切换会话后回到「消息」标签", activeTab() === "msgs");
 check(
-  "消息流：user / bot 两种气泡，事件 ID 完整展示",
+  "消息流：user / bot 两种气泡，事件 ID 收进元数据按钮",
   same(
     list().querySelectorAll(".tr-msg").map((m) => m.classList.contains("bot")),
     [false, true]
-  ) && same(list().querySelectorAll(".tr-eid").map((e) => e.getAttribute("data-eid")), ["evt_in_1", "evt_out_1"]),
+  ) &&
+    same(
+      list().querySelectorAll(".tr-meta-btn").map((b) => b.getAttribute("data-eid")),
+      ["evt_in_1", "evt_out_1"]
+    ),
   list().textContent
 );
 check("消息流：发送者昵称取自 meta.nickname", list().textContent.indexOf("小雪") >= 0, list().innerHTML.slice(0, 300) + " || " + list().textContent);
 check("标签计数 = 消息条数", el("trTabMsgCount").textContent === "2");
 
-// 点事件 ID → 链路回放：强制回到消息标签
-mod.switchTranscriptTab("events");
-await settle(6);
+// 元数据按钮 → 按链路查看
 const beforeTrace = gets("/api/transcript/trace").length;
-mod.copyTranscriptTraceId({ getAttribute: () => "evt_in_1" });
+// 通过元数据按钮的「按链路查看」入口进入链路模式（模态桩直接返回 trace）
+globalThis.showModal = async () => "trace";
+const metaBtn = list().querySelector('.tr-meta-btn[data-eid="evt_in_1"]');
+mod.openTranscriptMeta(metaBtn);
+await settle(6);
 await settle(8);
 check("点事件 ID 进入链路回放：回到消息标签并请求 /api/transcript/trace", activeTab() === "msgs" && gets("/api/transcript/trace").length === beforeTrace + 1);
 check("链路回放：横幅展示并保留会话头部", el("transcriptTraceBanner").style.display === "" && el("transcriptTraceBanner").textContent.indexOf("evt_in_1") >= 0 && headText().indexOf(GROUP) >= 0);
