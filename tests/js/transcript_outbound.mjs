@@ -1009,20 +1009,54 @@ await settle(8);
 
 // WS 增量：消息追加 + 事件追加
 const wsBefore = list().querySelectorAll(".tr-msg").length;
-mod._trWsEvent({ time: Math.floor(Date.now() / 1000) + 200, type: "message", detail_type: "group", platform: "SnowLuma", group_id: "630821131", user_id: "user_777", alt_message: "实时来的消息" });
+const wsEv = { id: "evt_ws_1", time: Math.floor(Date.now() / 1000) + 200, type: "message", detail_type: "group", platform: "SnowLuma", group_id: "630821131", user_id: "user_777", alt_message: "实时来的消息" };
+mod._trWsEvent(wsEv);
 check(
   "WS 增量：消息追加到消息流",
   list().querySelectorAll(".tr-msg").length === wsBefore + 1 && list().textContent.indexOf("实时来的消息") >= 0,
   list().textContent.slice(-120)
 );
+const wsNode = [...list().querySelectorAll(".tr-msg")].pop();
+check(
+  "WS 增量：气泡带事件 ID 与元数据入口",
+  wsNode.getAttribute("data-eid") === "evt_ws_1" && !!wsNode.querySelector(".tr-bubble .tr-meta-btn"),
+  wsNode.getAttribute("data-eid")
+);
+check(
+  "WS 增量：同样带动作胶囊（挂在气泡内）",
+  !!wsNode.querySelector(".tr-bubble .tr-actions")
+);
+// 同一事件重复推送：不新增气泡
+mod._trWsEvent(wsEv);
+mod._trWsEvent(wsEv);
+check(
+  "WS 增量：重复事件不重复渲染",
+  list().querySelectorAll(".tr-msg").length === wsBefore + 1,
+  String(list().querySelectorAll(".tr-msg").length)
+);
+// 自己发出的消息（self_id == user_id）排在右侧 bot 气泡
+mod._trWsEvent({ id: "evt_ws_bot", time: Math.floor(Date.now() / 1000) + 260, type: "message", detail_type: "group", platform: "SnowLuma", group_id: "630821131", self_id: "bot_001", user_id: "bot_001", alt_message: "机器人自己发的" });
+const botNode = [...list().querySelectorAll(".tr-msg")].pop();
+check(
+  "WS 增量：机器人消息排在右侧",
+  botNode.classList.contains("bot") && botNode.textContent.indexOf("机器人自己发的") >= 0,
+  botNode.className
+);
 mod.switchTranscriptTab("events");
 await settle(10);
 const evBefore2 = list().querySelectorAll(".tr-ev").length;
-mod._trWsEvent({ time: Math.floor(Date.now() / 1000) + 200, type: "notice", detail_type: "group_member_decrease", platform: "SnowLuma", group_id: "630821131", user_id: "user_303", alt_message: "group_member_decrease" });
+const wsNotice = { id: "evt_ws_notice", time: Math.floor(Date.now() / 1000) + 200, type: "notice", detail_type: "group_member_decrease", platform: "SnowLuma", group_id: "630821131", user_id: "user_303", alt_message: "group_member_decrease" };
+mod._trWsEvent(wsNotice);
 check(
   "WS 增量：事件追加到事件流",
   list().querySelectorAll(".tr-ev").length === evBefore2 + 1 && list().textContent.indexOf("group_member_decrease") >= 0,
   String(evBefore2) + "/" + list().querySelectorAll(".tr-ev").length
+);
+mod._trWsEvent(wsNotice);
+check(
+  "WS 增量：重复事件不重复追加",
+  list().querySelectorAll(".tr-ev").length === evBefore2 + 1,
+  String(list().querySelectorAll(".tr-ev").length)
 );
 mod.switchTranscriptTab("msgs");
 await settle(8);
