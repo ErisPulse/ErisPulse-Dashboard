@@ -764,6 +764,8 @@
     transcript_retry: "Повторить",
     transcript_filter_type: "Тип",
     transcript_filters: "Фильтры",
+    transcript_meta_action: "Метаданные",
+    transcript_meta_title: "Метаданные сообщения",
     transcript_pick_file: "Выбрать файл",
     transcript_file_ready: "Выбран {x}",
     transcript_file_too_large: "Файл превышает {x} МБ",

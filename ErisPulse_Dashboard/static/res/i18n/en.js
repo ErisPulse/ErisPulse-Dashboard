@@ -775,6 +775,8 @@
     transcript_retry: "Retry",
     transcript_filter_type: "Type",
     transcript_filters: "Filters",
+    transcript_meta_action: "View metadata",
+    transcript_meta_title: "Message metadata",
     transcript_pick_file: "Choose file",
     transcript_file_ready: "Selected {x}",
     transcript_file_too_large: "File exceeds the {x}MB limit",

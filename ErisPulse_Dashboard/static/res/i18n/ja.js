@@ -764,6 +764,8 @@
     transcript_retry: "再送",
     transcript_filter_type: "種類",
     transcript_filters: "フィルター",
+    transcript_meta_action: "メタデータを表示",
+    transcript_meta_title: "メッセージのメタデータ",
     transcript_pick_file: "ファイルを選択",
     transcript_file_ready: "{x} を選択しました",
     transcript_file_too_large: "ファイルが {x}MB を超えています",

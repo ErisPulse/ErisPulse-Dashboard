@@ -764,6 +764,8 @@
     transcript_retry: "重試",
     transcript_filter_type: "會話類型",
     transcript_filters: "篩選",
+    transcript_meta_action: "檢視中繼資料",
+    transcript_meta_title: "訊息中繼資料",
     transcript_pick_file: "選擇檔案",
     transcript_file_ready: "已選擇 {x}",
     transcript_file_too_large: "檔案超過 {x}MB 上限",
