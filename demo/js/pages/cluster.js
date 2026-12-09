@@ -64,15 +64,18 @@ document.addEventListener("click", function (e) {
 export function updateNodeSelectorUI() {
   var label = document.getElementById("nodeSelectorLabel");
   var dot = document.getElementById("nodeDot");
+  var badge = document.getElementById("nodeSelectorBadge");
+  var state;
   if (currentNode === "local") {
     label.textContent = t("node_local");
-    dot.className = "node-dot node-dot-local";
+    state = "local";
   } else {
     var info = nodeRuntimeInfo[currentNode] || {};
     label.textContent = info.name || currentNode;
-    dot.className =
-      "node-dot " + (info.online ? "node-dot-online" : "node-dot-offline");
+    state = info.online ? "online" : "offline";
   }
+  dot.className = "node-dot node-dot-" + state;
+  if (badge) badge.className = "node-selector-badge is-" + state;
 }
 
 export async function loadClusterNodes() {

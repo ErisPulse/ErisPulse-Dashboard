@@ -140,13 +140,9 @@ for (const ns of __namespaces) Object.assign(window, ns);
   var sbTitleEl = document.getElementById("sidebarPageTitle");
   if (sbTitleEl) sbTitleEl.textContent = effectiveTitle;
   updateNodeSelectorUI();
-  const collapsedSetting = localStorage.getItem("ep_sidebar_collapsed");
-  // 默认收起侧边栏（首次使用或无设置时）
-  const isCollapsed =
-    collapsedSetting === null ? true : collapsedSetting === "true";
-  // ≤1023px 为抽屉模式，不启用收起态
-  if (isCollapsed && window.innerWidth > 1023)
-    document.getElementById("sidebar").classList.add("collapsed");
+  // 默认收起侧边栏（首次使用或无设置时）；抽屉模式（≤1023px）不挂折叠类
+  syncSidebarCollapse();
+  watchSidebarMode();
   updateNodeSelectorVisibility();
   restoreNavGroupStates();
   // 启动画面在首次显示登录或仪表盘时消失
