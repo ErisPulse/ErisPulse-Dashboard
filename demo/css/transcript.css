@@ -1185,6 +1185,25 @@ audio.tr-media {
     height: 13px;
 }
 
+/* 仅 file_id 的媒体：解析前占位，解析后替换为图片/播放器/链接 */
+.tr-media-ref {
+    display: inline-block;
+    padding: 2px 8px;
+    border: 1px dashed var(--bd);
+    border-radius: var(--radius-xs);
+    color: var(--tx-s);
+    font-size: 12px;
+}
+
+/* file_id 解析出的文件链接 */
+.tr-file-link {
+    display: inline-block;
+    margin-top: 4px;
+    color: var(--lk);
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
 /* 参数行：输入框 + 选择文件 */
 .tr-arg-row {
     display: flex;
