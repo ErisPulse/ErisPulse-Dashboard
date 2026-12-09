@@ -112,9 +112,11 @@ def _split_session(session: str) -> tuple[str, str, str]:
 
 
 def _input_type(ann: Any) -> str:
-    """类型注解 → 表单输入类型（string / number / boolean / json）"""
+    """类型注解 → 表单输入类型（string / number / boolean / json / stream）"""
     if ann is inspect.Parameter.empty:
         return "string"
+    if isinstance(ann, str) and "generator" in ann.lower():
+        return "stream"
     # 字符串形式的注解（如 "dict | list[dict]"）：按出现的关键字判断
     if isinstance(ann, str):
         words = set(re.findall(r"[A-Za-z_]+", ann))
@@ -122,6 +124,8 @@ def _input_type(ann: Any) -> str:
     # 展开联合类型（str | bytes、Optional[...]）取各候选的名集合
     # （types.UnionType 在 3.14 前不能用于 isinstance，只能按身份比对）
     origin = get_origin(ann)
+    if origin is not None and "generator" in getattr(origin, "__name__", "").lower():
+        return "stream"
     cands = get_args(ann) if origin is Union or origin is types.UnionType else (ann,)
     names = set()
     for c in cands:
@@ -283,7 +287,26 @@ def _coerce(value: Any, kind: str) -> Any:
         return str(value).strip().lower() in ("1", "true", "yes", "on")
     if kind == "json" and isinstance(value, str):
         return json.loads(value.strip())
+    if kind == "stream":
+        return str(value)
     return value
+
+
+async def _as_stream(text: str, size: int = 24, delay: float = 0.02):
+    """把文本切成异步生成器分片（供要求生成器的平台流式发送）"""
+    for i in range(0, len(text), size):
+        yield text[i : i + size]
+        await asyncio.sleep(delay)
+
+
+def _wrap_streams(args: dict, schema: list[dict]) -> dict:
+    """schema 中声明为 stream 的参数 → 异步生成器"""
+    kinds = {item["name"]: item["type"] for item in schema}
+    out = dict(args)
+    for name, kind in kinds.items():
+        if kind == "stream" and isinstance(out.get(name), str):
+            out[name] = _as_stream(out[name])
+    return out
 
 
 def _bind_args(schema: list[dict], raw: Any, has_kwargs: bool) -> tuple[dict | None, str]:
@@ -407,6 +430,7 @@ class ApiDslMixin:
         args, err = _bind_args(schema, body.get("args"), has_kwargs)
         if err:
             return JSONResponse({"error": err, "method": method}, status_code=400)
+        args = _wrap_streams(args, schema)
 
         try:
             if account_id:
