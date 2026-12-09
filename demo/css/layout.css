@@ -146,18 +146,15 @@
     flex-shrink: 0;
     border-radius: 50%;
     background: var(--tx-t);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--tx-t) 16%, transparent);
-    transition: background-color 0.2s ease, box-shadow 0.2s ease;
+    transition: background-color 0.2s ease;
 }
 
 .conn-badge.connected::before {
     background: var(--ok-c);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok-c) 18%, transparent);
 }
 
 .conn-badge.disconnected::before {
     background: var(--er-c);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--er-c) 18%, transparent);
 }
 
 .header .conn-badge:hover {
