@@ -121,6 +121,19 @@ def _transcript_media_placeholder(text: str) -> str:
     return s
 
 
+def _row_bot(row: dict) -> str:
+    """行归属的 bot（meta.self_id）；同一会话内多 bot 各自记录一份"""
+    meta = row.get("meta")
+    if isinstance(meta, str):
+        try:
+            meta = json.loads(meta)
+        except Exception:
+            meta = None
+    if isinstance(meta, dict):
+        return str(meta.get("self_id") or "")
+    return ""
+
+
 def _dedupe_transcript_rows(rows: list) -> list:
     """合并重复投递的行
 
@@ -135,6 +148,7 @@ def _dedupe_transcript_rows(rows: list) -> list:
             continue
         key = (
             str(row.get("session_key") or ""),
+            _row_bot(row),
             str(row.get("role") or ""),
             str(row.get("sender") or ""),
             str(row.get("text") or ""),
@@ -322,18 +336,21 @@ class ApiTranscriptMixin:
             key = str(row.get("session_key") or "")
             if not key:
                 continue
+            bot = _row_bot(row)
+            skey = key + ("#" + bot if bot else "")
             ts = float(row.get("ts") or 0.0)
-            entry = sessions.get(key)
+            entry = sessions.get(skey)
             if entry is None:
                 entry = {
                     "session_key": key,
+                    "bot": bot,
                     "count": 0,
                     "last_ts": 0.0,
                     "last_text": "",
                     "last_role": "",
                     "matches": [],
                 }
-                sessions[key] = entry
+                sessions[skey] = entry
             entry["count"] += 1
             if ts >= entry["last_ts"]:
                 entry["last_ts"] = ts
@@ -362,8 +379,10 @@ class ApiTranscriptMixin:
                     )
 
         result = []
-        for key, entry in sessions.items():
-            info = self._split_session_key(key)
+        for skey, entry in sessions.items():
+            info = self._split_session_key(entry["session_key"])
+            info["session_key"] = skey
+            info["bot"] = entry["bot"]
             info.update(
                 {
                     "count": entry["count"],
@@ -395,17 +414,42 @@ class ApiTranscriptMixin:
         except ValueError:
             n = _TRANSCRIPT_DEFAULT_N
         n = max(1, min(n, _TRANSCRIPT_MAX_N))
+        requested = session
+        bot = ""
+        if "#" in session:
+            session, bot = session.split("#", 1)
+        fetch_n = n if not bot else min(_TRANSCRIPT_MAX_N, n * 3)
         try:
-            messages = await self._call_transcript(tr.get, session, n)
+            messages = await self._call_transcript(tr.get, session, fetch_n)
         except Exception:
             messages = []
         if not isinstance(messages, list):
             messages = []
         messages = _dedupe_transcript_rows(messages)
+        if bot:
+            # 同一 message_id 被多个 bot 收到时，附带投递方清单
+            by_mid: dict = {}
+            for m in messages:
+                mid = str(self._parse_row_meta(m.get("meta")).get("message_id") or "")
+                if mid:
+                    by_mid.setdefault(mid, set()).add(_row_bot(m))
+            picked = []
+            for m in messages:
+                if _row_bot(m) != bot:
+                    continue
+                mid = str(self._parse_row_meta(m.get("meta")).get("message_id") or "")
+                bots = sorted(b for b in (by_mid.get(mid) or set()) if b)
+                if len(bots) > 1:
+                    item = dict(m)
+                    item["received_by"] = bots
+                    picked.append(item)
+                else:
+                    picked.append(m)
+            messages = picked[-n:]
         return JSONResponse(
             {
                 "supported": True,
-                "session": session,
+                "session": requested,
                 "n": n,
                 "messages": _CoreHelpers._json_safe(messages),
             }

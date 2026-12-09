@@ -65,7 +65,7 @@ def _json(resp):
     return json.loads(resp.body.decode())
 
 
-def _row(text="hi", sender="u1", ts=1796790400.0, mid="1", eid="e1", role="user", session="P:group:1"):
+def _row(text="hi", sender="u1", ts=1796790400.0, mid="1", eid="e1", role="user", session="P:group:1", bot="bot_001"):
     return {
         "session_key": session,
         "role": role,
@@ -73,7 +73,7 @@ def _row(text="hi", sender="u1", ts=1796790400.0, mid="1", eid="e1", role="user"
         "ts": ts,
         "sender": sender,
         "event_id": eid,
-        "meta": {"message_id": mid},
+        "meta": {"message_id": mid, "self_id": bot},
     }
 
 
@@ -105,3 +105,38 @@ class TestMessagesEndpointDedupes:
         data = _json(resp)
         texts = [m["text"] for m in data["messages"]]
         assert texts == ["hi", "other"]
+
+
+class TestSplitByBot:
+    def test_two_bots_kept_separate(self):
+        rows = [_row(bot="bot_001", mid="1"), _row(bot="bot_002", mid="2")]
+        # 同一消息被两个 bot 各记一份：不能合并
+        assert len(dedupe(rows)) == 2
+
+    def test_sessions_grouped_by_bot(self):
+        rows = [
+            _row(bot="bot_001", mid="1"),
+            _row(bot="bot_001", mid="2", ts=1796790410.0),
+            _row(bot="bot_002", mid="3", ts=1796790420.0),
+        ]
+        host = _Host(rows)
+        data = _json(asyncio.run(host._api_transcript_sessions(_Req({"hours": "24"}))))
+        keys = sorted(s["session_key"] for s in data["sessions"])
+        assert keys == ["P:group:1#bot_001", "P:group:1#bot_002"]
+        by_bot = {s["bot"]: s for s in data["sessions"]}
+        assert by_bot["bot_001"]["count"] == 2 and by_bot["bot_002"]["count"] == 1
+        assert by_bot["bot_001"]["platform"] == "P" and by_bot["bot_001"]["target_id"] == "1"
+
+    def test_messages_filtered_by_bot(self):
+        rows = [
+            _row(bot="bot_001", text="a", mid="1"),
+            _row(bot="bot_002", text="b", mid="2"),
+            _row(bot="bot_001", text="c", mid="3", ts=1796790410.0),
+        ]
+        host = _Host(rows)
+        resp = asyncio.run(
+            host._api_transcript_messages(_Req({"session": "P:group:1#bot_001", "n": "20"}))
+        )
+        data = _json(resp)
+        assert [m["text"] for m in data["messages"]] == ["a", "c"]
+        assert data["session"] == "P:group:1#bot_001"
