@@ -22,6 +22,7 @@ var _trSending = false;
 var _trApi = null; // 标准动作面板状态（打开期间非空）
 var _trMoreBound = false; // 「更多」菜单的关闭监听只挂一次
 var _trTypingBound = false; // 发送区聚焦态监听只挂一次
+var _trLastDayKey = ""; // 消息流末条所属日期（WS 增量补日期分隔线）
 var _trMsgTapBound = false; // 触屏点按气泡展开动作的监听只挂一次
 var _trNames = {}; // 会话键 → 已解析的群名 / 用户名
 var _trNamesSeq = 0; // 名称解析竞态令牌
@@ -1097,81 +1098,99 @@ function _trDateLabel(ts) {
   return md + " 周" + days[d.getDay()];
 }
 
+// 单条消息 HTML：整表渲染与 WS 增量共用，气泡结构与入口保持一致
+function _trMsgHtml(m) {
+  var k = _trSplitKey(_trCurSession);
+  var isBot = String(m.role || "") === "bot";
+  var ts = Number(m.ts) || 0;
+  var eid = String(m.event_id || "");
+  var meta = m.meta;
+  var sender = "";
+  if (meta && typeof meta === "object" && meta.nickname) {
+    sender = String(meta.nickname);
+  } else if (m.sender) {
+    sender = String(m.sender);
+  }
+  // 私聊会话：发送者 ID 与会话目标一致时显示已解析的会话名
+  if (sender && sender === k.targetId && _trNames[_trCurSession])
+    sender = _trNames[_trCurSession];
+  var mid = "";
+  if (meta && typeof meta === "object" && meta.message_id)
+    mid = String(meta.message_id);
+  var actions =
+    '<div class="tr-actions">' +
+    (mid
+      ? '<button class="tr-act" onclick="quoteTranscriptMessage(\'' +
+        _jsq(mid) +
+        "')\">" +
+        esc(t("transcript_reply")) +
+        "</button>"
+      : "") +
+    (!isBot && m.sender
+      ? '<button class="tr-act" onclick="mentionTranscriptSender(\'' +
+        _jsq(String(m.sender)) +
+        "')\">" +
+        esc(t("transcript_mention")) +
+        "</button>"
+      : "") +
+    "</div>";
+  return (
+    '<div class="tr-msg ' +
+    (isBot ? "bot" : "user") +
+    '" data-eid="' +
+    esc(eid) +
+    '">' +
+    '<div class="tr-bubble">' +
+    (sender ? '<div class="tr-sender">' + esc(sender) + "</div>" : "") +
+    '<div class="tr-text">' +
+    _trFormatMessageText(m.text, meta, k.platform) +
+    "</div>" +
+    '<div class="tr-meta">' +
+    "<span>" +
+    esc(formatTime(ts)) +
+    "</span>" +
+    '<button class="tr-meta-btn" onclick="openTranscriptMeta(this)" data-eid="' +
+    esc(eid) +
+    '" data-meta="' +
+    esc(JSON.stringify(meta || {})) +
+    '" title="' +
+    esc(t("transcript_meta_action")) +
+    '" aria-label="' +
+    esc(t("transcript_meta_action")) +
+    '">' +
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>' +
+    "</button>" +
+    "</div>" +
+    actions +
+    "</div>" +
+    "</div>"
+  );
+}
+
+// 消息流里是否已有该事件（重复推送 / 重连重放时跳过）
+function _trHasEid(listEl, eid) {
+  if (!eid) return false;
+  var nodes = listEl.querySelectorAll(".tr-msg");
+  for (var i = 0; i < nodes.length; i++) {
+    if (nodes[i].getAttribute("data-eid") === eid) return true;
+  }
+  return false;
+}
+
 function _trRenderMsgList(listEl, msgs) {
   var html = "";
   var lastDay = "";
-  var k = _trSplitKey(_trCurSession);
   for (var i = 0; i < msgs.length; i++) {
     var m = msgs[i];
-    var isBot = String(m.role || "") === "bot";
     var ts = Number(m.ts) || 0;
-    var eid = String(m.event_id || "");
-    var sender = "";
-    var meta = m.meta;
-    if (meta && typeof meta === "object" && meta.nickname) {
-      sender = String(meta.nickname);
-    } else if (m.sender) {
-      sender = String(m.sender);
-    }
-    // 私聊会话：发送者 ID 与会话目标一致时显示已解析的会话名
-    if (sender && sender === k.targetId && _trNames[_trCurSession]) sender = _trNames[_trCurSession];
     var day = ts ? new Date(ts * 1000).toDateString() : "";
     if (day && day !== lastDay) {
       lastDay = day;
       html += '<div class="tr-date">' + esc(_trDateLabel(ts)) + "</div>";
     }
-    var mid = "";
-    if (meta && typeof meta === "object" && meta.message_id) mid = String(meta.message_id);
-    var actions =
-      '<div class="tr-actions">' +
-      (mid
-        ? '<button class="tr-act" onclick="quoteTranscriptMessage(\'' +
-          _jsq(mid) +
-          "')\">" +
-          esc(t("transcript_reply")) +
-          "</button>"
-        : "") +
-      (!isBot && m.sender
-        ? '<button class="tr-act" onclick="mentionTranscriptSender(\'' +
-          _jsq(String(m.sender)) +
-          "')\">" +
-          esc(t("transcript_mention")) +
-          "</button>"
-        : "") +
-      "</div>";
-    html +=
-      '<div class="tr-msg ' +
-      (isBot ? "bot" : "user") +
-      '" data-eid="' +
-      esc(eid) +
-      '">' +
-      '<div class="tr-bubble">' +
-      (sender
-        ? '<div class="tr-sender">' + esc(sender) + "</div>"
-        : "") +
-      '<div class="tr-text">' +
-      _trFormatMessageText(m.text, meta, k.platform) +
-      "</div>" +
-      '<div class="tr-meta">' +
-      "<span>" +
-      esc(formatTime(ts)) +
-      "</span>" +
-      '<button class="tr-meta-btn" onclick="openTranscriptMeta(this)" data-eid="' +
-      esc(eid) +
-      '" data-meta="' +
-      esc(JSON.stringify(meta || {})) +
-      '" title="' +
-      esc(t("transcript_meta_action")) +
-      '" aria-label="' +
-      esc(t("transcript_meta_action")) +
-      '">' +
-      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>' +
-      "</button>" +
-      "</div>" +
-      actions +
-      "</div>" +
-      "</div>";
+    html += _trMsgHtml(m);
   }
+  _trLastDayKey = lastDay;
   listEl.innerHTML = html;
   _trResolveMediaRefs(listEl);
   // 聊天语义：新消息沉底；搜索跳转时定位到目标并高亮
@@ -1455,6 +1474,12 @@ export function _trWsEvent(ev) {
   if (!target || evTarget !== target) return;
   var ts = Number(ev.time != null ? ev.time : ev.timestamp) || Date.now() / 1000;
   if (_trTab === "events") {
+    var evId = String(ev.id || "");
+    if (evId) {
+      for (var i = 0; i < _trEvCache.length; i++) {
+        if (String(_trEvCache[i].id || "") === evId) return;
+      }
+    }
     _trEvCache.push(ev);
     _trSetTabCount("trTabEvCount", _trEvCache.length);
     if (_trEvFilter === "all" || _trEvFilter === type) {
@@ -1476,18 +1501,28 @@ export function _trWsEvent(ev) {
   if (!listEl) return;
   var text = String(ev.alt_message || "");
   if (!text) return;
-  var sender = String(ev.user_id || "");
-  if (sender === target && _trNames[_trCurSession]) sender = _trNames[_trCurSession];
-  var html =
-    '<div class="tr-msg user">' +
-    '<div class="tr-bubble">' +
-    '<div class="tr-sender">' + esc(privText(sender)) + "</div>" +
-    '<div class="tr-text">' + _trFormatMessageText(text, ev.meta) + "</div>" +
-    '<div class="tr-meta"><span>' + esc(formatTime(ts)) + "</span></div>" +
-    "</div></div>";
+  var eid = String(ev.id || "");
+  if (_trHasEid(listEl, eid)) return;
+  var selfId = String(ev.self_id || "");
+  var uid = String(ev.user_id || "");
+  var html = "";
+  var day = new Date(ts * 1000).toDateString();
+  if (day !== _trLastDayKey) {
+    _trLastDayKey = day;
+    html += '<div class="tr-date">' + esc(_trDateLabel(ts)) + "</div>";
+  }
+  html += _trMsgHtml({
+    role: selfId && uid === selfId ? "bot" : "user",
+    ts: ts,
+    event_id: eid,
+    sender: uid,
+    meta: ev.meta,
+    text: text,
+  });
   var empty = listEl.querySelector(".empty-state");
   if (empty) empty.remove();
   listEl.insertAdjacentHTML("beforeend", html);
+  _trResolveMediaRefs(listEl);
   var count = listEl.querySelectorAll(".tr-msg").length;
   while (count > 300) {
     var firstMsg = listEl.querySelector(".tr-msg");
