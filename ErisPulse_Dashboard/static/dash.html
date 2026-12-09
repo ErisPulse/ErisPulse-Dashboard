@@ -207,6 +207,44 @@
                     </div>
                 </div>
             </header>
+            <div class="node-offline-banner" id="nodeOfflineBanner" role="status">
+                <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                >
+                    <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
+                    <line x1="12" y1="9" x2="12" y2="13" />
+                    <line x1="12" y1="17" x2="12.01" y2="17" />
+                </svg>
+                <span class="node-offline-text" id="nodeOfflineText"></span>
+                <div class="node-offline-actions">
+                    <button
+                        class="btn btn-secondary btn-xs"
+                        onclick="retryCurrentNode()"
+                        data-i18n="retry"
+                    ></button>
+                    <button
+                        class="btn btn-primary btn-xs"
+                        onclick="switchToLocalNode()"
+                        data-i18n="switch_to_local"
+                    ></button>
+                    <button
+                        class="btn-icon-sm node-offline-close"
+                        onclick="dismissNodeOfflineBanner()"
+                        aria-label="Dismiss"
+                    >
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="18" y1="6" x2="6" y2="18" />
+                            <line x1="6" y1="6" x2="18" y2="18" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
             <div class="task-panel" id="taskPanel">
                 <div class="task-panel-hd">
                     <span data-i18n="task_list"></span

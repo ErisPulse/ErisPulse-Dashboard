@@ -11,6 +11,7 @@ export function isCapabilitySupported(capId) {
 export function switchNode(nodeId) {
   if (nodeId === currentNode) return;
   currentNode = nodeId;
+  _nodeOfflineDismissed = "";
   allEvents = [];
   updateNodeSelectorUI();
   updateSidebarForNode();
@@ -81,6 +82,10 @@ export function updateNodeSelectorUI() {
 export async function loadClusterNodes() {
   var d = await api("/api/cluster/nodes");
   if (!d) return;
+  if (Array.isArray(d.capability_keys) && d.capability_keys.length) {
+    // 能力清单由后端下发：新增 API 只需在后端映射表登记
+    window._capKeys = d.capability_keys;
+  }
   if (d.nodes) {
     d.nodes.forEach(function (n) {
       nodeRuntimeInfo[n.id] = n;
@@ -91,6 +96,7 @@ export async function loadClusterNodes() {
   }
   renderNodeDropdown(d.nodes || []);
   updateNodeSelectorVisibility();
+  updateNodeOfflineBanner();
 }
 
 export function renderNodeDropdown(nodes) {
@@ -124,6 +130,46 @@ export function renderNodeDropdown(nodes) {
   });
   list.innerHTML = html;
 }
+
+// ════════════════ 节点不可达横幅 ════════════════
+
+var _nodeOfflineDismissed = ""; // 本次手动关闭的节点（换节点或恢复后清空）
+
+export function updateNodeOfflineBanner() {
+  var bar = document.getElementById("nodeOfflineBanner");
+  if (!bar) return;
+  var name = "";
+  if (currentNode !== "local") {
+    var info = nodeRuntimeInfo[currentNode] || {};
+    if (info.online === false && _nodeOfflineDismissed !== currentNode) {
+      name = info.name || currentNode;
+    }
+  }
+  bar.classList.toggle("show", !!name);
+  var text = document.getElementById("nodeOfflineText");
+  if (text && name) text.textContent = t("node_unreachable").replace("{x}", name);
+}
+
+export async function retryCurrentNode() {
+  if (currentNode === "local") return;
+  await pingClusterNode(currentNode, true);
+}
+
+export function switchToLocalNode() {
+  switchNode("local");
+}
+
+export function dismissNodeOfflineBanner() {
+  _nodeOfflineDismissed = currentNode;
+  updateNodeOfflineBanner();
+}
+
+// 远端节点在线状态：每 20 秒复查一次（页面可见时）
+setInterval(function () {
+  if (!authed || document.hidden) return;
+  if (currentNode === "local") return;
+  loadClusterNodes();
+}, 20000);
 
 export function _clusterNodeCardHtml(n) {
   var info = nodeRuntimeInfo[n.id] || {};
@@ -559,7 +605,7 @@ export async function removeClusterNode(nodeId) {
   }
 }
 
-export async function pingClusterNode(nodeId) {
+export async function pingClusterNode(nodeId, quiet) {
   var btn = document.querySelector(
     "#clusterCard-" +
       nodeId +
@@ -572,8 +618,8 @@ export async function pingClusterNode(nodeId) {
   );
   if (btn) btn.classList.remove("spin");
   if (d && d.online) {
-    toast(t("node_ping_success") + " (" + d.latency_ms + "ms)", "ok");
-  } else {
+    if (!quiet) toast(t("node_ping_success") + " (" + d.latency_ms + "ms)", "ok");
+  } else if (!quiet) {
     toast(t("node_ping_failed"), "er");
   }
   await loadClusterNodes();
