@@ -357,6 +357,79 @@ def _dsl_failed(payload: dict) -> JSONResponse:
 class ApiDslMixin:
     """出站动作调用：SendDSL 发消息、ApiDSL 标准动作。"""
 
+    # ════════════════ 出站记录 ════════════════
+
+    @staticmethod
+    def _dsl_outbound_text(method: str, args: dict) -> str:
+        """出站记录的文本：首个非空字符串参数，没有时用方法名占位"""
+        for val in (args or {}).values():
+            if isinstance(val, str) and val.strip():
+                return val
+        return "[%s]" % method
+
+    @staticmethod
+    def _dsl_message_id(result: Any) -> str:
+        """发送响应里的 message_id（标准响应的顶层或 data 内）"""
+        if not isinstance(result, dict):
+            return ""
+        mid = result.get("message_id")
+        if not mid:
+            data = result.get("data")
+            if isinstance(data, dict):
+                mid = data.get("message_id")
+        return str(mid or "")
+
+    async def _dsl_note_outbound(
+        self, session: str, method: str, args: dict, result: Any, account_id: str
+    ) -> None:
+        """
+        把成功发送写入收件箱会话（role=bot）
+
+        框架的 message.sent 钩子在适配器返回协程时不触发，且其会话键取自发送侧
+        detail_type，私聊与收件箱的接收侧键不一致；这里按请求里的会话键直接记录。
+        已有同文本的出站记录（10 秒内）不重复追加。
+        """
+        get_tr = getattr(self, "_get_transcript", None)
+        call_tr = getattr(self, "_call_transcript", None)
+        tr = get_tr() if get_tr else None
+        if tr is None or call_tr is None or not getattr(tr, "enabled", True):
+            return
+        text = self._dsl_outbound_text(method, args)
+        try:
+            rows = await call_tr(tr.get, session, 8)
+        except Exception:
+            rows = []
+        now = time.time()
+        for row in rows or []:
+            if not isinstance(row, dict):
+                continue
+            if str(row.get("role") or "") != "bot":
+                continue
+            if str(row.get("text") or "") != text:
+                continue
+            try:
+                fresh = now - float(row.get("ts") or 0.0) < 10
+            except (TypeError, ValueError):
+                fresh = False
+            if fresh:
+                return
+        meta = {"module": "Dashboard"}
+        mid = self._dsl_message_id(result)
+        if mid:
+            meta["message_id"] = mid
+        try:
+            await call_tr(
+                tr.append,
+                session,
+                "bot",
+                text,
+                event_id="",
+                sender=str(account_id or ""),
+                meta=meta,
+            )
+        except Exception:
+            pass
+
     # ════════════════ 能力清单 ════════════════
 
     async def _api_dsl_capabilities(self, request: Request) -> JSONResponse:
@@ -573,6 +646,7 @@ class ApiDslMixin:
         self._add_audit_log(
             "dsl_send", f"{platform} {actual} -> {detail_type}/{target}", request
         )
+        await self._dsl_note_outbound(session, actual, args, result, account_id)
         return JSONResponse(
             {
                 "success": True,
