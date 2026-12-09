@@ -237,17 +237,28 @@ class ApiClusterMixin:
         events = events_result.get("events", [])
         if event_types:
             events = [e for e in events if e.get("type") in event_types]
+        # 逐条转发：目标节点的 /api/builder/submit 接收单个事件
+        valid = [e for e in events if isinstance(e, dict) and e.get("type")]
         results: dict[str, dict] = {}
         for target_id in target_nodes:
             target_proxy = self._cluster.get_proxy(target_id)
             if not target_proxy:
                 results[target_id] = {"success": False, "error": "node_not_found"}
                 continue
-            fwd_result = await target_proxy.request(
-                "POST", "/api/builder/submit", json={"events": events}
-            )
+            sent = 0
+            failed = 0
+            for ev in valid:
+                fwd_result = await target_proxy.request(
+                    "POST", "/api/builder/submit", json=ev
+                )
+                if fwd_result and fwd_result.get("error"):
+                    failed += 1
+                else:
+                    sent += 1
             results[target_id] = {
-                "success": not (fwd_result and fwd_result.get("error"))
+                "success": failed == 0,
+                "sent": sent,
+                "failed": failed,
             }
         self._add_audit_log(
             "cluster_sync_events", f"from={source_node} to={target_nodes}", request
