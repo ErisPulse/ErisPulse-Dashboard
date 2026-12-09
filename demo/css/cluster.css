@@ -318,12 +318,8 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 4px 6px;
-    margin: 12px 16px 0;
-    padding: 10px 12px;
-    border-radius: var(--radius-md);
-    background: color-mix(in srgb, var(--bg-s) 55%, transparent);
-    border: 1px solid color-mix(in srgb, var(--bd) 45%, transparent);
+    gap: 5px 6px;
+    margin: 0 0 12px;
 }
 
 .cluster-cap-matrix-label {
@@ -371,9 +367,8 @@
     gap: 6px;
     width: 100%;
     padding: 10px 16px;
-    margin-top: 10px;
+    margin-top: 0;
     border: none;
-    border-top: 1px solid color-mix(in srgb, var(--bd) 45%, transparent);
     background: none;
     color: var(--tx-t);
     font-size: 12px;
@@ -412,7 +407,7 @@
     opacity: 0;
 }
 .cluster-node-card.card-expanded .cluster-card-detail {
-    max-height: 500px;
+    max-height: 640px;
     padding: 12px 16px 14px;
     opacity: 1;
 }
@@ -492,6 +487,87 @@
 }
 .btn-icon-sm.spin svg {
     animation: cluster-spin 0.8s linear infinite;
+}
+
+/* 工具条动作组 */
+.cluster-toolbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+/* ── 事件同步弹窗 ── */
+.cluster-sync-desc {
+    margin: -4px 0 12px;
+    font-size: 12px;
+    color: var(--tx-s);
+    line-height: 1.6;
+}
+
+/* 同步弹窗：单列排布，开关行左右对齐 */
+#clusterSyncOv .modal-form-grid {
+    grid-template-columns: 1fr;
+}
+
+#clusterSyncOv .modal-form-field.cluster-sync-switch {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+#clusterSyncOv #syncTargetsHost {
+    width: 100%;
+}
+
+.cluster-sync-result {
+    margin-top: 4px;
+    border: 1px solid var(--bd);
+    border-radius: var(--radius-md);
+    background: var(--bg-s);
+    padding: 10px 12px;
+    font-size: 12px;
+    color: var(--tx-s);
+    max-height: 180px;
+    overflow-y: auto;
+}
+
+.cluster-sync-summary {
+    font-weight: 600;
+    color: var(--tx-p);
+    margin-bottom: 6px;
+}
+
+.cluster-sync-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 4px 0;
+    border-top: 1px solid color-mix(in srgb, var(--bd) 45%, transparent);
+}
+
+.cluster-sync-node {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.cluster-sync-stat {
+    font-family: var(--font-mono, "Cascadia Code", Consolas, monospace);
+    font-variant-numeric: tabular-nums;
+    color: var(--tx-p);
+}
+
+.cluster-sync-pending,
+.cluster-sync-fail {
+    color: var(--tx-s);
+}
+
+.cluster-sync-fail {
+    color: var(--er-c);
 }
 
 /* 集群表单面板 */

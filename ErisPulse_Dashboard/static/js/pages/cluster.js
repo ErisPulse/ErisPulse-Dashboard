@@ -223,17 +223,6 @@ export function _clusterNodeCardHtml(n) {
   h += "</div>";
   if (meta) h += '<div class="cluster-node-meta">' + meta + "</div>";
 
-  // 能力矩阵常显于卡面：支持 = 语义色胶囊 / 不支持 = 中性弱化胶囊
-  h += '<div class="cluster-cap-matrix">';
-  h +=
-    '<span class="cluster-cap-matrix-label">' +
-    esc(t("capability_matrix")) +
-    "</span>";
-  h +=
-    capsHtml ||
-    '<span class="cluster-cap-matrix-empty">' + esc(t("node_probing")) + "</span>";
-  h += "</div>";
-
   h +=
     '<button class="cluster-card-toggle" onclick="toggleClusterCardDetail(\'' +
     cardId +
@@ -250,8 +239,15 @@ export function _clusterNodeCardHtml(n) {
       "</span>";
   h += "</button>";
   h += '<div class="cluster-card-detail" id="' + cardId + '-detail">';
+  h += '<div class="cluster-cap-matrix">';
   h +=
-    '<div class="cluster-card-stats-loading"><div class="cluster-spinner"></div></div>';
+    capsHtml ||
+    '<span class="cluster-cap-matrix-empty">' + esc(t("node_probing")) + "</span>";
+  h += "</div>";
+  h +=
+    '<div class="cluster-card-stats" id="' +
+    cardId +
+    '-stats"><div class="cluster-card-stats-loading"><div class="cluster-spinner"></div></div></div>';
   h += "</div>";
 
   h += "</div>";
@@ -366,7 +362,7 @@ export function _buildStatsHtml(overviewData) {
   if (proc.connections !== undefined)
     stats.push({ l: t("connections"), v: proc.connections });
   if (stats.length === 0) return "";
-  var h = '<div class="cluster-card-stats">';
+  var h = "";
   stats.forEach(function (s) {
     h +=
       '<div class="cluster-card-stat"><span class="cluster-stat-val"' +
@@ -377,12 +373,11 @@ export function _buildStatsHtml(overviewData) {
       esc(s.l) +
       "</span></div>";
   });
-  h += "</div>";
   return h;
 }
 
 export function _fillClusterCardDetail(nodeId, overviewData) {
-  var el = document.getElementById("clusterCard-" + nodeId + "-detail");
+  var el = document.getElementById("clusterCard-" + nodeId + "-stats");
   if (!el) return;
   var h = _buildStatsHtml(overviewData);
   el.innerHTML =
