@@ -420,10 +420,18 @@ export async function loadClusterPage() {
         (t("node_local") === "本地实例" ? "个节点" : "node(s)"),
     ) +
     "</div>";
+  html += '<div class="cluster-toolbar-actions">';
+  if (nodes.length > 0) {
+    html +=
+      '<button class="btn btn-secondary btn-sm" onclick="openClusterSyncModal()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;margin-right:4px"><path d="M21 2v6h-6"/><path d="M3 22v-6h6"/><path d="M3 8a9 9 0 0115.5-3.5L21 8"/><path d="M21 16a9 9 0 01-15.5 3.5L3 16"/></svg>' +
+      esc(t("cluster_sync")) +
+      "</button>";
+  }
   html +=
     '<button class="btn btn-primary btn-sm" onclick="openClusterAddModal()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;margin-right:4px"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>' +
     esc(t("node_add")) +
     "</button>";
+  html += "</div>";
   html += "</div>";
 
   if (nodes.length === 0) {
@@ -589,6 +597,147 @@ export async function probeClusterNode(nodeId) {
     loadClusterPage();
   } else {
     toast(t("node_probe_complete"), "er");
+  }
+}
+
+// ════════════════ 事件同步 ════════════════
+
+var _syncTargetsMs = null; // 目标节点多选组件（弹窗生命周期内复用）
+
+function _syncNodeOptions(includeLocal) {
+  var opts = [];
+  if (includeLocal) opts.push({ id: "local", name: t("node_local") });
+  Object.keys(nodeRuntimeInfo).forEach(function (id) {
+    if (id === "local") return;
+    var info = nodeRuntimeInfo[id] || {};
+    opts.push({ id: id, name: info.name || id });
+  });
+  return opts;
+}
+
+export function openClusterSyncModal() {
+  if (!authed) return showLogin();
+  var ov = document.getElementById("clusterSyncOv");
+  if (!ov) return;
+  var nodes = _syncNodeOptions(false);
+
+  var srcSel = document.getElementById("syncSource");
+  srcSel.innerHTML = "";
+  _syncNodeOptions(true).forEach(function (n) {
+    var o = document.createElement("option");
+    o.value = n.id;
+    o.textContent = n.name;
+    srcSel.appendChild(o);
+  });
+  if (nodes.length) srcSel.value = "local";
+  if (typeof EP !== "undefined" && EP.enhanceSelect) EP.enhanceSelect(srcSel);
+
+  var host = document.getElementById("syncTargetsHost");
+  host.innerHTML = "";
+  _syncTargetsMs = null;
+  if (typeof EP !== "undefined" && EP.createMultiSelect) {
+    _syncTargetsMs = EP.createMultiSelect({
+      host: host,
+      items: nodes.map(function (n) {
+        return n.id;
+      }),
+      selected: new Set(),
+      placeholder: t("sync_target"),
+      searchPlaceholder: t("sync_target"),
+      selectAll: t("select_all"),
+      clear: t("clear_all"),
+      emptyText: t("no_matches"),
+      countLabel: t("ep_selected"),
+      onChange: function () {},
+    });
+  }
+
+  document.getElementById("syncLimit").value = "100";
+  document.getElementById("syncDryRun").checked = false;
+  var box = document.getElementById("syncResult");
+  box.style.display = "none";
+  box.innerHTML = "";
+  applyI18n();
+  ov.classList.add("show");
+}
+
+export function closeClusterSyncModal() {
+  var ov = document.getElementById("clusterSyncOv");
+  if (ov) ov.classList.remove("show");
+}
+
+function _syncTargetIds() {
+  if (_syncTargetsMs && typeof _syncTargetsMs.getSelected === "function") {
+    return Array.from(_syncTargetsMs.getSelected());
+  }
+  return [];
+}
+
+export async function submitClusterSync() {
+  var btn = document.getElementById("syncStartBtn");
+  var box = document.getElementById("syncResult");
+  var source = document.getElementById("syncSource").value;
+  var targets = _syncTargetIds();
+  var limit = parseInt(document.getElementById("syncLimit").value, 10) || 100;
+  var dryRun = document.getElementById("syncDryRun").checked;
+
+  if (!targets.length) {
+    toast(t("sync_target") + ": " + t("no_matches"), "wr");
+    return;
+  }
+  if (targets.indexOf(source) >= 0) {
+    toast(t("sync_source") + " ≠ " + t("sync_target"), "wr");
+    return;
+  }
+
+  if (btn) btn.classList.add("is-busy");
+  box.style.display = "";
+  box.innerHTML = '<div class="cluster-sync-pending">' + esc(t("sync_start")) + "...</div>";
+
+  var d = await api("/api/cluster/sync/events", {
+    method: "POST",
+    body: JSON.stringify({
+      source_node: source,
+      target_nodes: targets,
+      limit: limit,
+      dry_run: dryRun,
+    }),
+  });
+
+  if (btn) btn.classList.remove("is-busy");
+
+  if (!d || d.ok === false) {
+    var reason = (d && (d.error || d.message)) || t("sync_failed");
+    box.innerHTML = '<div class="cluster-sync-fail">' + esc(reason) + "</div>";
+    toast(t("sync_failed") + ": " + reason, "er");
+    return;
+  }
+
+  var rows = "";
+  Object.keys(d.results || {}).forEach(function (id) {
+    var r = d.results[id] || {};
+    var name = (nodeRuntimeInfo[id] && nodeRuntimeInfo[id].name) || id;
+    var ok = r.success !== false;
+    rows +=
+      '<div class="cluster-sync-row">' +
+      '<span class="cluster-sync-node">' + esc(name) + "</span>" +
+      '<span class="cluster-sync-stat">' + esc(String(r.sent || 0)) + " / " + esc(String((r.sent || 0) + (r.failed || 0))) + "</span>" +
+      (dryRun
+        ? ""
+        : '<span class="chip ' + (ok ? "chip-ok" : "chip-er") + '">' +
+          esc(ok ? t("sync_success") : t("sync_failed")) +
+          "</span>") +
+      "</div>";
+  });
+  box.innerHTML =
+    '<div class="cluster-sync-summary">' +
+    esc(dryRun ? t("sync_dry_run") : t("sync_success")) +
+    ": " + esc(String(d.total || 0)) +
+    "</div>" +
+    rows;
+  toast(t(dryRun ? "sync_dry_run" : "sync_success"), "ok");
+  if (!dryRun) {
+    loadClusterNodes();
   }
 }
 

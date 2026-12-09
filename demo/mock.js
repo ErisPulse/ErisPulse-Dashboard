@@ -1234,7 +1234,26 @@ var _FRAMEWORK_VERSIONS = ["2.12.2", "2.12.1", "2.12.0", "2.11.2", "2.11.1", "2.
         });
     };
 
-    API_MAP['/api/cluster/sync/events'] = function () { return _json({ success: true }); };
+    API_MAP['/api/cluster/sync/events'] = function (opts) {
+        var body = {};
+        try { body = JSON.parse((opts && opts.body) || '{}'); } catch (e) {}
+        var targets = body.target_nodes || [];
+        var total = Math.min(Number(body.limit) || 100, 42);
+        var results = {};
+        targets.forEach(function (id, i) {
+            results[id] = i === 0
+                ? { success: true, sent: total, failed: 0 }
+                : { success: true, sent: Math.max(0, total - 5), failed: 5, error: 'inject_failed' };
+        });
+        return _json({
+            ok: true,
+            dry_run: !!body.dry_run,
+            source: body.source_node || 'local',
+            total: total,
+            events: [],
+            results: results
+        });
+    };
 
     API_MAP['/api/backup/export'] = function () {
         return _json({
