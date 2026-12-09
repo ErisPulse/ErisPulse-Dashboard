@@ -919,6 +919,29 @@ code.ws-insp-val {
     padding-top: var(--page-gy);
 }
 
+/* 首次加载骨架：页面内先铺条块，内容就绪后移除 */
+.page-skeleton {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding-top: 4px;
+}
+
+.page-skeleton-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px;
+}
+
+.page-skeleton-block {
+    border-radius: var(--radius-lg);
+}
+
+.page-skeleton-bar {
+    height: 14px;
+    border-radius: 999px;
+}
+
 /* 滚动条走 base.css 全局镂空样式 + overrides.css [data-scrollbar] 显隐档位 */
 
 .page-title {

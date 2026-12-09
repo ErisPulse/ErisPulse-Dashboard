@@ -603,23 +603,38 @@
     white-space: nowrap;
 }
 
-/* ---- 消息气泡动作：回复 / @ 发言者 ---- */
+/* ---- 消息气泡动作：回复 / @ 发言者（浮层，不占文档流） ---- */
+.tr-bubble {
+    position: relative;
+}
+
 .tr-actions {
+    position: absolute;
+    right: 6px;
+    top: -12px;
     display: flex;
-    gap: 6px;
-    margin-top: 2px;
+    gap: 4px;
+    padding: 2px;
+    border: 1px solid var(--bd);
+    border-radius: 999px;
+    background: var(--bg-t);
+    box-shadow: var(--shadow-hover);
     opacity: 0;
-    transition: opacity 150ms var(--ease-smooth, ease);
+    pointer-events: none;
+    transition: opacity 120ms var(--ease-smooth, ease);
 }
 
 .tr-msg:hover .tr-actions,
 .tr-msg:focus-within .tr-actions {
     opacity: 1;
+    pointer-events: auto;
 }
 
+/* 触屏没有悬停：动作常驻在气泡右上角 */
 @media (hover: none) {
     .tr-actions {
         opacity: 1;
+        pointer-events: auto;
     }
 }
 
@@ -1028,7 +1043,105 @@ audio.tr-media {
     cursor: not-allowed;
 }
 
-/* 最近一次调用的标准响应（status / retcode / message_id + 原始 JSON） */
+/* 最近一次调用：一行状态条（点击打开详情模态） */
+.tr-result-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 30px;
+    padding: 4px 8px;
+    border: 1px solid var(--bd);
+    border-radius: var(--radius-sm);
+    background: var(--bg-s);
+    font-size: 12px;
+}
+
+.tr-result-bar.is-ok {
+    border-color: color-mix(in srgb, var(--ok-c) 35%, transparent);
+}
+
+.tr-result-bar.is-err {
+    border-color: color-mix(in srgb, var(--er-c) 40%, transparent);
+}
+
+.tr-result-dot {
+    flex: 0 0 8px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--ok-c);
+}
+
+.tr-result-bar.is-err .tr-result-dot {
+    background: var(--er-c);
+}
+
+.tr-result-open {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    flex: 1;
+    border: none;
+    background: none;
+    color: var(--tx-p);
+    font-size: 12px;
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.tr-result-reason {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--er-c);
+}
+
+.tr-result-bar.is-ok .tr-result-reason {
+    color: var(--tx-s);
+}
+
+.tr-result-retry {
+    flex: 0 0 auto;
+}
+
+.tr-result-close {
+    flex: 0 0 22px;
+    width: 22px;
+    height: 22px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    border-radius: 50%;
+    background: none;
+    color: var(--tx-t);
+    cursor: pointer;
+}
+
+.tr-result-close:hover {
+    background: var(--bg-t);
+    color: var(--tx-p);
+}
+
+.tr-result-close svg {
+    width: 13px;
+    height: 13px;
+}
+
+/* 媒体占位符芯片 */
+.tr-token {
+    display: inline-block;
+    padding: 0 6px;
+    margin: 0 1px;
+    border-radius: var(--radius-xs);
+    background: var(--bg-s);
+    color: var(--tx-s);
+    font-size: 12px;
+}
+
+/* 旧结果块（保留兼容，不再使用） */
 .tr-result {
     display: flex;
     flex-direction: column;

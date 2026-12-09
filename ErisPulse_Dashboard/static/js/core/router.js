@@ -158,11 +158,19 @@ export function go(name, el, opts) {
     settings: loadSettings,
     cluster: loadClusterPage,
   };
+  // 首次进入：先铺骨架条，加载完成后由内容替换
+  var skel = page && !page.dataset.loaded ? showPageSkeleton(page) : null;
+  var settle = function () {
+    hidePageSkeleton(skel);
+    if (page) page.dataset.loaded = "1";
+  };
+
   if (loaders[name]) {
     var result = loaders[name]();
     Promise.resolve(result).then(function () {
       return minDelay;
     }).then(function () {
+      settle();
       if (strip) { strip.classList.add("hide"); setTimeout(function () { strip.remove(); }, 350); }
     });
   } else if (_moduleViewLoaders && _moduleViewLoaders[name]) {
@@ -172,10 +180,12 @@ export function go(name, el, opts) {
         return minDelay;
       })
       .then(function () {
+        settle();
         if (strip) { strip.classList.add("hide"); setTimeout(function () { strip.remove(); }, 350); }
       });
   } else {
     minDelay.then(function () {
+      settle();
       if (strip) { strip.classList.add("hide"); setTimeout(function () { strip.remove(); }, 350); }
     });
   }
@@ -220,6 +230,36 @@ export function _ensurePageBody(pageEl) {
   if (!pageEl.querySelector(":scope > .page-title")) {
     pageEl.classList.add("page-no-title");
   }
+}
+
+// 页面骨架：插入到 .page-body 顶部；hide 接收 show 的返回值
+export function showPageSkeleton(pageOrId) {
+  var page =
+    typeof pageOrId === "string" ? document.getElementById(pageOrId) : pageOrId;
+  if (!page || page.dataset.loaded) return null;
+  var body = page.querySelector(":scope > .page-body");
+  if (!body) return null;
+  var skel = document.createElement("div");
+  skel.className = "page-skeleton";
+  skel.innerHTML =
+    '<div class="page-skeleton-row">' +
+    '<div class="skeleton page-skeleton-block" style="height:56px"></div>' +
+    '<div class="skeleton page-skeleton-block" style="height:56px"></div>' +
+    '<div class="skeleton page-skeleton-block" style="height:56px"></div>' +
+    "</div>" +
+    '<div class="skeleton page-skeleton-bar" style="width:38%"></div>' +
+    '<div class="skeleton page-skeleton-bar" style="width:72%"></div>' +
+    '<div class="skeleton page-skeleton-bar" style="width:56%"></div>' +
+    '<div class="skeleton page-skeleton-bar" style="width:64%"></div>';
+  body.insertBefore(skel, body.firstChild);
+  return skel;
+}
+
+export function hidePageSkeleton(skel, pageOrId) {
+  if (skel && skel.parentNode) skel.parentNode.removeChild(skel);
+  var page =
+    typeof pageOrId === "string" ? document.getElementById(pageOrId) : pageOrId;
+  if (page) page.dataset.loaded = "1";
 }
 
 // 启动时给所有 .page 包上 .page-body（幂等）。HTML 自带 active 的默认首页不经过 go()。
