@@ -1362,6 +1362,8 @@
     sync_start: "Начать синхронизацию",
     sync_success: "Синхронизация завершена",
     sync_failed: "Ошибка синхронизации",
+    sync_limit: "Лимит событий",
+    sync_dry_run: "Только предпросмотр",
     latency: "Задержка",
     dashboard_version: "Версия Dashboard",
     node_already_exists: "ID узла уже существует",

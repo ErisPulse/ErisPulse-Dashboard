@@ -1353,6 +1353,8 @@
     sync_start: "Start Sync",
     sync_success: "Sync completed",
     sync_failed: "Sync failed",
+    sync_limit: "Max events",
+    sync_dry_run: "Preview only (dry run)",
     latency: "Latency",
     dashboard_version: "Dashboard Version",
     node_already_exists: "Node ID already exists",

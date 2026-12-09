@@ -1339,6 +1339,8 @@
     sync_start: "同期開始",
     sync_success: "同期完了",
     sync_failed: "同期失敗",
+    sync_limit: "上限件数",
+    sync_dry_run: "プレビューのみ（注入しない）",
     latency: "レイテンシ",
     dashboard_version: "Dashboard バージョン",
     node_already_exists: "ノード ID は既に存在します",

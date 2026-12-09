@@ -6090,6 +6090,52 @@
 
         <div
             class="modal-overlay"
+            id="clusterSyncOv"
+            onclick="if (event.target === this) closeClusterSyncModal();"
+        >
+            <div class="modal-box" style="max-width: 520px">
+                <div class="modal-title" data-i18n="cluster_sync"></div>
+                <div class="cluster-sync-desc" data-i18n="cluster_sync_desc"></div>
+                <div class="modal-form-grid">
+                    <div class="modal-form-field">
+                        <label data-i18n="sync_source"></label>
+                        <select id="syncSource"></select>
+                    </div>
+                    <div class="modal-form-field">
+                        <label data-i18n="sync_target"></label>
+                        <div id="syncTargetsHost"></div>
+                    </div>
+                    <div class="modal-form-field">
+                        <label data-i18n="sync_limit"></label>
+                        <input id="syncLimit" type="number" min="1" max="200" value="100" />
+                    </div>
+                    <div class="modal-form-field cluster-sync-switch">
+                        <label data-i18n="sync_dry_run"></label>
+                        <label class="switch">
+                            <input type="checkbox" id="syncDryRun" />
+                            <span class="switch-slider"></span>
+                        </label>
+                    </div>
+                </div>
+                <div class="cluster-sync-result" id="syncResult" style="display: none"></div>
+                <div class="modal-actions">
+                    <button
+                        class="btn btn-secondary"
+                        onclick="closeClusterSyncModal()"
+                        data-i18n="cancel"
+                    ></button>
+                    <button
+                        class="btn btn-primary"
+                        id="syncStartBtn"
+                        onclick="submitClusterSync()"
+                        data-i18n="sync_start"
+                    ></button>
+                </div>
+            </div>
+        </div>
+
+        <div
+            class="modal-overlay"
             id="pkgDetailOv"
             onclick="if (event.target === this) closePkgDetail();"
         >

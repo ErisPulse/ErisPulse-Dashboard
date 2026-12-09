@@ -1353,6 +1353,8 @@
     sync_start: "开始同步",
     sync_success: "同步完成",
     sync_failed: "同步失败",
+    sync_limit: "条数上限",
+    sync_dry_run: "仅预览（不注入）",
     latency: "延迟",
     dashboard_version: "Dashboard 版本",
     node_already_exists: "节点 ID 已存在",
