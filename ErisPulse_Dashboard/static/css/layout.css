@@ -600,24 +600,6 @@ code.ws-insp-val {
     line-height: 1.4;
 }
 
-.sidebar.collapsed {
-    width: 66px;
-}
-
-.sidebar.collapsed .nav-group-title,
-.sidebar.collapsed .nav-item > span:not(.nav-ico),
-.sidebar.collapsed .nav-badge,
-.sidebar.collapsed .fw-ver {
-    opacity: 0;
-    width: 0;
-    max-height: 0;
-    overflow: hidden;
-    margin: 0;
-    padding: 0;
-    white-space: nowrap;
-    border: none;
-}
-
 .nav-group-title,
 .nav-item > span:not(.nav-ico),
 .nav-badge,
@@ -631,21 +613,6 @@ code.ws-insp-val {
     overflow: hidden;
 }
 
-.sidebar.collapsed .nav-group {
-    margin-top: 0;
-}
-
-.sidebar.collapsed .nav-group + .nav-group {
-    border-top: none;
-    margin-top: 10px;
-    padding-top: 0;
-}
-
-/* 折叠态隐藏组分隔线：光杆图标间只保留留白 */
-.sidebar.collapsed .nav-group + .nav-group::before {
-    display: none;
-}
-
 .nav-group + .nav-group {
     transition:
         border-color 0.2s ease,
@@ -653,106 +620,188 @@ code.ws-insp-val {
         padding-top 0.2s ease;
 }
 
-.sidebar.collapsed .nav-item {
-    justify-content: center;
-    padding: 8px 4px;
-    margin: 0 2px 4px;
-    gap: 0;
-}
-
-/* 折叠态 = 悬浮圆形图标列：激活/悬停状态沿用展开态的 .nav-ico 规则（ico 着色），item 本体无底色 */
-
-.sidebar.collapsed .nav-ico svg {
-    opacity: 0.9;
-    margin: 0;
-}
-
-.sidebar.collapsed .nav-item > span:not(.nav-ico) {
+/* 折叠态：与导航图标同尺寸的服务器图标，右下角状态角标 */
+.node-selector-icon {
+    position: relative;
     display: none;
+    width: 20px;
+    height: 20px;
+    color: var(--tx-s);
 }
 
-/* 气泡 tooltip 需要探出面板右缘：折叠态默认放开滚动裁剪。
-   内容超出视口时由 main.js 挂 is-scrollable 切回内部滚动——
-   footer 始终吸底（展开按钮永不因高度不足丢失），代价仅是该极端场景下气泡被裁 */
-.sidebar.collapsed .sidebar-nav {
-    overflow: visible;
+.node-selector-icon svg {
+    width: 20px;
+    height: 20px;
 }
 
-.sidebar.collapsed .sidebar-nav.is-scrollable {
-    overflow-y: auto;
-    overflow-x: hidden;
-}
-
-/* 折叠态 hover 气泡：文案来自 data-tip（main.js 在 i18n 后同步） */
-.sidebar.collapsed .nav-item::after {
-    content: attr(data-tip);
+.node-selector-badge {
     position: absolute;
-    left: calc(100% + 10px);
-    top: 50%;
-    transform: translateY(-50%) translateX(-4px);
-    padding: 5px 10px;
-    background: var(--bg-t);
-    border: 1px solid var(--bd);
-    border-radius: var(--radius-sm);
-    box-shadow: var(--shadow-hover);
-    font-size: 12px;
-    font-weight: 500;
-    letter-spacing: 0;
-    color: var(--tx-p);
-    white-space: nowrap;
-    opacity: 0;
-    pointer-events: none;
-    z-index: 1200;
-    transition:
-        opacity 0.15s ease,
-        transform 0.15s ease;
+    right: -2px;
+    bottom: -1px;
+    width: 8px;
+    height: 8px;
+    border: 2px solid var(--bg-t);
+    border-radius: 50%;
+    background: var(--tx-t);
 }
 
-.sidebar.collapsed .nav-item:hover::after {
-    opacity: 1;
-    transform: translateY(-50%) translateX(0);
+.node-selector-badge.is-local,
+.node-selector-badge.is-online {
+    background: var(--ok-c);
 }
 
-.sidebar.collapsed .sidebar-footer {
-    justify-content: center;
-    padding: 8px 0;
+.node-selector-badge.is-offline {
+    background: var(--er-c);
 }
 
-.sidebar.collapsed .sidebar-footer .fw-ver {
-    display: none;
-}
+/* ── 侧栏折叠态（≥1024px；≤1023px 为抽屉模式，无折叠态） ── */
+@media (min-width: 1024px) {
+    .sidebar.collapsed {
+        width: 66px;
+    }
 
-.sidebar.collapsed .node-selector {
-    padding: 6px;
-    display: flex;
-    justify-content: center;
-}
+    .sidebar.collapsed .nav-group-title,
+    .sidebar.collapsed .nav-item > span:not(.nav-ico),
+    .sidebar.collapsed .nav-badge,
+    .sidebar.collapsed .fw-ver {
+        opacity: 0;
+        width: 0;
+        max-height: 0;
+        overflow: hidden;
+        margin: 0;
+        padding: 0;
+        white-space: nowrap;
+        border: none;
+    }
 
-.sidebar.collapsed .node-selector-header {
-    padding: 8px;
-    border: 1px solid var(--bd);
-    border-radius: var(--radius-sm);
-}
+    .sidebar.collapsed .nav-group {
+        margin-top: 0;
+    }
 
-.sidebar.collapsed .node-selector-current {
-    gap: 0;
-}
+    .sidebar.collapsed .nav-group + .nav-group {
+        border-top: none;
+        margin-top: 10px;
+        padding-top: 0;
+    }
 
-.sidebar.collapsed #nodeSelectorLabel,
-.sidebar.collapsed .node-selector-arrow {
-    display: none;
-}
+    /* 折叠态隐藏组分隔线：光杆图标间只保留留白 */
+    .sidebar.collapsed .nav-group + .nav-group::before {
+        display: none;
+    }
 
-.sidebar.collapsed .node-dot {
-    width: 12px;
-    height: 12px;
-}
+    /* 折叠态无分组标题可点：已收起分组的导航项在图标列中照常显示 */
+    .sidebar.collapsed .nav-group.collapsed .nav-item {
+        display: flex;
+    }
 
-.sidebar.collapsed .node-dropdown {
-    left: 100%;
-    right: auto;
-    width: 220px;
-    margin-left: 4px;
+    .sidebar.collapsed .nav-item {
+        justify-content: center;
+        padding: 8px 4px;
+        margin: 0 2px 4px;
+        gap: 0;
+    }
+
+    /* 折叠态 = 悬浮圆形图标列：激活/悬停状态沿用展开态的 .nav-ico 规则（ico 着色），item 本体无底色 */
+
+    .sidebar.collapsed .nav-ico svg {
+        opacity: 0.9;
+        margin: 0;
+    }
+
+    .sidebar.collapsed .nav-item > span:not(.nav-ico) {
+        display: none;
+    }
+
+    /* 折叠态气泡探出面板右缘：导航默认不裁剪滚动；内容超高时由 main.js 挂 is-scrollable 切回内部滚动 */
+    .sidebar.collapsed .sidebar-nav {
+        overflow: visible;
+    }
+
+    .sidebar.collapsed .sidebar-nav.is-scrollable {
+        overflow-y: auto;
+        overflow-x: hidden;
+    }
+
+    /* 折叠态 hover 气泡：文案来自 data-tip（main.js 在 i18n 后同步） */
+    .sidebar.collapsed .nav-item::after {
+        content: attr(data-tip);
+        position: absolute;
+        left: calc(100% + 10px);
+        top: 50%;
+        transform: translateY(-50%) translateX(-4px);
+        padding: 5px 10px;
+        background: var(--bg-t);
+        border: 1px solid var(--bd);
+        border-radius: var(--radius-sm);
+        box-shadow: var(--shadow-hover);
+        font-size: 12px;
+        font-weight: 500;
+        letter-spacing: 0;
+        color: var(--tx-p);
+        white-space: nowrap;
+        opacity: 0;
+        pointer-events: none;
+        z-index: 1200;
+        transition:
+            opacity 0.15s ease,
+            transform 0.15s ease;
+    }
+
+    .sidebar.collapsed .nav-item:hover::after {
+        opacity: 1;
+        transform: translateY(-50%) translateX(0);
+    }
+
+    .sidebar.collapsed .sidebar-footer {
+        justify-content: center;
+        padding: 8px 0;
+    }
+
+    .sidebar.collapsed .sidebar-footer .fw-ver {
+        display: none;
+    }
+
+    .sidebar.collapsed .node-selector {
+        padding: 6px;
+        display: flex;
+        justify-content: center;
+    }
+
+    .sidebar.collapsed .node-selector-header {
+        justify-content: center;
+        padding: 8px;
+        border: 1px solid var(--bd);
+        border-radius: var(--radius-sm);
+    }
+
+    .sidebar.collapsed .node-selector-current {
+        gap: 0;
+    }
+
+    .sidebar.collapsed #nodeSelectorLabel,
+    .sidebar.collapsed .node-selector-arrow,
+    .sidebar.collapsed .node-dot {
+        display: none;
+    }
+
+    .sidebar.collapsed .node-selector-icon {
+        display: inline-flex;
+    }
+
+    .sidebar.collapsed .node-dropdown {
+        left: 100%;
+        right: auto;
+        width: 220px;
+        margin-left: 4px;
+    }
+
+    .sidebar.collapsed .sidebar-collapse-btn svg {
+        transform: rotate(180deg);
+    }
+
+    .sidebar.collapsed .sidebar-collapse-btn {
+        margin: 0 auto;
+    }
 }
 
 /* ── 节点选择器：统一到面板语言（surface 底上以次级底色做 hover，圆角/发丝线节奏与 nav 一致）── */
@@ -844,14 +893,6 @@ code.ws-insp-val {
     width: 15px;
     height: 15px;
     transition: transform 0.3s ease;
-}
-
-.sidebar.collapsed .sidebar-collapse-btn svg {
-    transform: rotate(180deg);
-}
-
-.sidebar.collapsed .sidebar-collapse-btn {
-    margin: 0 auto;
 }
 
 .content {
@@ -1082,16 +1123,6 @@ code.ws-insp-val {
         padding-bottom: env(safe-area-inset-bottom, 0px);
     }
 
-    /* 抽屉态恢复滚动与文字（overrides.css 已 revert 文字），tooltip 不适用 */
-    .sidebar.collapsed .sidebar-nav {
-        overflow-y: auto;
-        overflow-x: hidden;
-    }
-
-    .sidebar.collapsed .nav-item::after {
-        display: none;
-    }
-
     /* WS 连接详情面板与 task-panel 同步避开 header 实高 */
     .ws-inspector {
         top: 70px;
@@ -1146,8 +1177,7 @@ code.ws-insp-val {
         padding: 10px 12px;
     }
 
-    .sidebar,
-    .sidebar.collapsed {
+    .sidebar {
         max-width: 85vw;
     }
 }

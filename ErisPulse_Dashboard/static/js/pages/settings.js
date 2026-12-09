@@ -1229,8 +1229,7 @@ export async function syncFrameworkLang() {
 
 export function applySettingSidebar(collapsed) {
   localStorage.setItem("ep_sidebar_collapsed", collapsed);
-  if (window.innerWidth <= 768) return;
-  document.getElementById("sidebar").classList.toggle("collapsed", collapsed);
+  syncSidebarCollapse();
 }
 
 export function applySettingRefresh(val) {
@@ -1922,9 +1921,8 @@ var SYNC_APPLIERS = {
   ep_ui_style: function (v) { applyUiStyle(v); },
   ep_home_pins: function () { renderHomePins(); },
   ep_nav_group_states: function () { restoreNavGroupStates(); },
-  ep_sidebar_collapsed: function (v) {
-    if (window.innerWidth > 768)
-      document.getElementById("sidebar").classList.toggle("collapsed", v === "true");
+  ep_sidebar_collapsed: function () {
+    syncSidebarCollapse();
   },
   ep_show_node_selector: function () { updateNodeSelectorVisibility(); },
   ep_remember_groups: function () { restoreNavGroupStates(); },

@@ -16,12 +16,6 @@
 }
 
 /* 响应式优化 */
-@media (min-width: 1024px) {
-    .sidebar.collapsed + .content {
-        
-    }
-}
-
 /* 平板 768-1023px：侧栏走抽屉模式（见下方 ≤1023px 块），此处仅保留栅格密度调整 */
 @media (min-width: 768px) and (max-width: 1023px) {
     .grid-3 {
@@ -53,37 +47,6 @@
         transform: translateX(-100%);
         transition: transform 0.3s;
         box-shadow: 2px 0 8px rgba(0, 0, 0, 0.1);
-    }
-
-    .sidebar.collapsed {
-        width: 280px;
-    }
-
-    .sidebar.collapsed .nav-group-title,
-    .sidebar.collapsed .nav-item > span:not(.nav-ico),
-    .sidebar.collapsed .nav-badge,
-    .sidebar.collapsed .fw-ver,
-    .sidebar.collapsed .restart-btn span,
-    .sidebar.collapsed .sidebar-settings-btn span {
-        display: revert;
-    }
-
-    .sidebar.collapsed .nav-item {
-        justify-content: revert;
-        padding: 8px 12px 8px 24px; /* 与 PC 展开态左距一致，图标纵向对齐 */
-    }
-
-    .sidebar.collapsed .sidebar-footer {
-        justify-content: revert;
-    }
-
-    .sidebar.collapsed .nav-group-title,
-    .sidebar.collapsed .nav-item > span:not(.nav-ico),
-    .sidebar.collapsed .nav-badge,
-    .sidebar.collapsed .fw-ver {
-        opacity: 1;
-        width: auto;
-        max-height: none;
     }
 
     .sidebar.open {
@@ -176,10 +139,6 @@
     }
 
     .sidebar {
-        width: 260px;
-    }
-
-    .sidebar.collapsed {
         width: 260px;
     }
 

@@ -608,8 +608,32 @@ export function restartRefreshTimer() {
   }
 }
 
+// 侧栏桌面断点（px），与 CSS 抽屉断点 max-width: 1023px 互补
+const SIDEBAR_DESKTOP_MIN = 1024;
+
+// 抽屉模式（移动/平板）：侧栏浮层，无折叠态
+export function isSidebarDrawer() {
+  return window.innerWidth < SIDEBAR_DESKTOP_MIN;
+}
+
+// 折叠类与已存设置对齐；抽屉模式下不挂 collapsed
+export function syncSidebarCollapse() {
+  const sb = document.getElementById("sidebar");
+  if (!sb) return;
+  const saved = localStorage.getItem("ep_sidebar_collapsed");
+  const collapsed = saved === null ? true : saved === "true";
+  sb.classList.toggle("collapsed", collapsed && !isSidebarDrawer());
+}
+
+// 桌面/抽屉断点切换时重算折叠类
+export function watchSidebarMode() {
+  if (!window.matchMedia) return;
+  const mq = window.matchMedia("(min-width: " + SIDEBAR_DESKTOP_MIN + "px)");
+  mq.addEventListener("change", syncSidebarCollapse);
+}
+
 export function toggleSidebarCollapse() {
-  if (window.innerWidth <= 1023) return; // 抽屉模式（移动/平板）：无收起态
+  if (isSidebarDrawer()) return; // 抽屉模式（移动/平板）：无收起态
   const sb = document.getElementById("sidebar");
   sb.classList.toggle("collapsed");
   localStorage.setItem(

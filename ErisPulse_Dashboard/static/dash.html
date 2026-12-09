@@ -28,7 +28,7 @@
         </script>
         <link
             rel="stylesheet"
-            href="/Dashboard/static/res/vendor/codemirror/lib/codemirror.min.css?v=227"
+            href="/Dashboard/static/res/vendor/codemirror/lib/codemirror.min.css?v=228"
         />
         <link
             rel="stylesheet"
@@ -38,33 +38,33 @@
             rel="stylesheet"
             href="/Dashboard/static/res/vendor/codemirror/addon/hint/show-hint.min.css"
         />
-        <link rel="stylesheet" href="/Dashboard/static/css/base.css?v=227" />
-        <link rel="stylesheet" href="/Dashboard/static/css/layout.css?v=227" />
-        <link rel="stylesheet" href="/Dashboard/static/css/components.css?v=227" />
-        <link rel="stylesheet" href="/Dashboard/static/css/palette.css?v=227" />
-        <link rel="stylesheet" href="/Dashboard/static/css/ep-components.css?v=227" />
-        <link rel="stylesheet" href="/Dashboard/static/css/dashboard.css?v=227" />
-        <link rel="stylesheet" href="/Dashboard/static/css/events.css?v=227" />
-        <link rel="stylesheet" href="/Dashboard/static/css/transcript.css?v=227" />
-        <link rel="stylesheet" href="/Dashboard/static/css/bots.css?v=227" />
-        <link rel="stylesheet" href="/Dashboard/static/css/store.css?v=227" />
-        <link rel="stylesheet" href="/Dashboard/static/css/config.css?v=227" />
-        <link rel="stylesheet" href="/Dashboard/static/css/modules.css?v=227" />
-        <link rel="stylesheet" href="/Dashboard/static/css/logs.css?v=227" />
-        <link rel="stylesheet" href="/Dashboard/static/css/api-routes.css?v=227" />
-        <link rel="stylesheet" href="/Dashboard/static/css/permissions.css?v=227" />
-        <link rel="stylesheet" href="/Dashboard/static/css/files.css?v=227" />
-        <link rel="stylesheet" href="/Dashboard/static/css/framework.css?v=227" />
-        <link rel="stylesheet" href="/Dashboard/static/css/cluster.css?v=227" />
-        <link rel="stylesheet" href="/Dashboard/static/css/topology.css?v=227" />
-        <link rel="stylesheet" href="/Dashboard/static/css/ep-subnav.css?v=227" />
-        <link rel="stylesheet" href="/Dashboard/static/css/settings.css?v=227" />
-        <link rel="stylesheet" href="/Dashboard/static/css/login.css?v=227" />
-        <link rel="stylesheet" href="/Dashboard/static/css/overrides.css?v=227" />
-        <link rel="stylesheet" href="/Dashboard/static/css/feedback.css?v=227" />
+        <link rel="stylesheet" href="/Dashboard/static/css/base.css?v=228" />
+        <link rel="stylesheet" href="/Dashboard/static/css/layout.css?v=228" />
+        <link rel="stylesheet" href="/Dashboard/static/css/components.css?v=228" />
+        <link rel="stylesheet" href="/Dashboard/static/css/palette.css?v=228" />
+        <link rel="stylesheet" href="/Dashboard/static/css/ep-components.css?v=228" />
+        <link rel="stylesheet" href="/Dashboard/static/css/dashboard.css?v=228" />
+        <link rel="stylesheet" href="/Dashboard/static/css/events.css?v=228" />
+        <link rel="stylesheet" href="/Dashboard/static/css/transcript.css?v=228" />
+        <link rel="stylesheet" href="/Dashboard/static/css/bots.css?v=228" />
+        <link rel="stylesheet" href="/Dashboard/static/css/store.css?v=228" />
+        <link rel="stylesheet" href="/Dashboard/static/css/config.css?v=228" />
+        <link rel="stylesheet" href="/Dashboard/static/css/modules.css?v=228" />
+        <link rel="stylesheet" href="/Dashboard/static/css/logs.css?v=228" />
+        <link rel="stylesheet" href="/Dashboard/static/css/api-routes.css?v=228" />
+        <link rel="stylesheet" href="/Dashboard/static/css/permissions.css?v=228" />
+        <link rel="stylesheet" href="/Dashboard/static/css/files.css?v=228" />
+        <link rel="stylesheet" href="/Dashboard/static/css/framework.css?v=228" />
+        <link rel="stylesheet" href="/Dashboard/static/css/cluster.css?v=228" />
+        <link rel="stylesheet" href="/Dashboard/static/css/topology.css?v=228" />
+        <link rel="stylesheet" href="/Dashboard/static/css/ep-subnav.css?v=228" />
+        <link rel="stylesheet" href="/Dashboard/static/css/settings.css?v=228" />
+        <link rel="stylesheet" href="/Dashboard/static/css/login.css?v=228" />
+        <link rel="stylesheet" href="/Dashboard/static/css/overrides.css?v=228" />
+        <link rel="stylesheet" href="/Dashboard/static/css/feedback.css?v=228" />
 
-                <script src="/Dashboard/static/res/vendor/marked/marked.min.js?v=227"></script>
-                                <script src="/Dashboard/static/res/vendor/purify.min.js?v=227"></script>
+                <script src="/Dashboard/static/res/vendor/marked/marked.min.js?v=228"></script>
+                                <script src="/Dashboard/static/res/vendor/purify.min.js?v=228"></script>
     </head>
 
     <body>
@@ -250,6 +250,34 @@
                                     class="node-dot node-dot-local"
                                     id="nodeDot"
                                 ></span>
+                                <span class="node-selector-icon" aria-hidden="true">
+                                    <svg
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        stroke-width="1.8"
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                    >
+                                        <rect
+                                            x="3"
+                                            y="4"
+                                            width="18"
+                                            height="7"
+                                            rx="2"
+                                        />
+                                        <rect
+                                            x="3"
+                                            y="13"
+                                            width="18"
+                                            height="7"
+                                            rx="2"
+                                        />
+                                        <line x1="7" y1="7.5" x2="7.01" y2="7.5" />
+                                        <line x1="7" y1="16.5" x2="7.01" y2="16.5" />
+                                    </svg>
+                                    <i class="node-selector-badge" id="nodeSelectorBadge"></i>
+                                </span>
                                 <span id="nodeSelectorLabel">本地实例</span>
                             </div>
                             <svg
@@ -6935,7 +6963,7 @@
                 </div>
             </div>
         </div>
-        <script src="/Dashboard/static/js/core/lazy-assets.js?v=227"></script>
-        <script type="module" src="/Dashboard/static/js/main.js?v=227"></script>
+        <script src="/Dashboard/static/js/core/lazy-assets.js?v=228"></script>
+        <script type="module" src="/Dashboard/static/js/main.js?v=228"></script>
     </body>
 </html>
