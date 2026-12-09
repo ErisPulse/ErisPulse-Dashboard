@@ -536,10 +536,41 @@
     display: block;
 }
 
-/* 会话搜索（列表卡头部） */
+/* 会话搜索（列表卡头部）：占满剩余宽度 */
 .tr-session-search {
-    width: 110px;
+    flex: 1;
+    min-width: 0;
     min-height: 30px;
+}
+
+/* 会话筛选面板（由头部筛选按钮展开） */
+.tr-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 0 12px 10px;
+}
+
+.tr-filters .tr-sel-wrap,
+.tr-filters .ep-combobox {
+    flex: 1 1 45%;
+    min-width: 0;
+}
+
+/* 头部筛选按钮：有生效筛选时右上角显示激活点 */
+.tr-filter-btn {
+    position: relative;
+}
+
+.tr-filter-btn.has-filter::after {
+    content: "";
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
 }
 
 /* 左栏较窄：标题与工具条分两行，标题不被挤压 */
@@ -1130,6 +1161,74 @@ audio.tr-media {
     height: 13px;
 }
 
+/* 参数行：输入框 + 选择文件 */
+.tr-arg-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    width: 100%;
+}
+
+.tr-arg-row .fw-input {
+    flex: 1;
+    min-width: 0;
+}
+
+/* 流式参数：多行文本 */
+.tr-arg-stream {
+    width: 100%;
+    min-height: 72px;
+    box-sizing: border-box;
+    resize: vertical;
+    font-family: inherit;
+}
+
+/* 上传按钮：与发送按钮同高 */
+.tr-upload-btn {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 40px;
+    min-height: 40px;
+    padding: 0 10px;
+}
+
+.tr-upload-btn svg {
+    width: 16px;
+    height: 16px;
+}
+
+/* 已选文件提示 */
+.tr-file-chip {
+    align-self: flex-start;
+    max-width: 100%;
+    padding: 2px 8px;
+    border: 1px solid var(--bd);
+    border-radius: 999px;
+    background: var(--bg-s);
+    color: var(--tx-s);
+    font-size: 11px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* 会话头部工具条：允许换行，窄列不横向溢出 */
+.transcript-sessions > .card-header .header-actions {
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.transcript-sessions > .card-header .header-actions > * {
+    min-width: 0;
+}
+
+.transcript-sessions > .card-header select {
+    max-width: 100%;
+}
+
 /* 媒体占位符芯片 */
 .tr-token {
     display: inline-block;
@@ -1578,8 +1677,7 @@ audio.tr-media {
     }
 
     .tr-session-search {
-        flex: 1 1 100%;
-        width: 100%;
+        flex: 1 1 60%;
     }
 
     /* message_id 独占一行 */

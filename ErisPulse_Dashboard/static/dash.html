@@ -28,7 +28,7 @@
         </script>
         <link
             rel="stylesheet"
-            href="/Dashboard/static/res/vendor/codemirror/lib/codemirror.min.css?v=219"
+            href="/Dashboard/static/res/vendor/codemirror/lib/codemirror.min.css?v=220"
         />
         <link
             rel="stylesheet"
@@ -38,33 +38,33 @@
             rel="stylesheet"
             href="/Dashboard/static/res/vendor/codemirror/addon/hint/show-hint.min.css"
         />
-        <link rel="stylesheet" href="/Dashboard/static/css/base.css?v=219" />
-        <link rel="stylesheet" href="/Dashboard/static/css/layout.css?v=219" />
-        <link rel="stylesheet" href="/Dashboard/static/css/components.css?v=219" />
-        <link rel="stylesheet" href="/Dashboard/static/css/palette.css?v=219" />
-        <link rel="stylesheet" href="/Dashboard/static/css/ep-components.css?v=219" />
-        <link rel="stylesheet" href="/Dashboard/static/css/dashboard.css?v=219" />
-        <link rel="stylesheet" href="/Dashboard/static/css/events.css?v=219" />
-        <link rel="stylesheet" href="/Dashboard/static/css/transcript.css?v=219" />
-        <link rel="stylesheet" href="/Dashboard/static/css/bots.css?v=219" />
-        <link rel="stylesheet" href="/Dashboard/static/css/store.css?v=219" />
-        <link rel="stylesheet" href="/Dashboard/static/css/config.css?v=219" />
-        <link rel="stylesheet" href="/Dashboard/static/css/modules.css?v=219" />
-        <link rel="stylesheet" href="/Dashboard/static/css/logs.css?v=219" />
-        <link rel="stylesheet" href="/Dashboard/static/css/api-routes.css?v=219" />
-        <link rel="stylesheet" href="/Dashboard/static/css/permissions.css?v=219" />
-        <link rel="stylesheet" href="/Dashboard/static/css/files.css?v=219" />
-        <link rel="stylesheet" href="/Dashboard/static/css/framework.css?v=219" />
-        <link rel="stylesheet" href="/Dashboard/static/css/cluster.css?v=219" />
-        <link rel="stylesheet" href="/Dashboard/static/css/topology.css?v=219" />
-        <link rel="stylesheet" href="/Dashboard/static/css/ep-subnav.css?v=219" />
-        <link rel="stylesheet" href="/Dashboard/static/css/settings.css?v=219" />
-        <link rel="stylesheet" href="/Dashboard/static/css/login.css?v=219" />
-        <link rel="stylesheet" href="/Dashboard/static/css/overrides.css?v=219" />
-        <link rel="stylesheet" href="/Dashboard/static/css/feedback.css?v=219" />
+        <link rel="stylesheet" href="/Dashboard/static/css/base.css?v=220" />
+        <link rel="stylesheet" href="/Dashboard/static/css/layout.css?v=220" />
+        <link rel="stylesheet" href="/Dashboard/static/css/components.css?v=220" />
+        <link rel="stylesheet" href="/Dashboard/static/css/palette.css?v=220" />
+        <link rel="stylesheet" href="/Dashboard/static/css/ep-components.css?v=220" />
+        <link rel="stylesheet" href="/Dashboard/static/css/dashboard.css?v=220" />
+        <link rel="stylesheet" href="/Dashboard/static/css/events.css?v=220" />
+        <link rel="stylesheet" href="/Dashboard/static/css/transcript.css?v=220" />
+        <link rel="stylesheet" href="/Dashboard/static/css/bots.css?v=220" />
+        <link rel="stylesheet" href="/Dashboard/static/css/store.css?v=220" />
+        <link rel="stylesheet" href="/Dashboard/static/css/config.css?v=220" />
+        <link rel="stylesheet" href="/Dashboard/static/css/modules.css?v=220" />
+        <link rel="stylesheet" href="/Dashboard/static/css/logs.css?v=220" />
+        <link rel="stylesheet" href="/Dashboard/static/css/api-routes.css?v=220" />
+        <link rel="stylesheet" href="/Dashboard/static/css/permissions.css?v=220" />
+        <link rel="stylesheet" href="/Dashboard/static/css/files.css?v=220" />
+        <link rel="stylesheet" href="/Dashboard/static/css/framework.css?v=220" />
+        <link rel="stylesheet" href="/Dashboard/static/css/cluster.css?v=220" />
+        <link rel="stylesheet" href="/Dashboard/static/css/topology.css?v=220" />
+        <link rel="stylesheet" href="/Dashboard/static/css/ep-subnav.css?v=220" />
+        <link rel="stylesheet" href="/Dashboard/static/css/settings.css?v=220" />
+        <link rel="stylesheet" href="/Dashboard/static/css/login.css?v=220" />
+        <link rel="stylesheet" href="/Dashboard/static/css/overrides.css?v=220" />
+        <link rel="stylesheet" href="/Dashboard/static/css/feedback.css?v=220" />
 
-                <script src="/Dashboard/static/res/vendor/marked/marked.min.js?v=219"></script>
-                                <script src="/Dashboard/static/res/vendor/purify.min.js?v=219"></script>
+                <script src="/Dashboard/static/res/vendor/marked/marked.min.js?v=220"></script>
+                                <script src="/Dashboard/static/res/vendor/purify.min.js?v=220"></script>
     </head>
 
     <body>
@@ -2090,52 +2090,26 @@
                                                 placeholder=""
                                                 oninput="onTranscriptSessionSearch(this.value)"
                                             />
-                                            <select
-                                                id="trTypeFilter"
-                                                onchange="onTranscriptTypeFilter(this.value)"
-                                                data-i18n-title="transcript_filter_type"
+                                            <button
+                                                class="btn-icon tr-filter-btn"
+                                                id="trFilterBtn"
+                                                onclick="toggleTranscriptFilters()"
+                                                data-i18n-title="transcript_filters"
                                                 title=""
                                             >
-                                                <option
-                                                    value=""
-                                                    data-i18n-option="transcript_filter_all"
-                                                ></option>
-                                                <option
-                                                    value="private"
-                                                    data-i18n-option="session_private"
-                                                ></option>
-                                                <option
-                                                    value="group"
-                                                    data-i18n-option="session_group"
-                                                ></option>
-                                                <option
-                                                    value="channel"
-                                                    data-i18n-option="session_channel"
-                                                ></option>
-                                            </select>
-                                            <select
-                                                id="trPlatformFilter"
-                                                onchange="onTranscriptPlatformFilter(this.value)"
-                                                data-i18n-title="transcript_filter_platform"
-                                                title=""
-                                            ></select>
-                                            <select
-                                                id="trHours"
-                                                onchange="onTranscriptHoursChange(this.value)"
-                                            >
-                                                <option
-                                                    value="24"
-                                                    data-i18n-option="transcript_window_24h"
-                                                ></option>
-                                                <option
-                                                    value="72"
-                                                    data-i18n-option="transcript_window_72h"
-                                                ></option>
-                                                <option
-                                                    value="168"
-                                                    data-i18n-option="transcript_window_7d"
-                                                ></option>
-                                            </select>
+                                                <svg
+                                                    viewBox="0 0 24 24"
+                                                    fill="none"
+                                                    stroke="currentColor"
+                                                    stroke-width="2"
+                                                    stroke-linecap="round"
+                                                    stroke-linejoin="round"
+                                                >
+                                                    <line x1="4" y1="7" x2="20" y2="7" />
+                                                    <line x1="7" y1="12" x2="17" y2="12" />
+                                                    <line x1="10" y1="17" x2="14" y2="17" />
+                                                </svg>
+                                            </button>
                                             <button
                                                 class="btn-icon"
                                                 onclick="loadTranscriptSessions()"
@@ -2150,15 +2124,43 @@
                                                     stroke-linecap="round"
                                                     stroke-linejoin="round"
                                                 >
-                                                    <polyline
-                                                        points="23 4 23 10 17 10"
-                                                    />
+                                                    <polyline points="23 4 23 10 17 10" />
                                                     <path
                                                         d="M20.49 15a9 9 0 11-2.12-9.36L23 10"
                                                     />
                                                 </svg>
                                             </button>
                                         </div>
+                                    </div>
+                                    <div class="tr-filters" id="trFilters" style="display: none">
+                                        <select
+                                            class="tr-select"
+                                            id="trTypeFilter"
+                                            onchange="onTranscriptTypeFilter(this.value)"
+                                            data-i18n-title="transcript_filter_type"
+                                            title=""
+                                        >
+                                            <option value="" data-i18n-option="transcript_filter_all"></option>
+                                            <option value="private" data-i18n-option="session_private"></option>
+                                            <option value="group" data-i18n-option="session_group"></option>
+                                            <option value="channel" data-i18n-option="session_channel"></option>
+                                        </select>
+                                        <select
+                                            class="tr-select"
+                                            id="trPlatformFilter"
+                                            onchange="onTranscriptPlatformFilter(this.value)"
+                                            data-i18n-title="transcript_filter_platform"
+                                            title=""
+                                        ></select>
+                                        <select
+                                            class="tr-select"
+                                            id="trHours"
+                                            onchange="onTranscriptHoursChange(this.value)"
+                                        >
+                                            <option value="24" data-i18n-option="transcript_window_24h"></option>
+                                            <option value="72" data-i18n-option="transcript_window_72h"></option>
+                                            <option value="168" data-i18n-option="transcript_window_7d"></option>
+                                        </select>
                                     </div>
                                     <div
                                         class="transcript-session-list"
@@ -2613,6 +2615,27 @@
                                                     oninput="autoGrowTranscriptComposer(this)"
                                                 ></textarea>
                                                 <button
+                                                    class="btn btn-secondary tr-upload-btn"
+                                                    id="trUploadBtn"
+                                                    onclick="pickTranscriptBigFile()"
+                                                    data-i18n-title="transcript_pick_file"
+                                                    title=""
+                                                    style="display: none"
+                                                >
+                                                    <svg
+                                                        viewBox="0 0 24 24"
+                                                        fill="none"
+                                                        stroke="currentColor"
+                                                        stroke-width="2"
+                                                        stroke-linecap="round"
+                                                        stroke-linejoin="round"
+                                                    >
+                                                        <path
+                                                            d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"
+                                                        />
+                                                    </svg>
+                                                </button>
+                                                <button
                                                     class="btn btn-primary tr-send-btn"
                                                     onclick="sendTranscriptMessage()"
                                                     data-i18n-title="transcript_send"
@@ -2638,6 +2661,11 @@
                                                     </svg>
                                                 </button>
                                             </div>
+                                            <div
+                                                class="tr-file-chip"
+                                                id="trFileChip"
+                                                style="display: none"
+                                            ></div>
                                             <div
                                                 class="tr-result"
                                                 id="trSendResult"
@@ -6904,7 +6932,7 @@
                 </div>
             </div>
         </div>
-        <script src="/Dashboard/static/js/core/lazy-assets.js?v=219"></script>
-        <script type="module" src="/Dashboard/static/js/main.js?v=219"></script>
+        <script src="/Dashboard/static/js/core/lazy-assets.js?v=220"></script>
+        <script type="module" src="/Dashboard/static/js/main.js?v=220"></script>
     </body>
 </html>

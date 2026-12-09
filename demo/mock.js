@@ -660,6 +660,12 @@ var _FRAMEWORK_VERSIONS = ["2.12.2", "2.12.1", "2.12.0", "2.11.2", "2.11.1", "2.
         { name: 'Location', standard: true, args: [{ name: 'latitude', type: 'number', required: true }, { name: 'longitude', type: 'number', required: true }, { name: 'title', type: 'string', required: false, default: '' }, { name: 'content', type: 'string', required: false, default: '' }] },
         { name: 'Raw_ob12', standard: true, args: [{ name: 'message', type: 'json', required: true }] }
     ];
+    var _dslYunhuSends = _dslSendMethods.concat([
+        { name: 'Stream', standard: false, args: [
+            { name: 'content_type', type: 'string', required: true },
+            { name: 'content_generator', type: 'stream', required: true }
+        ] }
+    ]);
     var _dslApiActions = [
         { name: 'get_self_info', group: 'user', danger: false, args: [] },
         { name: 'get_user_info', group: 'user', danger: false, args: [{ name: 'user_id', type: 'string', required: true }] },
@@ -700,6 +706,7 @@ var _FRAMEWORK_VERSIONS = ["2.12.2", "2.12.1", "2.12.0", "2.11.2", "2.11.1", "2.
         var accounts = _dslAccounts[platform] || [];
         var sends = _dslSendMethods.slice();
         if (platform === 'Telegram') sends.push({ name: 'Sticker', standard: false, args: [{ name: 'file_id', type: 'string', required: true }] });
+        if (platform === 'Yunhu') sends = _dslYunhuSends;
         return _json({
             platform: platform,
             available: !platform || accounts.length > 0,

@@ -28,6 +28,7 @@ var _trSessionQuery = ""; // 会话列表搜索词
 var _trEvFilter = "all"; // 事件标签的类型过滤
 var _trLastSendBody = null; // 最近一次发送请求体（失败重试用）
 var _trApiElapsed = 0; // 动作调用计时器 id
+var _TR_MAX_UPLOAD = 8 * 1024 * 1024; // 单文件上限（base64 后仍在请求体可接受范围）
 var _trPendingScrollEid = ""; // 搜索跳转待定位的消息 event_id
 var _trTypeFilter = ""; // 会话类型过滤（private / group / channel）
 var _trPlatformFilter = ""; // 会话平台过滤
@@ -49,6 +50,14 @@ var _TR_API_GROUPS = [
 
 function _trEl(id) {
   return document.getElementById(id);
+}
+
+// 统一走面板组件库下拉（EP.enhanceSelect 幂等；未加载时保留原生 select）
+function _trEnhanceSelect(sel) {
+  if (!sel || !window.EP || typeof EP.enhanceSelect !== "function") return;
+  try {
+    EP.enhanceSelect(sel);
+  } catch (e) {}
 }
 
 // 相对时间（复用全局 just_now / time_ago / never 文案）
@@ -133,6 +142,7 @@ export function transcriptOpenSession(sessionKey) {
 export function onTranscriptHoursChange(value) {
   var h = parseInt(value, 10);
   _trHours = isNaN(h) ? 24 : h;
+  _trUpdateFilterDot();
   loadTranscriptSessions();
 }
 
@@ -158,15 +168,35 @@ function _trRenderPlatformFilter() {
         );
       })
       .join("");
+  _trEnhanceSelect(sel);
+}
+
+export function toggleTranscriptFilters() {
+  var box = _trEl("trFilters");
+  if (!box) return;
+  box.style.display = box.style.display === "none" ? "" : "none";
+  _trUpdateFilterDot();
+}
+
+// 筛选按钮显示激活点（类型 / 平台 / 时间窗非默认）
+function _trUpdateFilterDot() {
+  var btn = _trEl("trFilterBtn");
+  if (!btn) return;
+  btn.classList.toggle(
+    "has-filter",
+    !!(_trTypeFilter || _trPlatformFilter) || _trHours !== 24
+  );
 }
 
 export function onTranscriptTypeFilter(value) {
   _trTypeFilter = String(value || "");
+  _trUpdateFilterDot();
   _trRenderSessionList();
 }
 
 export function onTranscriptPlatformFilter(value) {
   _trPlatformFilter = String(value || "");
+  _trUpdateFilterDot();
   _trRenderSessionList();
 }
 
@@ -1395,6 +1425,7 @@ function _trRenderComposer() {
       })
       .join("");
     // 显隐打在容器上；原生 select 由组件库替换
+    _trEnhanceSelect(sel);
     var selWrap = _trEl("trSendMethodWrap");
     if (selWrap) selWrap.style.display = methods.length ? "" : "none";
   }
@@ -1426,6 +1457,7 @@ function _trRenderComposer() {
           );
         })
         .join("");
+    _trEnhanceSelect(acc);
     var accWrap = _trEl("trAccountWrap");
     if (accWrap) accWrap.style.display = accts.length ? "" : "none";
   }
@@ -1469,11 +1501,78 @@ function _trComposerArg() {
 
 function _trArgInputHtml(a, value) {
   // 值一律按字符串提交，由后端按声明的类型还原
+  if (a.type === "stream") {
+    return (
+      '<textarea class="fw-input tr-arg-stream" data-arg="' +
+      esc(a.name) +
+      '" placeholder="' +
+      esc(_trArgLabel(a)) +
+      '">' +
+      esc(value == null ? "" : value) +
+      "</textarea>"
+    );
+  }
+  var isFile = _trIsFileArg(a);
   return (
+    '<span class="tr-arg-row">' +
     '<input class="fw-input" type="' + (a.type === "number" ? "number" : "text") + '"' +
     ' step="any" data-arg="' + esc(a.name) + '" value="' + esc(value == null ? "" : value) + '"' +
-    ' placeholder="' + esc(_trArgLabel(a)) + '">'
+    ' placeholder="' + esc(_trArgLabel(a)) + '">' +
+    (isFile
+      ? '<button type="button" class="btn btn-secondary btn-xs tr-arg-file" onclick="pickTranscriptFile(\'' +
+        esc(a.name) +
+        "')\">" +
+        esc(t("transcript_pick_file")) +
+        "</button>"
+      : "") +
+    "</span>"
   );
+}
+
+// 文件类参数：文件/图片/语音/视频方法的地址参数
+function _trIsFileArg(a) {
+  if (a.type !== "string") return false;
+  if (a.name === "file" || a.name === "url" || a.name === "path") return true;
+  return ["Image", "Voice", "Video", "File"].indexOf(_trMethod) !== -1 && a.required;
+}
+
+// 大输入框承载文件参数时的上传入口
+export function pickTranscriptBigFile() {
+  var input = _trEl("trComposerInput");
+  var arg = input ? input.getAttribute("data-arg") : "";
+  if (arg) pickTranscriptFile(arg);
+}
+
+// 选择本地文件 → base64:// 填入参数（OneBot12 file 字段支持 base64 前缀）
+export function pickTranscriptFile(argName) {
+  var inp = document.createElement("input");
+  inp.type = "file";
+  inp.onchange = function () {
+    var f = inp.files && inp.files[0];
+    if (!f) return;
+    if (f.size > _TR_MAX_UPLOAD) {
+      toast(t("transcript_file_too_large").replace("{x}", Math.round(_TR_MAX_UPLOAD / 1048576)), "er");
+      return;
+    }
+    var reader = new FileReader();
+    reader.onload = function () {
+      var b64 = String(reader.result || "");
+      var comma = b64.indexOf(",");
+      if (comma >= 0) b64 = b64.slice(comma + 1);
+      var val = "base64://" + b64;
+      var box = _trEl("transcriptComposer");
+      var target = box.querySelector('[data-arg="' + argName + '"]');
+      if (target) target.value = val;
+      var chip = _trEl("trFileChip");
+      if (chip) {
+        chip.style.display = "";
+        chip.textContent = f.name + " · " + Math.round(f.size / 1024) + "KB";
+      }
+      toast(t("transcript_file_ready").replace("{x}", f.name), "ok");
+    };
+    reader.readAsDataURL(f);
+  };
+  inp.click();
 }
 
 function _trRenderSendArgs() {
@@ -1488,6 +1587,8 @@ function _trRenderSendArgs() {
     box.innerHTML = "";
     input.style.display = "";
     input.setAttribute("data-arg", big.name);
+    var upBtn = _trEl("trUploadBtn");
+    if (upBtn) upBtn.style.display = _trIsFileArg(big) ? "" : "none";
     input.placeholder = usable
       ? big.type === "json"
         ? t("transcript_json_ph")
@@ -1498,6 +1599,8 @@ function _trRenderSendArgs() {
   } else {
     input.style.display = "none";
     input.removeAttribute("data-arg");
+    var upBtn2 = _trEl("trUploadBtn");
+    if (upBtn2) upBtn2.style.display = "none";
     // 同一方法重渲染（刷新 / 发送后能力重载）时保留已填内容，不冲掉正在输入的值
     var keep = {};
     box.querySelectorAll("[data-arg]").forEach(function (el) {
@@ -1650,6 +1753,7 @@ async function _trSendBody(body) {
       input.value = "";
       autoGrowTranscriptComposer(input);
     }
+    _trClearFileArgs();
   }
   // 发送后延迟刷新消息流
   setTimeout(loadTranscriptMessages, 600);
@@ -1719,6 +1823,20 @@ export function openTranscriptResultDetail() {
       }
     );
   });
+}
+
+function _trClearFileArgs() {
+  var box = _trEl("transcriptComposer");
+  if (box) {
+    box.querySelectorAll("[data-arg]").forEach(function (el) {
+      if (el.value && el.value.indexOf("base64://") === 0) el.value = "";
+    });
+  }
+  var chip = _trEl("trFileChip");
+  if (chip) {
+    chip.style.display = "none";
+    chip.textContent = "";
+  }
 }
 
 export function retryTranscriptSend() {
@@ -1823,6 +1941,7 @@ export function fillTranscriptApiPanel(cap) {
         );
       })
       .join("");
+  _trEnhanceSelect(accSel);
   var accWrap = ov.querySelector("[data-api-account-wrap]");
   if (accWrap) accWrap.style.display = accts.length ? "" : "none";
 
@@ -1887,7 +2006,11 @@ function _trRenderApiSelect(st, actions) {
         .join("") +
       "</optgroup>";
   });
-  if (select) select.innerHTML = html || '<option value="">' + esc(t("transcript_api_select_action")) + "</option>";
+  if (select) {
+    select.innerHTML =
+      html || '<option value="">' + esc(t("transcript_api_select_action")) + "</option>";
+    _trEnhanceSelect(select);
+  }
 }
 
 export function renderTranscriptApiList() {
