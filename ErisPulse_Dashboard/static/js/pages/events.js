@@ -590,7 +590,7 @@ export function removeOptionalField(btn) {
 
 export async function loadMessageSegmentTypes() {
   const d = await api("/api/builder/segments");
-  window._builderSegmentsLoaded = true; // 失败也算就位：预填流程据此判定可以收尾
+  window._builderSegmentsLoaded = true;
   if (!d) return;
 
   window.messageSegmentTypes = d;
@@ -650,8 +650,7 @@ function applyBuilderPrefill() {
     detailSel.value = want;
     builderState.detailType = want;
   }
-  // 默认补一条文本段：桌面端光标直接落在文本框；窄屏滚到要编辑的文本框（会话信息紧挨其上），
-  // 不自动聚焦——免得拉起键盘
+  // 默认补一条文本段：桌面聚焦文本框，窄屏滚动到文本框
   var segBox = document.getElementById("messageSegments");
   var segTypes =
     (window.messageSegmentTypes && window.messageSegmentTypes.standard_segments) || [];
@@ -659,13 +658,13 @@ function applyBuilderPrefill() {
     addMessageSegment();
     var firstInput = segBox.querySelector("input");
     if (window.matchMedia("(min-width: 861px)").matches) {
-      if (firstInput) firstInput.focus({ preventScroll: true }); // 不带动页面滚动，工具条留在视野里
+      if (firstInput) firstInput.focus({ preventScroll: true });
     } else if (firstInput) {
       firstInput.scrollIntoView({ block: "center" });
     }
   }
   updateEventPreview();
-  if (!window._builderSegmentsLoaded) return; // 消息段类型未就位：initEventBuilder 末尾会再应用一次
+  if (!window._builderSegmentsLoaded) return; // 消息段类型未就位：稍后再应用
   ctx.applied = true;
   window.builderPrefill = null;
   toast(t("builder_prefilled"), "ok");

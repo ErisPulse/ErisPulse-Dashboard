@@ -723,7 +723,42 @@
     flex: 1;
 }
 
+/* 手机：数据表折叠为卡片（td 带 data-label） */
+@media (max-width: 768px) {
+    .st-data-table thead {
+        display: none;
+    }
+
+    .st-data-table tbody tr {
+        display: block;
+        border: 1px solid var(--bd);
+        border-radius: var(--radius-md);
+        margin: 0 0 10px;
+        padding: 4px 0;
+    }
+
+    .st-data-table tbody tr:last-child {
+        margin-bottom: 0;
+    }
+
+    .st-data-table tbody td {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        border: none;
+        padding: 6px 12px;
+    }
+
+    .st-data-table tbody td::before {
+        content: attr(data-label);
+        color: var(--tx-t);
+        font-size: 12px;
+        flex-shrink: 0;
+    }
+}
+
 /* 数据表：sticky 表头 + 行 hover（与 route-table 同手法） */
+
 .st-data-scroll {
     max-height: 55vh;
     overflow: auto;

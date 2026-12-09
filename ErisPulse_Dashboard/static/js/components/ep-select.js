@@ -45,8 +45,7 @@ EP._needsEnhance = function (s) {
   return !s.dataset.epEnhanced;
 };;
 
-// 浮层可用视口：fixed 定位坐标以布局视口为准，但移动端软键盘弹出时视觉视口
-// 会变矮——纵向可用区按 visualViewport 裁，横向仍按布局视口（缩放平移不接管）
+// 纵向可用区按 visualViewport，横向按布局视口
 EP._viewport = function () {
   var vv = window.visualViewport;
   if (!vv) return { left: 0, right: window.innerWidth, top: 0, bottom: window.innerHeight };
@@ -62,7 +61,7 @@ EP.positionList = function (el, anchor, maxH) {
   var rc = anchor.getBoundingClientRect();
   var vp = EP._viewport();
   var margin = 8;
-  // 量内容自然尺寸前先归零定位与限高：否则会量到上一次摆放后的尺寸
+  // 测量前归零上一次的定位与限高
   var prevVis = el.style.visibility;
   el.style.visibility = "hidden";
   el.style.display = "block";
@@ -95,8 +94,7 @@ EP.positionList = function (el, anchor, maxH) {
   el.style.width = width + "px";
   el.style.maxWidth = maxW + "px";
   el.style.maxHeight = maxH2 + "px";
-  // 向上翻转按"底边贴住触发器"定位：内容是矮菜单时，按 maxHeight 算顶边会把
-  // 它浮到半屏之上（曾复现：触发器 y=725、菜单高 106、却被放到 y=461）
+  // 向上翻转：bottom 定位，底边贴住触发器
   if (flipUp) {
     el.style.top = "auto";
     el.style.bottom = window.innerHeight - rc.top + 4 + "px";
@@ -639,9 +637,7 @@ window.addEventListener(
   true,
 );;
 
-// 展开中的菜单跟随触发器：滚动 / 旋转 / 键盘都有事件可依，但 textarea 自增高、
-// 图片加载、卡片布局动画等挪动触发器时没有任何事件——打开期间每 120ms 比对一次
-// 触发器矩形，变了就重排（只在有菜单展开时运行，全部收起即停）
+// 展开中的菜单每 120ms 比对触发器矩形，变化时重排；无展开菜单时停止
 EP._openMenus = function () {
   var out = [];
   EP._enhanced.forEach(function (api) {

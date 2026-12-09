@@ -118,7 +118,7 @@ export function go(name, el, opts) {
     strip.innerHTML = '<span class="pl-label">' + (iconTitle || name) + "</span>";
     page.appendChild(strip);
   }
-  var minDelay = new Promise(function (r) { setTimeout(r, 800); });
+  var minDelay = new Promise(function (r) { setTimeout(r, 160); });
 
   const loaders = {
     dashboard: function () {
@@ -205,6 +205,7 @@ export function _ensurePageBody(pageEl) {
   var movables = [];
   Array.prototype.forEach.call(pageEl.children, function (el) {
     if (el.classList.contains("page-title") || el.classList.contains("page-desc")) return;
+    if (el.classList.contains("page-head-actions")) return; // 页头动作槽留在外壳
     if (el.classList.contains("page-loader-strip")) return; // 绝对定位装饰，留在外壳
     movables.push(el);
   });
@@ -221,9 +222,7 @@ export function _ensurePageBody(pageEl) {
   }
 }
 
-// 启动时给所有页面包上 .page-body（幂等）。HTML 里自带 active 的默认首页不经过
-// go()（applyDefaultPageOnLogin 对 dashboard 直接返回），此前它没有滚动容器，
-// 内容被 .page 的 overflow:hidden 裁掉——首页无法滚动/鼠标滚轮失效。
+// 启动时给所有 .page 包上 .page-body（幂等）。HTML 自带 active 的默认首页不经过 go()。
 export function ensureAllPageBodies() {
   document.querySelectorAll(".page").forEach(function (p) {
     _ensurePageBody(p);

@@ -1514,8 +1514,7 @@ html[data-scrollbar="hidden"] .CodeMirror-hscrollbar::-webkit-scrollbar {
     }
 }
 
-/* iOS 刘海/底部手势条：滚动内容底部留出 safe-area
-   （外壳固定后页面不整体滚动，留白落在 .page-body 的滚动内容末尾） */
+/* iOS 底部安全区：落在 .page-body 滚动内容末尾 */
 @media (max-width: 1023px) {
     .page > .page-body {
         padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));

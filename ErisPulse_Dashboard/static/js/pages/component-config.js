@@ -212,10 +212,75 @@ export async function loadAdapterConfigDetail(platform) {
   html += "</div>";
 
   container.innerHTML = html;
+  cfgAttachFilter(
+    container,
+    "adapter:" + platform,
+    '<div class="fw-section"><div class="fw-section-title">' + t("adapter_global_config") + "</div>",
+  );
 
   if (d.has_accounts) {
     loadAdapterAccounts(platform);
   }
+}
+
+// 配置字段筛选：输入框插入到第一个 section 之前，行按 label / 描述 / 键名过滤；
+// 输入与各 section 折叠态分别记忆在 localStorage
+export function cfgAttachFilter(container, storeKey, firstSectionHtml) {
+  if (!container) return;
+  var saved = "";
+  var collapsed = [];
+  try {
+    saved = localStorage.getItem("ep_cfg_filter_" + storeKey) || "";
+    collapsed = JSON.parse(localStorage.getItem("ep_cfg_collapsed_" + storeKey) || "[]");
+  } catch (e) {}
+  var input = document.createElement("input");
+  input.type = "text";
+  input.className = "ep-search cfg-filter";
+  input.placeholder = t("cfg_search_ph");
+  input.value = saved;
+  input.oninput = function () {
+    try {
+      localStorage.setItem("ep_cfg_filter_" + storeKey, this.value);
+    } catch (e) {}
+    cfgApplyFilter(container, this.value);
+  };
+  var first = container.querySelector(".fw-section");
+  if (first) container.insertBefore(input, first);
+  cfgApplyFilter(container, saved);
+  container.querySelectorAll(".fw-section").forEach(function (sec) {
+    var title = sec.querySelector(".fw-section-title");
+    if (!title) return;
+    var key = title.textContent.trim();
+    if (collapsed.indexOf(key) !== -1) sec.classList.add("fw-collapsed");
+    title.style.cursor = "pointer";
+    title.onclick = function () {
+      sec.classList.toggle("fw-collapsed");
+      var set = [];
+      container.querySelectorAll(".fw-section.fw-collapsed").forEach(function (x) {
+        var k = x.querySelector(".fw-section-title");
+        if (k) set.push(k.textContent.trim());
+      });
+      try {
+        localStorage.setItem("ep_cfg_collapsed_" + storeKey, JSON.stringify(set));
+      } catch (e) {}
+    };
+  });
+}
+
+export function cfgApplyFilter(container, query) {
+  var q = String(query || "").trim().toLowerCase();
+  container.querySelectorAll(".fw-section").forEach(function (sec) {
+    var visible = 0;
+    sec.querySelectorAll(".fw-row").forEach(function (rowEl) {
+      var hit = !q || rowEl.textContent.toLowerCase().indexOf(q) !== -1;
+      rowEl.style.display = hit ? "" : "none";
+      if (hit) visible++;
+    });
+    var title = sec.querySelector(".fw-section-title");
+    var show = !q || visible > 0;
+    sec.style.display = show ? "" : "none";
+    if (title) title.style.display = "";
+  });
 }
 
 export function renderAdapterSchemaFields(fields, values, keyPrefix, opts) {

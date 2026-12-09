@@ -21,6 +21,8 @@
     var _wsTimer = null;
 
     var NOW = Date.now() / 1000;
+    // 时间漂移：定时器里重算 NOW，长开的演示页相对时间不会停住
+    setInterval(function () { NOW = Date.now() / 1000; }, 30000);
     var START_TIME = NOW - (3 * 86400 + 7 * 3600 + 42 * 60);
 
     function _r(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
@@ -541,8 +543,7 @@ var _FRAMEWORK_VERSIONS = ["2.12.2", "2.12.1", "2.12.0", "2.11.2", "2.11.1", "2.
             { id: 'key_viewer', name: '只读密钥', role: 'viewer', enabled: true, value_masked: 'epk_9X****Aq', pages: ['dashboard', 'bots'] }
         ] });
     };
-    // ── 会话收件箱：按真实会话键（platform:detail_type:target_id）造数；
-    //    长目标 ID / 长事件 ID 用于暴露窄屏下的溢出回归 ──
+    // ── 会话收件箱：会话键 platform:detail_type:target_id ──
     var _trBots = { SnowLuma: ['bot_001', 'bot_002'], Yunhu: ['bot_001', 'bot_002'], Telegram: ['bot_001'], Discord: ['bot_001'] };
     var _trDefs = [
         { platform: 'SnowLuma', detail_type: 'group', target_id: '630821131', users: ['小雪', '阿澈', 'Luna', '逐风'], texts: ['今晚开黑吗', '/weather 上海', '哈哈哈哈哈', '有人看过新番吗', '/help', '这个机器人怎么用'] },
@@ -551,6 +552,7 @@ var _FRAMEWORK_VERSIONS = ["2.12.2", "2.12.1", "2.12.0", "2.11.2", "2.11.1", "2.
         { platform: 'Telegram', detail_type: 'private', target_id: '6012345678', users: ['Alex'], texts: ['hello bot', '/ping'] },
         { platform: 'Discord', detail_type: 'channel', target_id: '112233445566778899', users: ['kaede', 'rin'], texts: ['anyone here?', '/help'] }
     ];
+    function _trNow() { return NOW; }
     function _trMid(i) { return 'message:mid:' + ('0000000000000000' + (i * 7919 + 1234567).toString(16)).slice(-16); }
     function _trKey(def) { return def.platform + ':' + def.detail_type + ':' + def.target_id; }
     var _trMsgs = {};
@@ -603,13 +605,31 @@ var _FRAMEWORK_VERSIONS = ["2.12.2", "2.12.1", "2.12.0", "2.11.2", "2.11.1", "2.
         return _json({ supported: true, session: session, n: n, messages: msgs.slice(-n) });
     };
     API_MAP['/api/transcript/info'] = function () { return _json({ supported: true, enabled: true, max_per_session: 200, ttl_hours: 24, overridden: false }); };
+    var _trNames = {};
+    _trDefs.forEach(function (def, i) { _trNames[_trKey(def)] = ['深夜开黑群', '星野', '周报群', 'Alex', '闲聊频道'][i] || ''; });
+    API_MAP['/api/transcript/names'] = function (opts, url) {
+        var keys = (_qs(url, 'sessions', '') || '').split(',').filter(Boolean);
+        var out = {};
+        keys.forEach(function (k) { if (_trNames[k]) out[k] = _trNames[k]; });
+        return _json({ names: out });
+    };
     API_MAP['/api/transcript/retention'] = function () { return _json({ supported: true, retention: { max_per_session: 200, ttl_hours: 24 } }); };
     API_MAP['/api/transcript/sessions'] = function (opts, url) {
         var hours = parseFloat(_qs(url, 'hours', '24'));
+        var q = (_qs(url, 'q', '') || '').toLowerCase();
         var sessions = _trDefs.map(function (def) {
             var msgs = _trMsgs[_trKey(def)];
             var last = msgs[msgs.length - 1] || {};
-            return { session_key: _trKey(def), platform: def.platform, detail_type: def.detail_type, target_id: def.target_id, count: msgs.length, last_ts: last.ts || 0, summary: last.text || '', last_role: last.role || '' };
+            var item = { session_key: _trKey(def), platform: def.platform, detail_type: def.detail_type, target_id: def.target_id, count: msgs.length, last_ts: last.ts || 0, summary: last.text || '', last_role: last.role || '' };
+            if (q) {
+                item.matches = msgs.filter(function (m) {
+                    var mid = (m.meta && m.meta.message_id) || '';
+                    return (m.event_id + ' ' + mid + ' ' + (m.text || '')).toLowerCase().indexOf(q) !== -1;
+                }).slice(0, 20).map(function (m) {
+                    return { event_id: m.event_id, message_id: (m.meta && m.meta.message_id) || '', ts: m.ts, preview: m.text || '' };
+                });
+            }
+            return item;
         }).filter(function (s) { return s.last_ts >= NOW - hours * 3600; });
         return _json({ supported: true, hours: hours, sessions: sessions });
     };
@@ -630,8 +650,7 @@ var _FRAMEWORK_VERSIONS = ["2.12.2", "2.12.1", "2.12.0", "2.11.2", "2.11.1", "2.
         _trMsgs[b.session] = [];
         return _json({ success: true, removed: removed });
     };
-    // ── 出站 DSL：清单按后端签名自省的结果造形（标准发送方法 + 标准动作）；
-    //    Telegram 追加平台扩展方法，演示"框架有、清单里就有" ──
+    // ── 出站 DSL：标准发送方法 + 标准动作 ──
     var _dslSendMethods = [
         { name: 'Text', standard: true, args: [{ name: 'text', type: 'string', required: true }] },
         { name: 'Image', standard: true, args: [{ name: 'file', type: 'string', required: true }] },
@@ -888,8 +907,7 @@ var _FRAMEWORK_VERSIONS = ["2.12.2", "2.12.1", "2.12.0", "2.11.2", "2.11.1", "2.
         return _json({ success: true, token: tk });
     };
 
-    // 事件构建器：校验口径同后端 _api_builder_validate（必填字段 + 10 位时间戳）；
-    // 提交后事件进入事件流，演示"构建 → 注入 → 事件流可见"的闭环
+    // 事件构建器：校验口径同后端 _api_builder_validate
     API_MAP['/api/builder/validate'] = function (opts) {
         var b = {}; try { b = JSON.parse((opts && opts.body) || '{}'); } catch (e) {}
         var required = { message: ['message', 'alt_message', 'user_id'], notice: ['user_id'], request: ['user_id', 'comment'], meta: [] }[b.type];
@@ -1567,8 +1585,7 @@ var _FRAMEWORK_VERSIONS = ["2.12.2", "2.12.1", "2.12.0", "2.11.2", "2.11.1", "2.
             if (init && init.method === 'PUT' && matchPath.indexOf('/api/commands/') === 0) {
                 return _json({ success: true });
             }
-            // 精确匹配优先，再退最长前缀：按注册顺序做前缀匹配会让先注册的
-            // /api/transcript 抢走 /api/transcript/info 等子路由（收件箱恒为"未启用"）
+            // 精确匹配优先，其次最长前缀
             var handler = API_MAP[matchPath] || null;
             if (!handler) {
                 var best = '';
@@ -1604,6 +1621,11 @@ var _FRAMEWORK_VERSIONS = ["2.12.2", "2.12.1", "2.12.0", "2.11.2", "2.11.1", "2.
             var typeRoll = Math.random();
             if (typeRoll < 0.55) {
                 var ev = { id: 'evt_' + _r(10000, 99999), time: Date.now() / 1000, type: 'message', detail_type: _pick(['private', 'group']), platform: _pick(['qq', 'telegram', 'discord', 'kook']), sub_type: '', self_id: 'bot_001', user_id: _pick(USERS), group_id: '', alt_message: _pick(MSGS) };
+                // 同步落进演示收件箱：选中的首会话滚动出"真实"消息
+                var liveKey = _trDefs[0] ? _trDefs[0].platform + ':group:' + _trDefs[0].target_id : '';
+                if (ev.group_id === '') { ev.platform = 'SnowLuma'; ev.detail_type = 'group'; ev.group_id = '630821131'; }
+                var list0 = _trMsgs[liveKey] = _trMsgs[liveKey] || [];
+                list0.push({ session_key: liveKey, event_id: 'evt_live_' + _r(10000, 99999), role: 'user', sender: ev.user_id, text: ev.alt_message, meta: { nickname: _pick(['小雪', '阿澈', 'Luna', '逐风']), self_id: 'bot_001' }, ts: Date.now() / 1000 });
                 self.onmessage({ data: JSON.stringify({ type: 'event', data: ev }) });
             } else if (typeRoll < 0.7) {
                 var ev2 = { id: 'evt_' + _r(10000, 99999), time: Date.now() / 1000, type: 'notice', detail_type: _pick(NOTICE_TYPES), platform: _pick(ADAPTERS), sub_type: '', self_id: 'bot_001', user_id: '', group_id: '', alt_message: '' };

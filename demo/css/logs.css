@@ -855,10 +855,18 @@
         max-height: calc(100vh - 240px);
     }
 
+    /* 手机：审计行折叠为两列，详情整行下移 */
     .audit-row {
         grid-template-columns: 1fr auto;
         grid-template-rows: auto auto;
         row-gap: 4px;
+        padding: 10px 12px;
+        font-size: 12px;
+    }
+
+    .audit-row > * {
+        min-width: 0;
+        overflow-wrap: anywhere;
     }
 
     .audit-row .chip.audit-action-chip {

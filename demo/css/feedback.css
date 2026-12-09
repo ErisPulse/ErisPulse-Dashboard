@@ -1,0 +1,178 @@
+/* ErisPulse Dashboard – feedback（点击反馈）
+   按下态、请求期间的忙碌指示、用户请求进度条、错误详情弹窗 */
+
+/* ========== 按下态 ========== */
+.btn:active,
+.btn-icon:active,
+.view-btn:active,
+.pkg-tab:active,
+.type-btn:active,
+.settings-nav-item:active,
+.aw-card:active,
+[role="button"]:active {
+    transform: scale(0.96);
+    transition-duration: 0.04s;
+}
+
+.btn-icon:active {
+    background: var(--accent-soft, color-mix(in srgb, var(--accent) 14%, transparent));
+    border-color: color-mix(in srgb, var(--accent) 30%, transparent);
+    color: var(--accent);
+}
+
+a.nav-item:active {
+    background: var(--accent-soft, color-mix(in srgb, var(--accent) 14%, transparent));
+    transform: scale(0.98);
+    transition-duration: 0.04s;
+}
+
+/* 触屏不应用悬停位移 */
+@media (hover: none) {
+    .btn:hover,
+    .btn-icon:hover,
+    .nav-item:hover,
+    .bot-card:hover,
+    .module-card:hover,
+    .store-card:hover {
+        transform: none;
+    }
+}
+
+/* ========== 页面入场 ========== */
+/* 覆盖各动画档位的入场时长 */
+.page.active {
+    animation-duration: 0.18s;
+}
+
+.page.active .page-title {
+    animation-duration: 0.26s;
+    animation-delay: 0s;
+}
+
+.page.active .page-desc {
+    animation-duration: 0.22s;
+    animation-delay: 0.03s;
+}
+
+.page.active .anim-in.stat-card,
+.page.active .anim-in.card {
+    animation-duration: 0.24s;
+    animation-delay: 0s;
+}
+
+.page.active .anim-in.list-row,
+.page.active .anim-in.ev-item,
+.page.active .anim-in.about-feature {
+    animation-duration: 0.2s;
+    animation-delay: 0s;
+}
+
+/* ========== 忙碌指示 ========== */
+.is-busy {
+    position: relative;
+    pointer-events: none;
+}
+
+.btn.is-busy {
+    color: transparent !important;
+}
+
+.btn.is-busy > *,
+.btn-icon.is-busy > svg {
+    visibility: hidden;
+}
+
+.btn.is-busy::after,
+.btn-icon.is-busy::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 14px;
+    height: 14px;
+    margin: -7px 0 0 -7px;
+    border: 2px solid color-mix(in srgb, var(--accent) 28%, transparent);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: ep-spin 0.7s linear infinite;
+}
+
+@keyframes ep-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* ========== 用户请求进度条 ========== */
+#epReqBar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 9000;
+    width: 0;
+    height: 2px;
+    background: var(--accent);
+    opacity: 0;
+    pointer-events: none;
+    transition: width 5s cubic-bezier(0.1, 0.55, 0.3, 1), opacity 0.2s ease;
+}
+
+#epReqBar.ep-show {
+    opacity: 1;
+}
+
+#epReqBar.ep-done {
+    opacity: 0;
+    transition: width 0.15s ease-out, opacity 0.25s ease 0.15s;
+}
+
+/* ========== 可点击的错误 toast ========== */
+.toast.toast-clickable {
+    cursor: pointer;
+    padding-right: 30px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='9 18 15 12 9 6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+    background-size: 14px;
+}
+
+/* ========== 错误详情弹窗 ========== */
+.fb-err {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    text-align: left;
+}
+
+.fb-err-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 12px;
+    color: var(--tx-s);
+}
+
+.fb-err-row code {
+    min-width: 0;
+    color: var(--tx-p);
+    font-family: var(--font-mono, "Cascadia Code", "Fira Code", Consolas, Monaco, monospace);
+    overflow-wrap: anywhere;
+    text-align: right;
+}
+
+.fb-err-body {
+    margin: 4px 0 0;
+    padding: 10px 12px;
+    max-height: 260px;
+    overflow: auto;
+    border: 1px solid var(--bd);
+    border-radius: var(--radius-sm);
+    background: var(--bg-s);
+    color: var(--tx-p);
+    font-size: 12px;
+    line-height: 1.55;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-family: var(--font-mono, "Cascadia Code", "Fira Code", Consolas, Monaco, monospace);
+}
