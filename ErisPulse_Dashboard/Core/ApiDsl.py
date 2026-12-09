@@ -1,7 +1,6 @@
 """ApiDslMixin：出站动作调用（SendDSL 发消息 / ApiDSL 标准动作）
 
-与「事件构建器」互补：构建器造入站事件（adapter.emit），本模块发出站动作——
-发出去的消息会回流成入站事件，收件箱与事件流里能看到，形成联调闭环。
+与事件构建器（adapter.emit 入站）互补，本模块为出站动作。
 
 所有调用都是**直通**：不拦截、不改写语义，权限与风控由框架（scope.actions）
 和平台适配器决定，标准响应原样透传给前端（结构见 api-response.md）。
@@ -319,13 +318,7 @@ def _bind_args(schema: list[dict], raw: Any, has_kwargs: bool) -> tuple[dict | N
 
 
 def _dsl_failed(payload: dict) -> JSONResponse:
-    """
-    适配器调用失败 / 超时的响应
-
-    HTTP 层本身正常，所以回 200 + ``success: false``：前端 ``api()`` 会丢弃
-    5xx 的响应体只弹通用「服务器错误」，适配器给出的真实原因（账号离线、
-    平台拒绝等）就传不到用户眼前。
-    """
+    """调用失败 / 超时的响应：200 + ``success: false``，失败原因随响应体返回"""
     return JSONResponse({"success": False, **payload})
 
 

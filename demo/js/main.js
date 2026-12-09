@@ -10,6 +10,7 @@ import * as m_components_modal from "./components/modal.js";
 import * as m_components_toast from "./components/toast.js";
 import * as m_components_popover from "./components/popover.js";
 import * as m_components_ep_select from "./components/ep-select.js";
+import * as m_components_feedback from "./components/feedback.js";
 import * as m_components_tabs from "./components/tabs.js";
 import * as m_components_subnav from "./components/subnav.js";
 import * as m_components_account_wizard from "./components/account-wizard.js";
@@ -58,6 +59,7 @@ const __namespaces = [
   m_components_toast,
   m_components_popover,
   m_components_ep_select,
+  m_components_feedback,
   m_components_tabs,
   m_components_subnav,
   m_components_account_wizard,
@@ -192,7 +194,7 @@ for (const ns of __namespaces) Object.assign(window, ns);
     const boot = () => {
       authed = true;
       document.querySelector(".app").classList.add("authed");
-      // 页面外壳：给每页包上唯一的滚动容器（默认首页不经 go()，必须在这里兜住）
+      // 包上各页的滚动容器
       if (typeof ensureAllPageBodies === "function") ensureAllPageBodies();
       // 只读密钥：隐藏无权导航项（页面级白名单）
       if (typeof applyNavGuard === "function") applyNavGuard();

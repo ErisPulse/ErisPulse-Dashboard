@@ -590,7 +590,16 @@ export async function loadStorageTableData() {
       empty.style.display = "none";
       body.innerHTML = rows
         .map(function (r) {
-          return "<tr>" + r.map(stCellHtml).join("") + "</tr>";
+          return (
+            "<tr>" +
+            r
+              .map(function (cell, ci) {
+                var label = cols[ci] ? ' data-label="' + esc(cols[ci]) + '"' : "";
+                return "<td" + label + ">" + stCellHtml(cell) + "</td>";
+              })
+              .join("") +
+            "</tr>"
+          );
         })
         .join("");
       pager.style.display = "flex";

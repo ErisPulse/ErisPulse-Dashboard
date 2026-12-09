@@ -300,6 +300,7 @@ export async function loadFrameworkConfig() {
     t("fw_add_field") +
     "</button></div>" +
     sections.map((s) => renderFwSection(s)).join("");
+  if (typeof cfgAttachFilter === "function") cfgAttachFilter(body, "framework");
   fwRefreshStorageDriver();
   loadFrameworkVersions();
 }

@@ -1,7 +1,8 @@
 // ErisPulse Dashboard – components/toast
 // 显隐只切 .show 类；位移动画在 CSS
 
-export function toast(msg, type) {
+// opts.onClick：提供时 toast 可点击（opts.title 为悬停提示），点击后立即消失
+export function toast(msg, type, opts) {
   const el = document.createElement("div");
   el.className =
     "toast" +
@@ -15,18 +16,27 @@ export function toast(msg, type) {
   // 读屏播报：错误即时打断（alert），其余排队播报（status）
   el.setAttribute("role", type === "er" ? "alert" : "status");
   el.textContent = msg;
+  var gone = false;
+  var dismiss = function () {
+    if (gone) return;
+    gone = true;
+    el.classList.remove("show");
+    setTimeout(() => el.remove(), 250);
+  };
+  if (opts && typeof opts.onClick === "function") {
+    el.classList.add("toast-clickable");
+    el.title = opts.title || "";
+    el.onclick = function () {
+      opts.onClick();
+      dismiss();
+    };
+  }
   document.body.appendChild(el);
   requestAnimationFrame(() => {
-    el.classList.add("show");
+    if (!gone) el.classList.add("show");
   });
-  // 错误文案常带原因（save_failed: ...），读得慢：错误停留 5s，其余 2.5s
-  setTimeout(
-    () => {
-      el.classList.remove("show");
-      setTimeout(() => el.remove(), 250);
-    },
-    type === "er" ? 5000 : 2500,
-  );
+  // 错误停留 5s，其余 2.5s
+  setTimeout(dismiss, type === "er" ? 5000 : 2500);
 }
 
 export function toastUndo(msg, undoFn) {

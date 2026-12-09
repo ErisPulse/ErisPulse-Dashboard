@@ -16,6 +16,39 @@ window.fetch = function (input, init) {
   return _realFetch.call(this, input, init);
 };;
 
+// 反馈钩子：feedback.js 求值后存在（请求生命周期 / 错误记录）
+function _fbStart() {
+  return typeof EP !== "undefined" && EP._fbReqStart ? EP._fbReqStart() : null;
+}
+
+function _fbEnd(rec) {
+  if (rec && typeof EP !== "undefined" && EP._fbReqEnd) EP._fbReqEnd(rec);
+}
+
+function _fbErr(status, body, path, opts, kind) {
+  if (typeof EP === "undefined" || !EP._fbHttpError) return null;
+  return EP._fbHttpError({
+    path: path,
+    method: (opts && opts.method) || "GET",
+    status: status,
+    body: body,
+    kind: kind || "http",
+  });
+}
+
+function _fbToast(entry, fallback) {
+  if (entry && typeof EP !== "undefined" && EP._fbErrorToast) EP._fbErrorToast(entry, fallback);
+  else toast(fallback, "er");
+}
+
+function _fbParse(text) {
+  try {
+    return JSON.parse(text);
+  } catch (e) {
+    return text;
+  }
+}
+
 export function api(path, opts) {
   const tk = localStorage.getItem(TK);
   const headers = {
@@ -24,8 +57,10 @@ export function api(path, opts) {
   };
   if (opts?.body && !(opts.body instanceof FormData))
     headers["Content-Type"] = "application/json";
+  var rec = _fbStart();
   return fetch(API + path, { ...opts, headers })
     .then((r) => {
+      _fbEnd(rec);
       if (r.status === 401) {
         authed = false;
         localStorage.removeItem(TK);
@@ -35,6 +70,7 @@ export function api(path, opts) {
       }
       if (r.status === 502) {
         return r.json().then((d) => {
+          _fbErr(r.status, d, path, opts);
           if (
             d &&
             d.error === "remote_unauthorized" &&
@@ -50,20 +86,31 @@ export function api(path, opts) {
         });
       }
       if (r.status >= 500) {
-        var now = Date.now();
-        if (now - _lastErrorToast > 5000) {
-          _lastErrorToast = now;
-          toast(t("server_error") + " (" + r.status + ")", "er");
-        }
-        return null;
+        return r.text()
+          .catch(() => "")
+          .then((text) => {
+            var entry = _fbErr(r.status, _fbParse(text), path, opts);
+            var now = Date.now();
+            if (now - _lastErrorToast > 5000) {
+              _lastErrorToast = now;
+              _fbToast(entry, t("server_error"));
+            }
+            return null;
+          });
       }
-      return r.json();
+      return r.json().then((d) => {
+        if (r.status >= 400) _fbErr(r.status, d, path, opts);
+        return d;
+      });
     })
     .catch((e) => {
+      _fbEnd(rec);
+      var entry = _fbErr(0, String((e && e.message) || e), path, opts, "network");
       var now = Date.now();
       if (now - _lastErrorToast > 5000) {
         _lastErrorToast = now;
-        toast(t("connection_error"), "er");
+        if (entry) EP._fbErrorToast(entry, t("connection_error"));
+        else toast(t("connection_error"), "er");
       }
       return null;
     });

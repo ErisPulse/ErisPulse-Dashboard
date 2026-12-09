@@ -881,6 +881,30 @@ code.ws-insp-val {
     margin-top: var(--page-gy);
 }
 
+/* 页头动作槽：固定在外壳内，与标题同排（PC 右对齐，窄屏换行到标题下方） */
+.page-head-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin: 0 var(--page-gx) 14px;
+}
+
+@media (min-width: 1024px) {
+    .page-head-actions {
+        position: absolute;
+        top: calc(var(--page-gy) + 4px);
+        right: var(--page-gx);
+        margin: 0;
+        max-width: calc(100% - var(--page-gx) * 2 - 320px);
+        justify-content: flex-end;
+    }
+
+    .page-head-actions .filter-bar {
+        margin-bottom: 0 !important;
+    }
+}
+
 /* 内容区：唯一滚动容器 */
 .page > .page-body {
     flex: 1;

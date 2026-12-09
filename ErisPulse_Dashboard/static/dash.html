@@ -28,7 +28,7 @@
         </script>
         <link
             rel="stylesheet"
-            href="/Dashboard/static/res/vendor/codemirror/lib/codemirror.min.css?v=216"
+            href="/Dashboard/static/res/vendor/codemirror/lib/codemirror.min.css?v=218"
         />
         <link
             rel="stylesheet"
@@ -38,32 +38,33 @@
             rel="stylesheet"
             href="/Dashboard/static/res/vendor/codemirror/addon/hint/show-hint.min.css"
         />
-        <link rel="stylesheet" href="/Dashboard/static/css/base.css?v=216" />
-        <link rel="stylesheet" href="/Dashboard/static/css/layout.css?v=216" />
-        <link rel="stylesheet" href="/Dashboard/static/css/components.css?v=216" />
-        <link rel="stylesheet" href="/Dashboard/static/css/palette.css?v=216" />
-        <link rel="stylesheet" href="/Dashboard/static/css/ep-components.css?v=216" />
-        <link rel="stylesheet" href="/Dashboard/static/css/dashboard.css?v=216" />
-        <link rel="stylesheet" href="/Dashboard/static/css/events.css?v=216" />
-        <link rel="stylesheet" href="/Dashboard/static/css/transcript.css?v=216" />
-        <link rel="stylesheet" href="/Dashboard/static/css/bots.css?v=216" />
-        <link rel="stylesheet" href="/Dashboard/static/css/store.css?v=216" />
-        <link rel="stylesheet" href="/Dashboard/static/css/config.css?v=216" />
-        <link rel="stylesheet" href="/Dashboard/static/css/modules.css?v=216" />
-        <link rel="stylesheet" href="/Dashboard/static/css/logs.css?v=216" />
-        <link rel="stylesheet" href="/Dashboard/static/css/api-routes.css?v=216" />
-        <link rel="stylesheet" href="/Dashboard/static/css/permissions.css?v=216" />
-        <link rel="stylesheet" href="/Dashboard/static/css/files.css?v=216" />
-        <link rel="stylesheet" href="/Dashboard/static/css/framework.css?v=216" />
-        <link rel="stylesheet" href="/Dashboard/static/css/cluster.css?v=216" />
-        <link rel="stylesheet" href="/Dashboard/static/css/topology.css?v=216" />
-        <link rel="stylesheet" href="/Dashboard/static/css/ep-subnav.css?v=216" />
-        <link rel="stylesheet" href="/Dashboard/static/css/settings.css?v=216" />
-        <link rel="stylesheet" href="/Dashboard/static/css/login.css?v=216" />
-        <link rel="stylesheet" href="/Dashboard/static/css/overrides.css?v=216" />
+        <link rel="stylesheet" href="/Dashboard/static/css/base.css?v=218" />
+        <link rel="stylesheet" href="/Dashboard/static/css/layout.css?v=218" />
+        <link rel="stylesheet" href="/Dashboard/static/css/components.css?v=218" />
+        <link rel="stylesheet" href="/Dashboard/static/css/palette.css?v=218" />
+        <link rel="stylesheet" href="/Dashboard/static/css/ep-components.css?v=218" />
+        <link rel="stylesheet" href="/Dashboard/static/css/dashboard.css?v=218" />
+        <link rel="stylesheet" href="/Dashboard/static/css/events.css?v=218" />
+        <link rel="stylesheet" href="/Dashboard/static/css/transcript.css?v=218" />
+        <link rel="stylesheet" href="/Dashboard/static/css/bots.css?v=218" />
+        <link rel="stylesheet" href="/Dashboard/static/css/store.css?v=218" />
+        <link rel="stylesheet" href="/Dashboard/static/css/config.css?v=218" />
+        <link rel="stylesheet" href="/Dashboard/static/css/modules.css?v=218" />
+        <link rel="stylesheet" href="/Dashboard/static/css/logs.css?v=218" />
+        <link rel="stylesheet" href="/Dashboard/static/css/api-routes.css?v=218" />
+        <link rel="stylesheet" href="/Dashboard/static/css/permissions.css?v=218" />
+        <link rel="stylesheet" href="/Dashboard/static/css/files.css?v=218" />
+        <link rel="stylesheet" href="/Dashboard/static/css/framework.css?v=218" />
+        <link rel="stylesheet" href="/Dashboard/static/css/cluster.css?v=218" />
+        <link rel="stylesheet" href="/Dashboard/static/css/topology.css?v=218" />
+        <link rel="stylesheet" href="/Dashboard/static/css/ep-subnav.css?v=218" />
+        <link rel="stylesheet" href="/Dashboard/static/css/settings.css?v=218" />
+        <link rel="stylesheet" href="/Dashboard/static/css/login.css?v=218" />
+        <link rel="stylesheet" href="/Dashboard/static/css/overrides.css?v=218" />
+        <link rel="stylesheet" href="/Dashboard/static/css/feedback.css?v=218" />
 
-                <script src="/Dashboard/static/res/vendor/marked/marked.min.js?v=216"></script>
-                                <script src="/Dashboard/static/res/vendor/purify.min.js?v=216"></script>
+                <script src="/Dashboard/static/res/vendor/marked/marked.min.js?v=218"></script>
+                                <script src="/Dashboard/static/res/vendor/purify.min.js?v=218"></script>
     </head>
 
     <body>
@@ -1390,6 +1391,7 @@
                     <div class="page" id="p-bots">
                         <h1 class="page-title" data-i18n="bots"></h1>
                         <p class="page-desc" data-i18n="bots_desc"></p>
+                        <div class="page-head-actions">
                         <div class="filter-bar" style="margin-bottom: 14px">
                             <input
                                 type="text"
@@ -1407,6 +1409,7 @@
                                 <option value="online" data-i18n-option="active"></option>
                                 <option value="offline" data-i18n-option="inactive"></option>
                             </select>
+                        </div>
                         </div>
                         <div id="botGrid" class="bot-grid"></div>
                     </div>
@@ -2079,6 +2082,14 @@
                                             >0</span
                                         >
                                         <div class="header-actions">
+                                            <input
+                                                type="text"
+                                                class="ep-search tr-session-search"
+                                                id="trSessionSearch"
+                                                data-i18n-placeholder="transcript_search_ph"
+                                                placeholder=""
+                                                oninput="onTranscriptSessionSearch(this.value)"
+                                            />
                                             <select
                                                 id="trHours"
                                                 onchange="onTranscriptHoursChange(this.value)"
@@ -6864,7 +6875,7 @@
                 </div>
             </div>
         </div>
-        <script src="/Dashboard/static/js/core/lazy-assets.js?v=216"></script>
-        <script type="module" src="/Dashboard/static/js/main.js?v=216"></script>
+        <script src="/Dashboard/static/js/core/lazy-assets.js?v=218"></script>
+        <script type="module" src="/Dashboard/static/js/main.js?v=218"></script>
     </body>
 </html>
