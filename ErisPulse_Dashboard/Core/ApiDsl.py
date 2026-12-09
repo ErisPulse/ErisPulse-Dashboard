@@ -11,8 +11,12 @@
 import asyncio
 import inspect
 import json
+import os
 import re
+import tempfile
+import time
 import types
+import uuid
 from typing import Any, Union, get_args, get_origin
 
 from fastapi import Request
@@ -22,6 +26,11 @@ from .Helpers import _CoreHelpers
 
 # 单次动作调用上限：适配器网络调用卡住时不拖死面板请求
 _CALL_TIMEOUT = 30.0
+
+# 上传配额：临时目录、单文件上限、保留时长（秒）
+_UPLOAD_DIR = os.path.join(tempfile.gettempdir(), "erispulse-dashboard-uploads")
+_UPLOAD_MAX_BYTES = 32 * 1024 * 1024
+_UPLOAD_TTL = 3600.0
 
 # SendDSL 内置标准发送方法（适配器只需实现 Raw_ob12 即全部可用）；
 # 作为清单排序基准，真实参数以类签名为准
@@ -387,6 +396,62 @@ class ApiDslMixin:
                 **lists,
             }
         )
+
+    # ════════════════ 附件上传（发给适配器的本地路径） ════════════════
+
+    async def _api_dsl_upload(self, request: Request) -> JSONResponse:
+        """
+        接收面板选择的文件，落盘为临时文件并返回路径
+
+        OB12 ``send-method-spec`` 把本地路径列为 file 参数的"必须接受"形态，
+        URL 为"必须"、bytes 为"必须"；面板与框架同进程，因此用本地路径最省
+        （不把二进制塞进 JSON，也不依赖适配器实现 base64 解析）。
+        """
+        try:
+            form = await request.form()
+        except Exception:
+            return JSONResponse({"error": "multipart form required"}, status_code=400)
+        up = form.get("file")
+        if up is None or not hasattr(up, "read"):
+            return JSONResponse({"error": "file is required"}, status_code=400)
+        data = await up.read()
+        if not data:
+            return JSONResponse({"error": "empty file"}, status_code=400)
+        if len(data) > _UPLOAD_MAX_BYTES:
+            return JSONResponse(
+                {"error": "file too large", "max": _UPLOAD_MAX_BYTES}, status_code=413
+            )
+        os.makedirs(_UPLOAD_DIR, exist_ok=True)
+        self._upload_sweep()
+        name = str(getattr(up, "filename", "") or "file")
+        ext = os.path.splitext(name)[1][:16]
+        path = os.path.join(_UPLOAD_DIR, uuid.uuid4().hex + ext)
+        with open(path, "wb") as f:
+            f.write(data)
+        return JSONResponse(
+            {
+                "success": True,
+                "path": path,
+                "name": name,
+                "size": len(data),
+                "mime": str(getattr(up, "content_type", "") or ""),
+            }
+        )
+
+    @staticmethod
+    def _upload_sweep() -> None:
+        """清理超过保留时长的临时附件（失败忽略）"""
+        now = time.time()
+        try:
+            for entry in os.listdir(_UPLOAD_DIR):
+                p = os.path.join(_UPLOAD_DIR, entry)
+                try:
+                    if now - os.path.getmtime(p) > _UPLOAD_TTL:
+                        os.remove(p)
+                except OSError:
+                    pass
+        except OSError:
+            pass
 
     # ════════════════ 发消息（SendDSL） ════════════════
 

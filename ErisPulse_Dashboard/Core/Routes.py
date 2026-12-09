@@ -316,6 +316,9 @@ class RoutesMixin:
             methods=["GET"],
         )
         r.register_http_route(
+            mn, "/api/dsl/upload", handler=self._api_dsl_upload, methods=["POST"]
+        )
+        r.register_http_route(
             mn, "/api/dsl/send", handler=self._api_dsl_send, methods=["POST"]
         )
         r.register_http_route(
