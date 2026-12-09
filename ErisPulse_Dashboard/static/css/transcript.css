@@ -972,12 +972,17 @@ audio.tr-media {
 .tr-mods-all {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
     min-height: 34px;
+    margin-left: auto;
     font-size: 12px;
     color: var(--tx-s);
     white-space: nowrap;
     cursor: pointer;
+}
+
+.tr-mods-all .switch {
+    flex-shrink: 0;
 }
 
 /* 非文本方法的具名参数表单（由能力清单的签名生成） */
