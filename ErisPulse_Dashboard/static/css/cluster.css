@@ -106,15 +106,6 @@
     color: var(--tx-t);
 }
 
-/* 选中项左侧指示条 */
-.node-dropdown-item.active::before {
-    content: "";
-    width: 2px;
-    align-self: stretch;
-    margin: -6px 0 -6px -10px;
-    border-radius: 2px;
-    background: var(--accent);
-}
 .node-dropdown-label {
     flex: 1;
     min-width: 0;
