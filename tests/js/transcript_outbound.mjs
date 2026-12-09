@@ -206,6 +206,9 @@ function makeEl(id, tag = "div") {
       if (n.startsWith("data-")) delete this.dataset[n.slice(5)];
       else delete this.attrs[n];
     },
+    hasAttribute(n) {
+      return this.getAttribute(n) !== null;
+    },
     hasAttr(n) {
       return this.getAttribute(n) !== null;
     },
@@ -231,6 +234,19 @@ function makeEl(id, tag = "div") {
       this.children.push(c);
       c.parentElement = this;
       return c;
+    },
+    closest(sel) {
+      let n = this;
+      while (n) {
+        if (compound(n, String(sel).trim())) return n;
+        n = n.parentElement;
+      }
+      return null;
+    },
+    insertAdjacentHTML(pos, html) {
+      const nodes = parseHtml(String(html), this);
+      if (pos === "beforeend") nodes.forEach((n) => this.children.push(n));
+      else nodes.forEach((n) => this.children.unshift(n));
     },
     remove() {
       // 与真实 DOM 一致：从父节点摘掉，之后不再被查询到
@@ -303,13 +319,23 @@ const body = makeEl("body", "body");
 globalThis.window = globalThis;
 globalThis.matchMedia = () => ({ matches: false });
 // events.js 经 core/utils.js 带入 core/i18n.js，导入时探测语言
-globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
+var _lsStore = {};
+globalThis.localStorage = {
+  getItem: (k) => (k in _lsStore ? _lsStore[k] : null),
+  setItem(k, v) { _lsStore[k] = String(v); },
+  removeItem(k) { delete _lsStore[k]; },
+};
 Object.defineProperty(globalThis, "navigator", { value: { language: "zh-CN" }, configurable: true });
+const docClickListeners = [];
+// 收件箱页（WS 增量按 .page.active 判断当前页）
+staticEl("p-transcript", "page active", "div");
 globalThis.document = {
   readyState: "complete",
   body,
   activeElement: null,
-  addEventListener() {},
+    addEventListener(type, fn) {
+      if (type === "click") docClickListeners.push(fn);
+    },
   removeEventListener() {},
   getElementById: (id) => el(id),
   createElement: (tag) => makeEl("", tag),
@@ -420,6 +446,13 @@ globalThis.api = async (url, opts) => {
           : [],
     };
   if (p === "/api/transcript/trace") return { supported: true, messages: [] };
+  if (p === "/api/transcript/names") {
+    var keys = (query(url).get("sessions") || "").split(",").filter(Boolean);
+    var fixed = { [GROUP]: "深夜开黑群", [PRIV]: "星野" };
+    var out = {};
+    keys.forEach((k) => { if (fixed[k]) out[k] = fixed[k]; });
+    return { names: out };
+  }
   if (p === "/api/dsl/capabilities") {
     const platform = query(url).get("platform");
     if (platform === "SnowLuma") return CAP;
@@ -459,7 +492,7 @@ check(
   "会话头部：平台 / 目标 / 完整会话键",
   same(
     el("transcriptCurHead").querySelectorAll("span").map((s) => s.textContent),
-    ["SnowLuma", "2954130853", "private · " + PRIV]
+    ["SnowLuma", "星野", "private · " + PRIV]
   ),
   headText()
 );
@@ -796,6 +829,10 @@ check(
 mod.closeTranscriptApiPanel();
 check("关闭面板：移除浮层并解除滚动锁", document.querySelector(".tr-api-ov") === null && body.classList.contains("modal-open") === false);
 
+// feedback.js（组件求值时执行，EP 挂在 window）
+await import(pathToFileURL(path.join(staticJs, "components", "feedback.js")).href);
+const EP = globalThis.EP;
+
 // ════════════════ 发送快捷键：桌面 Enter 发送，窄屏 Enter 换行 ════════════════
 mod.selectTranscriptSession(GROUP);
 await settle(12);
@@ -898,6 +935,137 @@ mod.toggleTranscriptMore();
 check("更多菜单：点击展开", el("transcriptMoreWrap").classList.contains("open"));
 mod.closeTranscriptMore();
 check("更多菜单：可关闭", el("transcriptMoreWrap").classList.contains("open") === false);
+
+// ════════════════ 本批新增：名称 / 搜索 / 过滤 / 重试 / 记忆 / WS 增量 / 面板先开后填 ════════════════
+mod.selectTranscriptSession(GROUP);
+await settle(14);
+check(
+  "会话名解析：列表与详情头显示群名",
+  el("transcriptSessionList").textContent.indexOf("深夜开黑群") >= 0 && headText().indexOf("深夜开黑群") >= 0,
+  headText()
+);
+const firstRowId = el("transcriptSessionList").querySelector(".tr-session-id");
+check(
+  "群名下方保留会话 ID",
+  !!firstRowId && firstRowId.textContent === el("transcriptSessionList").querySelector(".tr-session").getAttribute("data-key").split(":")[2],
+  firstRowId ? firstRowId.textContent : "none"
+);
+mod.onTranscriptSessionSearch("630");
+await settle(6);
+check("会话搜索：按 ID 过滤", el("transcriptSessionList").querySelectorAll(".tr-session").length === 1);
+mod.onTranscriptSessionSearch("nomatch");
+await settle(4);
+check("会话搜索：无结果空态", el("transcriptSessionList").textContent.indexOf("transcript_no_match") > -1);
+mod.onTranscriptSessionSearch("");
+await settle(4);
+
+// 事件类型过滤
+mod.switchTranscriptTab("events");
+await settle(14);
+mod.setTranscriptEvFilter("notice");
+await settle(6);
+check(
+  "事件过滤：只显示通知",
+  list().querySelectorAll(".tr-ev").length === 1 && list().querySelectorAll(".tr-ev")[0].textContent.indexOf("group_member_increase") > -1,
+  list().textContent
+);
+check("过滤芯片高亮", list().querySelector('[data-type="notice"]').classList.contains("active"));
+mod.setTranscriptEvFilter("all");
+await settle(4);
+check("过滤恢复全部", list().querySelectorAll(".tr-ev").length === 2);
+mod.switchTranscriptTab("msgs");
+await settle(8);
+
+// WS 增量：消息追加 + 事件追加
+const wsBefore = list().querySelectorAll(".tr-msg").length;
+mod._trWsEvent({ time: Math.floor(Date.now() / 1000) + 200, type: "message", detail_type: "group", platform: "SnowLuma", group_id: "630821131", user_id: "user_777", alt_message: "实时来的消息" });
+check(
+  "WS 增量：消息追加到消息流",
+  list().querySelectorAll(".tr-msg").length === wsBefore + 1 && list().textContent.indexOf("实时来的消息") >= 0,
+  list().textContent.slice(-120)
+);
+mod.switchTranscriptTab("events");
+await settle(10);
+const evBefore2 = list().querySelectorAll(".tr-ev").length;
+mod._trWsEvent({ time: Math.floor(Date.now() / 1000) + 200, type: "notice", detail_type: "group_member_decrease", platform: "SnowLuma", group_id: "630821131", user_id: "user_303", alt_message: "group_member_decrease" });
+check(
+  "WS 增量：事件追加到事件流",
+  list().querySelectorAll(".tr-ev").length === evBefore2 + 1 && list().textContent.indexOf("group_member_decrease") >= 0,
+  String(evBefore2) + "/" + list().querySelectorAll(".tr-ev").length
+);
+mod.switchTranscriptTab("msgs");
+await settle(8);
+
+// 失败重试
+sendResponder = () => ({ success: false, error: "boom" });
+mod.onTranscriptMethodChange("Text");
+input.value = "要重试的";
+toasts.length = 0;
+await mod.sendTranscriptMessage();
+await settle();
+const retryBtn = el("trSendResult").querySelector("[onclick]");
+check("失败结果框带重试按钮", !!retryBtn && retryBtn.textContent === "transcript_retry", retryBtn ? retryBtn.textContent : "none");
+const beforeRetry = posts("/api/dsl/send").length;
+sendResponder = null;
+await mod.retryTranscriptSend();
+await settle();
+check("重试：重发同一请求体并成功", posts("/api/dsl/send").length === beforeRetry + 1 && posts("/api/dsl/send").pop().body.args.text === "要重试的");
+input.value = "";
+timers.length = 0;
+
+// 记住发送方法 / 账号
+mod.onTranscriptMethodChange("Image");
+check("方法记忆写入 localStorage", _lsStore["ep_tr_method"] === "Image");
+mod.onTranscriptAccountChange("default");
+check("账号记忆写入 localStorage", _lsStore["ep_tr_account"] === "default");
+mod.selectTranscriptSession(GROUP);
+await settle(14);
+check("重开会话：恢复记忆的方法", el("trSendMethod").value === "Image", el("trSendMethod").value);
+mod.onTranscriptMethodChange("Text");
+mod.onTranscriptAccountChange("");
+timers.length = 0;
+
+// 日期分隔线（stub 消息跨两天）
+mod.selectTranscriptSession(GROUP);
+await settle(12);
+check("消息流带日期分隔线", list().querySelectorAll(".tr-date").length >= 1, String(list().querySelectorAll(".tr-date").length));
+
+// API 面板先开后填：不 await，先断言同步可见的浮层
+const apiOpening = mod.openTranscriptApiPanel();
+const ov2 = document.querySelector(".tr-api-ov");
+check(
+  "面板先开：浮层同步可见、清单仍为空",
+  !!ov2 && ov2.querySelector("[data-api-list]").querySelectorAll(".tr-api-item").length === 0,
+  ov2 ? String(ov2.querySelector("[data-api-list]").querySelectorAll(".tr-api-item").length) : "no-ov"
+);
+await apiOpening;
+await settle(16);
+check("能力到位：清单填充并选中默认动作", ov2.querySelector("[data-api-list]").querySelectorAll(".tr-api-item").length >= 4 && ov2.querySelector("[data-api-action] .chip-pr").textContent === "get_group_info");
+// 调用计时：hint 在执行后显示耗时文本
+ov2.querySelector("[data-api-account]").value = "";
+await mod.runTranscriptApi();
+await settle();
+check("调用完成：hint 恢复成功文案", ov2.querySelector("[data-api-hint]").textContent === "transcript_call_ok");
+mod.closeTranscriptApiPanel();
+
+// 反馈组件：忙碌指示与错误详情
+const fbBtn = makeEl("", "button");
+fbBtn.className = "btn";
+document.body.appendChild(fbBtn);
+docClickListeners.forEach((fn) => fn({ target: fbBtn, key: "" }));
+check("EP 反馈组件就绪", typeof EP._fbReqStart === "function" && typeof EP._fbHttpError === "function" && typeof EP.showErrorDetail === "function");
+const rec = EP._fbReqStart();
+check("点击归属：记录到被点击控件", !!rec && rec.owner === fbBtn, JSON.stringify({ has: !!rec, owner: rec && rec.owner === fbBtn }));
+timers.splice(0).forEach((fn) => fn()); // 越过 80ms 显示阈值
+check("点击归属：请求开始后标记忙碌", fbBtn.classList.contains("is-busy"));
+EP._fbReqEnd(rec);
+timers.splice(0).forEach((fn) => fn());
+check("请求结束：忙碌解除", fbBtn.classList.contains("is-busy") === false);
+const entry = EP._fbHttpError({ path: "/api/x", method: "GET", status: 502, body: { error: "disk full" } });
+check("错误记录：带原因与状态", EP._fbErrorReason(entry) === "disk full" && entry.status === 502);
+toasts.length = 0;
+EP._fbErrorToast(entry, t("server_error"));
+check("错误 toast：展示适配器原因", toasts.length === 1 && toasts[0][0].indexOf("disk full") > -1 && toasts[0][1] === "er", JSON.stringify(toasts));
 
 console.log(JSON.stringify({ ok: failures.length === 0, checks, failures: failures.slice(0, 25) }));
 process.exit(failures.length === 0 ? 0 : 1);
