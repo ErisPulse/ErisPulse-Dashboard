@@ -195,12 +195,43 @@ class _FakeSdk:
 
 
 class _Main(dsl.ApiDslMixin):
-    def __init__(self, adapter=None):
+    def __init__(self, adapter=None, transcript=None):
         self.sdk = _FakeSdk(adapter)
         self.audit = []
+        self._tr = transcript
+        if transcript is not None:
+            self.sdk.transcript = transcript
 
     def _add_audit_log(self, action, detail="", request=None):
         self.audit.append((action, detail))
+
+    def _get_transcript(self):
+        return self._tr
+
+    async def _call_transcript(self, method, *args, **kwargs):
+        result = method(*args, **kwargs)
+        if hasattr(result, "__await__"):
+            result = await result
+        return result
+
+
+class _FakeTranscript:
+    """与 SDK TranscriptManager 同形的记录器（get / append / enabled）"""
+
+    def __init__(self, rows=None, enabled=True):
+        self.enabled = enabled
+        self.rows = list(rows or [])
+        self.appended = []
+
+    def get(self, session, n=20):
+        return [dict(r) for r in self.rows[-n:]]
+
+    def append(self, session, role, text, event_id="", sender="", meta=None):
+        self.rows.append({"session_key": session, "role": role, "text": text, "ts": __import__("time").time()})
+        self.appended.append(
+            {"session": session, "role": role, "text": text, "event_id": event_id, "sender": sender, "meta": meta}
+        )
+        return True
 
 
 class _Request:
@@ -334,6 +365,56 @@ class TestSend:
         call = adapter.calls[0]
         assert call["target_type"] == "group" and call["target_id"] == "1"
         assert call["account"] is None and call["at"] == [] and call["at_all"] is False
+
+    def test_outbound_recorded_under_request_session(self, fake_bases):
+        """私聊按接收侧键入库：发送侧 detail_type 是 user，收件箱会话键是 private"""
+        adapter = _FakeAdapter("Demo")
+        tr = _FakeTranscript()
+        m = _Main(adapter, tr)
+        data = _json(_run(m._api_dsl_send(_Request({"session": "Demo:private:42", "method": "Text", "args": {"text": "hi"}}))))
+        assert data["success"] is True
+        assert len(tr.appended) == 1
+        rec = tr.appended[0]
+        assert rec["session"] == "Demo:private:42"
+        assert rec["role"] == "bot" and rec["text"] == "hi"
+        # 标准响应里的 message_id 落 meta，气泡上可据此引用
+        assert rec["meta"]["message_id"] == data["result"]["message_id"]
+        assert rec["meta"]["module"] == "Dashboard"
+
+    def test_outbound_duplicate_text_within_window_skipped(self, fake_bases):
+        adapter = _FakeAdapter("Demo")
+        tr = _FakeTranscript()
+        m = _Main(adapter, tr)
+        body = {"session": "Demo:group:1", "method": "Text", "args": {"text": "same"}}
+        _run(m._api_dsl_send(_Request(body)))
+        _run(m._api_dsl_send(_Request(body)))
+        assert len(tr.appended) == 1
+
+    def test_outbound_recorded_for_media_without_text(self, fake_bases):
+        adapter = _FakeAdapter("Demo")
+        tr = _FakeTranscript()
+        m = _Main(adapter, tr)
+        _run(
+            m._api_dsl_send(
+                _Request({"session": "Demo:group:1", "method": "Image", "args": {"file": "/tmp/a.png"}})
+            )
+        )
+        assert tr.appended and tr.appended[0]["text"] == "/tmp/a.png"
+
+    def test_outbound_skipped_when_transcript_disabled(self, fake_bases):
+        adapter = _FakeAdapter("Demo")
+        tr = _FakeTranscript(enabled=False)
+        m = _Main(adapter, tr)
+        _run(m._api_dsl_send(_Request({"session": "Demo:group:1", "method": "Text", "args": {"text": "x"}})))
+        assert tr.appended == []
+
+    def test_outbound_not_recorded_on_failure(self, fake_bases):
+        adapter = _FakeAdapter("Demo", fail={"Text": "boom"})
+        tr = _FakeTranscript()
+        m = _Main(adapter, tr)
+        data = _json(_run(m._api_dsl_send(_Request({"session": "Demo:group:1", "method": "Text", "args": {"text": "x"}}))))
+        assert data["success"] is False
+        assert tr.appended == []
 
     @pytest.mark.parametrize("method", ["At", "AtAll", "Reply", "To", "Using", "__init__", "list_sends", "Nope"])
     def test_chain_or_unknown_method_rejected(self, fake_bases, method):
