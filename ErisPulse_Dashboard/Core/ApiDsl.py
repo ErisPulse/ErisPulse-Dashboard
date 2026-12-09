@@ -414,6 +414,9 @@ class ApiDslMixin:
             if fresh:
                 return
         meta = {"module": "Dashboard"}
+        if account_id:
+            # 收件箱按 bot 分会话：出站记录带上发送账号，落进该 bot 的会话
+            meta["self_id"] = str(account_id)
         mid = self._dsl_message_id(result)
         if mid:
             meta["message_id"] = mid
