@@ -571,7 +571,11 @@ var _FRAMEWORK_VERSIONS = ["2.12.2", "2.12.1", "2.12.0", "2.11.2", "2.11.1", "2.
                 meta: Object.assign(
                     { nickname: isBot ? def.platform + 'Bot' : def.users[i % def.users.length], self_id: bot, message_id: _trMid(i + si * 10) },
                     // 第 2 条消息演示媒体描述渲染（框架 meta.media 约定）
-                    i === 1 ? { media: [{ type: 'image', url: 'res/adapter_logo/onebot.png', name: 'demo.png' }] } : {}
+                    i === 1
+                        ? { media: [{ type: 'image', url: 'res/adapter_logo/onebot.png', name: 'demo.png' }] }
+                        : i === 2
+                          ? { media: [{ type: 'image', file_id: 'fid_demo_' + si, name: 'via-file-id.png' }] }
+                          : {}
                 ),
                 ts: NOW - (n - i) * 421
             });
@@ -719,6 +723,11 @@ var _FRAMEWORK_VERSIONS = ["2.12.2", "2.12.1", "2.12.0", "2.11.2", "2.11.1", "2.
             send_methods: accounts.length ? sends : [],
             api_actions: accounts.length ? _dslApiActions : []
         });
+    };
+    API_MAP['/api/dsl/file'] = function (opts, url) {
+        var fid = _qs(url, 'file_id', '');
+        if (!fid) return _json({ success: false, error: 'file_id required' });
+        return _json({ success: true, file_id: fid, name: 'demo.png', url: 'res/adapter_logo/onebot.png', path: '' });
     };
     API_MAP['/api/dsl/upload'] = function () {
         return _json({ success: true, path: '/tmp/erispulse-dashboard-uploads/demo-' + _r(1000, 9999) + '.bin', name: 'demo.bin', size: 1024, mime: 'application/octet-stream' });

@@ -453,6 +453,52 @@ class ApiDslMixin:
         except OSError:
             pass
 
+    async def _api_dsl_file(self, request: Request) -> JSONResponse:
+        """
+        解析 OB12 文件资源引用（``file_id`` → ``url`` / ``path``）
+
+        ``GET /api/dsl/file?platform=&file_id=&type=url``。适配器未实现
+        ``get_file``（返回 10002）或超时时回 200 + ``success:false``，
+        由前端回落到媒体自带的 url / 占位符。
+        """
+        platform = str(request.query_params.get("platform") or "").strip()
+        file_id = str(request.query_params.get("file_id") or "").strip()
+        kind = str(request.query_params.get("type") or "url").strip() or "url"
+        if not platform or not file_id:
+            return JSONResponse({"error": "platform and file_id are required"}, status_code=400)
+        if kind not in ("url", "path"):
+            return JSONResponse({"error": "type must be url or path"}, status_code=400)
+        adapter = self._dsl_adapter(platform)
+        if adapter is None:
+            return JSONResponse(
+                {"error": "adapter not available", "platform": platform}, status_code=404
+            )
+        try:
+            resp = await asyncio.wait_for(
+                adapter.Api.get_file(file_id, kind), _CALL_TIMEOUT
+            )
+        except asyncio.TimeoutError:
+            return _dsl_failed({"error": "get_file timed out", "file_id": file_id})
+        except Exception as e:
+            return _dsl_failed({"error": str(e) or e.__class__.__name__, "file_id": file_id})
+        data = (resp or {}).get("data") if isinstance(resp, dict) else None
+        if not isinstance(resp, dict) or resp.get("status") != "ok" or not isinstance(data, dict):
+            return _dsl_failed(
+                {
+                    "error": (resp or {}).get("message") or "get_file unsupported",
+                    "retcode": (resp or {}).get("retcode"),
+                    "file_id": file_id,
+                }
+            )
+        out = {
+            "success": True,
+            "file_id": file_id,
+            "name": data.get("name") or "",
+            "url": data.get("url") or "",
+            "path": data.get("path") or "",
+        }
+        return JSONResponse(out)
+
     # ════════════════ 发消息（SendDSL） ════════════════
 
     async def _api_dsl_send(self, request: Request) -> JSONResponse:

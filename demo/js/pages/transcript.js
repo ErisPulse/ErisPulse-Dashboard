@@ -701,30 +701,93 @@ function _trRenderSegments(arr) {
 }
 
 // meta.media 描述（框架可选提供）：[{type, url, name, size}]，仅渲染 http(s)/data 地址
-function _trRenderMediaList(list) {
+function _trRenderMediaList(list, platform) {
   var out = "";
   for (var i = 0; i < list.length; i++) {
     var m = list[i];
     if (!m || typeof m !== "object") continue;
     var type = String(m.type || "").toLowerCase();
-    if (type === "image" || type === "sticker" || type === "emoji") {
-      out += _trImgHtml(m.url || m.file);
-    } else if (type === "audio" || type === "voice" || type === "record") {
-      out += _trMediaHtml(m, "audio", "语音");
-    } else if (type === "video") {
-      out += _trMediaHtml(m, "video", "视频");
-    } else {
-      var name = String(m.name || m.filename || "");
-      out += _trPh(name ? "文件 " + name : "文件");
+    var kind =
+      type === "audio" || type === "voice" || type === "record"
+        ? "audio"
+        : type === "video"
+          ? "video"
+          : type === "image" || type === "sticker" || type === "emoji"
+            ? "image"
+            : "file";
+    var src = m.url || m.file || "";
+    var hasSrc = /^(https?:\/\/|data:image\/)/i.test(String(src));
+    if (hasSrc) {
+      out +=
+        kind === "image"
+          ? _trImgHtml(src)
+          : kind === "file"
+            ? _trMediaFileHtml(m)
+            : _trMediaHtml({ url: src }, kind, kind === "audio" ? "语音" : "视频");
+      continue;
     }
+    if (m.file_id) {
+      // 仅给 file_id：先占位，渲染结束后按需向适配器解析
+      out +=
+        '<span class="tr-media-ref" data-file-id="' +
+        esc(String(m.file_id)) +
+        '" data-kind="' +
+        kind +
+        '" data-platform="' +
+        esc(platform || "") +
+        '" data-name="' +
+        esc(String(m.name || "")) +
+        '">' +
+        esc(kind === "image" ? "[图片]" : kind === "audio" ? "[语音]" : kind === "video" ? "[视频]" : "[文件]") +
+        "</span>";
+      continue;
+    }
+    out += kind === "file" ? _trMediaFileHtml(m) : _trPh(kind === "image" ? "图片" : kind === "audio" ? "语音" : "视频");
   }
   return out;
 }
 
+function _trMediaFileHtml(m) {
+  var name = String(m.name || m.filename || "");
+  return _trPh(name ? "文件 " + name : "文件");
+}
+
+// file_id → url/path（适配器实现 get_file 时可用，否则保留占位）
+async function _trResolveMediaRefs(rootEl) {
+  if (!rootEl) return;
+  var refs = rootEl.querySelectorAll(".tr-media-ref");
+  for (var i = 0; i < refs.length; i++) {
+    var el = refs[i];
+    var fid = el.getAttribute("data-file-id");
+    var platform = el.getAttribute("data-platform") || _trSplitKey(_trCurSession).platform;
+    if (!fid || !platform) continue;
+    var d = await api(
+      "/api/dsl/file?platform=" +
+        encodeURIComponent(platform) +
+        "&file_id=" +
+        encodeURIComponent(fid) +
+        "&type=url"
+    );
+    if (!d || !d.success || !d.url) continue;
+    var kind = el.getAttribute("data-kind");
+    var html =
+      kind === "image"
+        ? _trImgHtml(d.url)
+        : kind === "file"
+          ? '<a class="tr-file-link" href="' +
+            esc(d.url) +
+            '" target="_blank" rel="noopener noreferrer">' +
+            esc(d.name || el.getAttribute("data-name") || d.url) +
+            "</a>"
+          : _trMediaHtml({ url: d.url }, kind, kind === "audio" ? "语音" : "视频");
+    el.outerHTML = html;
+  }
+}
+
 // 主入口：meta.media 描述优先；否则按形态归一渲染消息文本
-export function _trFormatMessageText(raw, meta) {
+export function _trFormatMessageText(raw, meta, platform) {
   if (meta && Array.isArray(meta.media) && meta.media.length) {
-    return _trRenderMediaList(meta.media);
+    return _trRenderMediaList(meta.media, platform);
   }
   var text = raw == null ? "" : String(raw);
   if (!text) return "";
@@ -1055,7 +1118,7 @@ function _trRenderMsgList(listEl, msgs) {
         ? '<div class="tr-sender">' + esc(sender) + "</div>"
         : "") +
       '<div class="tr-text">' +
-      _trFormatMessageText(m.text, meta) +
+      _trFormatMessageText(m.text, meta, k.platform) +
       "</div>" +
       '<div class="tr-meta">' +
       "<span>" +
@@ -1074,6 +1137,7 @@ function _trRenderMsgList(listEl, msgs) {
       "</div>";
   }
   listEl.innerHTML = html;
+  _trResolveMediaRefs(listEl);
   // 聊天语义：新消息沉底；搜索跳转时定位到目标并高亮
   if (_trPendingScrollEid) {
     var target = null;
