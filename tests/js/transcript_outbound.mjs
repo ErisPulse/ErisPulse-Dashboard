@@ -586,11 +586,11 @@ check(
 check("发送成功：提示带消息 ID", same(lastToast(), ["transcript_sent_with_id", "ok"]), JSON.stringify(lastToast()));
 check("发送成功：文本输入框清空", input.value === "");
 check(
-  "发送结果框展示标准响应",
-  el("trSendResult").style.display === "" && el("trSendResult").textContent.indexOf("mid_1") >= 0 && el("trSendResult").textContent.indexOf('"retcode": 0') >= 0,
-  el("trSendResult").textContent.slice(0, 120)
+  "结果条：绿色状态 + 成功文案",
+  el("trSendResult").className.indexOf("is-ok") >= 0 && el("trSendResult").textContent.indexOf("transcript_call_ok") >= 0,
+  el("trSendResult").className + " | " + el("trSendResult").textContent.slice(0, 60)
 );
-check("发送结果框带折叠与关闭按钮", el("trSendResult").querySelector(".tr-result-toggle") && el("trSendResult").querySelector(".tr-result-close"));
+check("结果条：可点开详情 + 关闭按钮", el("trSendResult").querySelector(".tr-result-open") && el("trSendResult").querySelector(".tr-result-close"));
 const fetchBefore = gets("/api/transcript").length;
 timers.pop()();
 await settle(8);
@@ -636,7 +636,7 @@ toasts.length = 0;
 await mod.sendTranscriptMessage();
 await settle();
 check("平台返回 failed：提示平台给出的原因", toasts.some((x) => x[0] === "transcript_send_failed" && x[1] === "er"), JSON.stringify(toasts));
-check("平台返回 failed：结果框带平台原因与 retcode", el("trSendResult").textContent.indexOf("removed from group") >= 0 && el("trSendResult").textContent.indexOf("1400") >= 0);
+check("平台返回 failed：结果条带原因并标红", el("trSendResult").className.indexOf("is-err") >= 0 && el("trSendResult").textContent.indexOf("removed from group") >= 0, el("trSendResult").textContent);
 sendResponder = null;
 input.value = "";
 timers.length = 0;
@@ -1003,8 +1003,8 @@ input.value = "要重试的";
 toasts.length = 0;
 await mod.sendTranscriptMessage();
 await settle();
-const retryBtn = el("trSendResult").querySelector("[onclick]");
-check("失败结果框带重试按钮", !!retryBtn && retryBtn.textContent === "transcript_retry", retryBtn ? retryBtn.textContent : "none");
+const retryBtn = el("trSendResult").querySelector(".tr-result-retry");
+check("失败结果条带重试按钮", !!retryBtn && retryBtn.textContent === "transcript_retry", retryBtn ? retryBtn.textContent : "none");
 const beforeRetry = posts("/api/dsl/send").length;
 sendResponder = null;
 await mod.retryTranscriptSend();

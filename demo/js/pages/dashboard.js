@@ -2,6 +2,10 @@
 
 export async function refreshDashboard() {
   const d = await api("/api/status");
+  if (typeof hidePageSkeleton === "function" && window._bootSkeleton) {
+    hidePageSkeleton(window._bootSkeleton, document.getElementById("p-dashboard"));
+    window._bootSkeleton = null;
+  }
   if (!d) return;
   const fw = d.framework || {};
   window._fwStatus = fw;

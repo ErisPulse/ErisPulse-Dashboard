@@ -28,7 +28,7 @@
         </script>
         <link
             rel="stylesheet"
-            href="/Dashboard/static/res/vendor/codemirror/lib/codemirror.min.css?v=218"
+            href="/Dashboard/static/res/vendor/codemirror/lib/codemirror.min.css?v=219"
         />
         <link
             rel="stylesheet"
@@ -38,33 +38,33 @@
             rel="stylesheet"
             href="/Dashboard/static/res/vendor/codemirror/addon/hint/show-hint.min.css"
         />
-        <link rel="stylesheet" href="/Dashboard/static/css/base.css?v=218" />
-        <link rel="stylesheet" href="/Dashboard/static/css/layout.css?v=218" />
-        <link rel="stylesheet" href="/Dashboard/static/css/components.css?v=218" />
-        <link rel="stylesheet" href="/Dashboard/static/css/palette.css?v=218" />
-        <link rel="stylesheet" href="/Dashboard/static/css/ep-components.css?v=218" />
-        <link rel="stylesheet" href="/Dashboard/static/css/dashboard.css?v=218" />
-        <link rel="stylesheet" href="/Dashboard/static/css/events.css?v=218" />
-        <link rel="stylesheet" href="/Dashboard/static/css/transcript.css?v=218" />
-        <link rel="stylesheet" href="/Dashboard/static/css/bots.css?v=218" />
-        <link rel="stylesheet" href="/Dashboard/static/css/store.css?v=218" />
-        <link rel="stylesheet" href="/Dashboard/static/css/config.css?v=218" />
-        <link rel="stylesheet" href="/Dashboard/static/css/modules.css?v=218" />
-        <link rel="stylesheet" href="/Dashboard/static/css/logs.css?v=218" />
-        <link rel="stylesheet" href="/Dashboard/static/css/api-routes.css?v=218" />
-        <link rel="stylesheet" href="/Dashboard/static/css/permissions.css?v=218" />
-        <link rel="stylesheet" href="/Dashboard/static/css/files.css?v=218" />
-        <link rel="stylesheet" href="/Dashboard/static/css/framework.css?v=218" />
-        <link rel="stylesheet" href="/Dashboard/static/css/cluster.css?v=218" />
-        <link rel="stylesheet" href="/Dashboard/static/css/topology.css?v=218" />
-        <link rel="stylesheet" href="/Dashboard/static/css/ep-subnav.css?v=218" />
-        <link rel="stylesheet" href="/Dashboard/static/css/settings.css?v=218" />
-        <link rel="stylesheet" href="/Dashboard/static/css/login.css?v=218" />
-        <link rel="stylesheet" href="/Dashboard/static/css/overrides.css?v=218" />
-        <link rel="stylesheet" href="/Dashboard/static/css/feedback.css?v=218" />
+        <link rel="stylesheet" href="/Dashboard/static/css/base.css?v=219" />
+        <link rel="stylesheet" href="/Dashboard/static/css/layout.css?v=219" />
+        <link rel="stylesheet" href="/Dashboard/static/css/components.css?v=219" />
+        <link rel="stylesheet" href="/Dashboard/static/css/palette.css?v=219" />
+        <link rel="stylesheet" href="/Dashboard/static/css/ep-components.css?v=219" />
+        <link rel="stylesheet" href="/Dashboard/static/css/dashboard.css?v=219" />
+        <link rel="stylesheet" href="/Dashboard/static/css/events.css?v=219" />
+        <link rel="stylesheet" href="/Dashboard/static/css/transcript.css?v=219" />
+        <link rel="stylesheet" href="/Dashboard/static/css/bots.css?v=219" />
+        <link rel="stylesheet" href="/Dashboard/static/css/store.css?v=219" />
+        <link rel="stylesheet" href="/Dashboard/static/css/config.css?v=219" />
+        <link rel="stylesheet" href="/Dashboard/static/css/modules.css?v=219" />
+        <link rel="stylesheet" href="/Dashboard/static/css/logs.css?v=219" />
+        <link rel="stylesheet" href="/Dashboard/static/css/api-routes.css?v=219" />
+        <link rel="stylesheet" href="/Dashboard/static/css/permissions.css?v=219" />
+        <link rel="stylesheet" href="/Dashboard/static/css/files.css?v=219" />
+        <link rel="stylesheet" href="/Dashboard/static/css/framework.css?v=219" />
+        <link rel="stylesheet" href="/Dashboard/static/css/cluster.css?v=219" />
+        <link rel="stylesheet" href="/Dashboard/static/css/topology.css?v=219" />
+        <link rel="stylesheet" href="/Dashboard/static/css/ep-subnav.css?v=219" />
+        <link rel="stylesheet" href="/Dashboard/static/css/settings.css?v=219" />
+        <link rel="stylesheet" href="/Dashboard/static/css/login.css?v=219" />
+        <link rel="stylesheet" href="/Dashboard/static/css/overrides.css?v=219" />
+        <link rel="stylesheet" href="/Dashboard/static/css/feedback.css?v=219" />
 
-                <script src="/Dashboard/static/res/vendor/marked/marked.min.js?v=218"></script>
-                                <script src="/Dashboard/static/res/vendor/purify.min.js?v=218"></script>
+                <script src="/Dashboard/static/res/vendor/marked/marked.min.js?v=219"></script>
+                                <script src="/Dashboard/static/res/vendor/purify.min.js?v=219"></script>
     </head>
 
     <body>
@@ -2090,6 +2090,35 @@
                                                 placeholder=""
                                                 oninput="onTranscriptSessionSearch(this.value)"
                                             />
+                                            <select
+                                                id="trTypeFilter"
+                                                onchange="onTranscriptTypeFilter(this.value)"
+                                                data-i18n-title="transcript_filter_type"
+                                                title=""
+                                            >
+                                                <option
+                                                    value=""
+                                                    data-i18n-option="transcript_filter_all"
+                                                ></option>
+                                                <option
+                                                    value="private"
+                                                    data-i18n-option="session_private"
+                                                ></option>
+                                                <option
+                                                    value="group"
+                                                    data-i18n-option="session_group"
+                                                ></option>
+                                                <option
+                                                    value="channel"
+                                                    data-i18n-option="session_channel"
+                                                ></option>
+                                            </select>
+                                            <select
+                                                id="trPlatformFilter"
+                                                onchange="onTranscriptPlatformFilter(this.value)"
+                                                data-i18n-title="transcript_filter_platform"
+                                                title=""
+                                            ></select>
                                             <select
                                                 id="trHours"
                                                 onchange="onTranscriptHoursChange(this.value)"
@@ -6875,7 +6904,7 @@
                 </div>
             </div>
         </div>
-        <script src="/Dashboard/static/js/core/lazy-assets.js?v=218"></script>
-        <script type="module" src="/Dashboard/static/js/main.js?v=218"></script>
+        <script src="/Dashboard/static/js/core/lazy-assets.js?v=219"></script>
+        <script type="module" src="/Dashboard/static/js/main.js?v=219"></script>
     </body>
 </html>

@@ -196,6 +196,10 @@ for (const ns of __namespaces) Object.assign(window, ns);
       document.querySelector(".app").classList.add("authed");
       // 包上各页的滚动容器
       if (typeof ensureAllPageBodies === "function") ensureAllPageBodies();
+      // 默认首页不经 go()：这里铺首屏骨架，数据就绪后由 dashboard.js 移除
+      if (typeof showPageSkeleton === "function") {
+        window._bootSkeleton = showPageSkeleton(document.querySelector(".page.active"));
+      }
       // 只读密钥：隐藏无权导航项（页面级白名单）
       if (typeof applyNavGuard === "function") applyNavGuard();
       dismissSplash();
