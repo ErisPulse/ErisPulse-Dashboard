@@ -46,15 +46,18 @@ class ApiClusterMixin:
         return JSONResponse({"views": self.get_registered_views()})
 
     async def _api_cluster_nodes_list(self, request: Request) -> JSONResponse:
+        from .Cluster import CAPABILITY_KEYS
+
+        local = {"id": "local", "name": "本地实例"}
         if not self._cluster:
             return JSONResponse(
-                {"nodes": [], "local": {"id": "local", "name": "本地实例"}}
+                {"nodes": [], "local": local, "capability_keys": CAPABILITY_KEYS}
             )
-        nodes = self._cluster.list_nodes()
         return JSONResponse(
             {
-                "nodes": nodes,
-                "local": {"id": "local", "name": "本地实例"},
+                "nodes": self._cluster.list_nodes(),
+                "local": local,
+                "capability_keys": CAPABILITY_KEYS,
             }
         )
 

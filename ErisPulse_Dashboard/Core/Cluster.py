@@ -6,53 +6,14 @@ import time
 from ErisPulse.Core import HttpClient
 from ErisPulse.Core.Bases.errors import ClientError, ClientTimeoutError
 
-# 后备 API 探测列表（当自动发现失败时使用）
-FALLBACK_CAPABILITY_PROBES: dict[str, str] = {
-    "auth_status": "/api/auth/status",
-    "status": "/api/status",
-    "system": "/api/system",
-    "adapter_logos": "/api/adapter-logos",
-    "adapters": "/api/adapters",
-    "modules": "/api/modules",
-    "bots": "/api/bots",
-    "events": "/api/events",
-    "config": "/api/config",
-    "storage": "/api/storage",
-    "store": "/api/store/remote",
-    "store_install_status": "/api/store/install/status",
-    "store_package_detail": "/api/store/package/detail",
-    "packages": "/api/packages",
-    "packages_updates": "/api/packages/updates",
-    "packages_git": "/api/packages/git",
-    "framework_versions": "/api/framework/versions",
-    "event_builder": "/api/builder/segments",
-    "config_source": "/api/config/source",
-    "logs": "/api/logs",
-    "lifecycle": "/api/lifecycle",
-    "performance": "/api/performance",
-    "routes": "/api/routes",
-    "message_stats": "/api/message-stats",
-    "audit": "/api/audit",
-    "backup": "/api/backup/export",
-    "files": "/api/files/browse",
-    "files_read": "/api/files/read",
-    "files_download": "/api/files/download",
-    "files_stat": "/api/files/stat",
-    "files_search": "/api/files/search",
-    "commands": "/api/commands",
-    "master": "/api/master",
-    "module_views": "/api/views",
-    "cluster_nodes": "/api/cluster/nodes",
-    "cluster_overview": "/api/cluster/overview",
-}
-
 # 跳过探测的 API 端点（动态路径或不需要探测的端点）
 SKIP_CAPABILITY_PROBES = {
     "/api/auth",
     "/api/cluster/nodes",
     "/api/cluster/proxy",
     "/api/adapter",
-    "/api/commands/{name}",
+    "/api/module/",
+    "/api/modules/",
     "/ws",
 }
 
@@ -91,21 +52,39 @@ API_TO_CAPABILITY_MAP = {
     "/api/files/search": "files_search",
     "/api/commands": "commands",
     "/api/master": "master",
-    "/api/scope": "master",
-    "/api/scope/settings": "master",
-    "/api/scope/module": "master",
-    "/api/scope/identity": "master",
-    "/api/scope/action": "master",
-    "/api/scope/test": "master",
-    "/api/scope/stats/reset": "master",
-    "/api/scope/runtime/cleanup": "master",
-    "/api/scope/export": "master",
-    "/api/scope/import": "master",
     "/api/topology": "topology",
     "/api/views": "module_views",
     "/api/transcript/info": "transcript",
     "/api/cluster/nodes": "cluster_nodes",
     "/api/cluster/overview": "cluster_overview",
+    "/api/appearance": "appearance",
+    "/api/appearance/upload": "appearance_upload",
+    "/api/appearance/uploads": "appearance_uploads",
+    "/api/scope": "master",
+    "/api/scope/export": "master",
+    "/api/backup/auto": "backup_auto",
+    "/api/backup/auto/file": "backup_auto_file",
+    "/api/capabilities": "capabilities",
+    "/api/connections": "connections",
+    "/api/dashboard/sections": "sections",
+    "/api/diagnostics": "diagnostics",
+    "/api/dsl/capabilities": "dsl_capabilities",
+    "/api/dsl/file": "dsl_file",
+    "/api/health": "health",
+    "/api/i18n/language": "i18n_language",
+    "/api/logs/export": "logs_export",
+    "/api/master/candidates": "master_candidates",
+    "/api/ownership": "ownership",
+    "/api/packages/git-auto": "packages_git_auto",
+    "/api/security/keys": "security_keys",
+    "/api/security/pages": "security_pages",
+    "/api/storage/table": "storage_table",
+    "/api/storage/tables": "storage_tables",
+    "/api/transcript": "transcript",
+    "/api/transcript/names": "transcript_names",
+    "/api/transcript/retention": "transcript_retention",
+    "/api/transcript/sessions": "transcript_sessions",
+    "/api/transcript/trace": "transcript_trace",
 }
 
 PAGE_CAPABILITY_MAP: dict[str, str | None] = {
@@ -128,6 +107,23 @@ PAGE_CAPABILITY_MAP: dict[str, str | None] = {
     "framework-config": "config_source",
     "files": "files",
 }
+
+
+# 展示与探测的能力清单：页面能力 + 模块视图（顺序即节点卡矩阵顺序）
+CAPABILITY_KEYS: list[str] = list(
+    dict.fromkeys(
+        [cap for cap in PAGE_CAPABILITY_MAP.values() if cap] + ["module_views"]
+    )
+)
+
+
+def capability_probe_paths() -> dict[str, str]:
+    """能力 → 探测代表路径（映射表中该能力的第一个路径）"""
+    out: dict[str, str] = {}
+    for path, cap in API_TO_CAPABILITY_MAP.items():
+        if cap in CAPABILITY_KEYS and cap not in out:
+            out[cap] = path
+    return out
 
 
 class NodeProxy:
@@ -347,23 +343,16 @@ class NodeProxy:
         """
         results: dict[str, dict] = {}
 
+        # 每个能力只探测一条代表路径；远程给出路由表时优先用真实存在的路径
+        probes = capability_probe_paths()
         api_paths = await self._fetch_api_routes()
+        if api_paths:
+            for path in api_paths:
+                cap = API_TO_CAPABILITY_MAP.get(path)
+                if cap in probes:
+                    probes[cap] = path
 
-        if api_paths is None:
-            api_paths = list(FALLBACK_CAPABILITY_PROBES.values())
-
-        probe_paths = [
-            path
-            for path in api_paths
-            if not any(skip in path for skip in SKIP_CAPABILITY_PROBES)
-        ]
-
-        for api_path in probe_paths:
-            cap_id = API_TO_CAPABILITY_MAP.get(api_path)
-            if cap_id is None:
-                # 默认生成方式：去掉 /api/ 前缀，用下划线替换斜杠
-                cap_id = api_path.replace("/api/", "").replace("/", "_")
-
+        for cap_id, api_path in probes.items():
             result = await self.request("GET", api_path)
             if result is None:
                 results[cap_id] = {"supported": False, "reason": "no_response"}
