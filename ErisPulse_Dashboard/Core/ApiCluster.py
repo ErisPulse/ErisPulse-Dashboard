@@ -215,52 +215,43 @@ class ApiClusterMixin:
         return JSONResponse({"nodes": nodes})
 
     async def _api_cluster_sync_events(self, request: Request) -> JSONResponse:
+        """
+        事件同步：把源节点的近期事件注入目标节点
+
+        body: ``{source_node, target_nodes, event_types?, platforms?, limit?,
+        skip_meta?, dry_run?}``；``dry_run`` 返回统计与样例，不注入。
+        """
         if not self._cluster:
             return JSONResponse({"error": "cluster_not_initialized"}, status_code=503)
         try:
             body = await request.json()
         except Exception:
             return JSONResponse({"error": "invalid_body"}, status_code=400)
-        source_node = body.get("source_node", "")
-        target_nodes = body.get("target_nodes", [])
-        event_types = body.get("event_types", [])
+        source_node = str(body.get("source_node") or "").strip()
+        target_nodes = [str(t).strip() for t in (body.get("target_nodes") or []) if str(t).strip()]
         if not source_node or not target_nodes:
             return JSONResponse(
                 {"error": "source_node and target_nodes required"}, status_code=400
             )
-        source_proxy = self._cluster.get_proxy(source_node)
-        if not source_proxy:
-            return JSONResponse({"error": "source_node_not_found"}, status_code=404)
-        events_result = await source_proxy.get_events()
-        if not events_result or "error" in (events_result or {}):
-            return JSONResponse({"error": "failed_to_fetch_events"}, status_code=502)
-        events = events_result.get("events", [])
-        if event_types:
-            events = [e for e in events if e.get("type") in event_types]
-        # 逐条转发：目标节点的 /api/builder/submit 接收单个事件
-        valid = [e for e in events if isinstance(e, dict) and e.get("type")]
-        results: dict[str, dict] = {}
-        for target_id in target_nodes:
-            target_proxy = self._cluster.get_proxy(target_id)
-            if not target_proxy:
-                results[target_id] = {"success": False, "error": "node_not_found"}
-                continue
-            sent = 0
-            failed = 0
-            for ev in valid:
-                fwd_result = await target_proxy.request(
-                    "POST", "/api/builder/submit", json=ev
-                )
-                if fwd_result and fwd_result.get("error"):
-                    failed += 1
-                else:
-                    sent += 1
-            results[target_id] = {
-                "success": failed == 0,
-                "sent": sent,
-                "failed": failed,
-            }
-        self._add_audit_log(
-            "cluster_sync_events", f"from={source_node} to={target_nodes}", request
+        source_events = None
+        if source_node == "local":
+            source_events = list(self._event_log)
+        result = await self._cluster.sync_events(
+            source_node,
+            target_nodes,
+            event_types=body.get("event_types") or None,
+            platforms=body.get("platforms") or None,
+            limit=body.get("limit") or 100,
+            skip_meta=bool(body.get("skip_meta", True)),
+            dry_run=bool(body.get("dry_run", False)),
+            source_events=source_events,
         )
-        return JSONResponse({"results": results})
+        if not result.get("ok"):
+            return JSONResponse(result, status_code=502)
+        if not result.get("dry_run"):
+            self._add_audit_log(
+                "cluster_sync_events",
+                "from=%s to=%s total=%s" % (source_node, target_nodes, result.get("total")),
+                request,
+            )
+        return JSONResponse(result)

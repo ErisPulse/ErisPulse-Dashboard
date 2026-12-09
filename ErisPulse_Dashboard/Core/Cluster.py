@@ -452,6 +452,11 @@ class NodeProxy:
             self._client = None
 
 
+# 事件同步上限与默认拉取条数
+SYNC_MAX_EVENTS = 200
+SYNC_DEFAULT_LIMIT = 100
+
+
 class ClusterManager:
     NODES_STORAGE_KEY = "__ep_cluster_nodes__"
 
@@ -775,6 +780,123 @@ class ClusterManager:
                 await asyncio.sleep(interval)
 
         self._heartbeat_task = asyncio.create_task(_loop())
+
+    async def sync_events(
+        self,
+        source_node: str,
+        target_nodes: list[str],
+        *,
+        event_types: list[str] | None = None,
+        platforms: list[str] | None = None,
+        limit: int = SYNC_DEFAULT_LIMIT,
+        skip_meta: bool = True,
+        dry_run: bool = False,
+        source_events: list[dict] | None = None,
+    ) -> dict:
+        """
+        将源节点的近期事件转发到目标节点
+
+        逐条提交到目标节点的 ``/api/builder/submit``（该端点接收单个事件）；
+        按事件 id 去重，默认跳过 meta（心跳 / 生命周期）。``dry_run`` 只返回
+        统计与样例，不发起注入。
+
+        :param source_node: 源节点 id
+        :param target_nodes: 目标节点 id 列表
+        :param event_types: 只转发这些事件类型（None = 全部）
+        :param platforms: 只转发这些平台（None = 全部）
+        :param limit: 从源节点拉取的事件条数（上限 ``SYNC_MAX_EVENTS``）
+        :param skip_meta: 是否跳过 meta 事件
+        :param dry_run: 只统计不注入
+        :param source_events: 外部提供的事件（本地实例作为源时由调用方传入）
+        :return: ``{ok, source, total, events, results}``
+        """
+        try:
+            limit = max(1, min(int(limit), SYNC_MAX_EVENTS))
+        except (TypeError, ValueError):
+            limit = SYNC_DEFAULT_LIMIT
+        if source_events is not None:
+            raw_events = list(source_events)[-limit:]
+        else:
+            src = self.get_proxy(source_node)
+            if not src:
+                return {"ok": False, "error": "source_node_not_found", "results": {}}
+            resp = await src.get_events(limit=limit)
+            if not resp or resp.get("error"):
+                return {"ok": False, "error": "failed_to_fetch_events", "results": {}}
+            raw_events = resp.get("events")
+            if not isinstance(raw_events, list):
+                raw_events = []
+
+        wanted_types = set(event_types or [])
+        wanted_platforms = set(platforms or [])
+        selected: list[dict] = []
+        seen: set[str] = set()
+        for ev in raw_events:
+            if not isinstance(ev, dict) or not ev.get("type"):
+                continue
+            if skip_meta and ev.get("type") == "meta":
+                continue
+            if wanted_types and ev.get("type") not in wanted_types:
+                continue
+            if wanted_platforms and ev.get("platform") not in wanted_platforms:
+                continue
+            eid = str(ev.get("id") or "")
+            if eid:
+                if eid in seen:
+                    continue
+                seen.add(eid)
+            selected.append(ev)
+
+        sample = [
+            {
+                "id": str(ev.get("id") or ""),
+                "type": ev.get("type"),
+                "platform": ev.get("platform"),
+                "alt_message": str(ev.get("alt_message") or "")[:80],
+            }
+            for ev in selected[:10]
+        ]
+        if dry_run:
+            return {
+                "ok": True,
+                "dry_run": True,
+                "source": source_node,
+                "total": len(selected),
+                "events": sample,
+                "results": {},
+            }
+
+        results: dict[str, dict] = {}
+        for target_id in target_nodes:
+            proxy = self.get_proxy(target_id)
+            if not proxy:
+                results[target_id] = {"success": False, "error": "node_not_found"}
+                continue
+            sent = 0
+            failed = 0
+            first_error = ""
+            for ev in selected:
+                fwd = await proxy.request("POST", "/api/builder/submit", json=ev)
+                if fwd and fwd.get("error"):
+                    failed += 1
+                    if not first_error:
+                        first_error = str(fwd.get("error"))
+                else:
+                    sent += 1
+            results[target_id] = {
+                "success": failed == 0,
+                "sent": sent,
+                "failed": failed,
+            }
+            if first_error:
+                results[target_id]["error"] = first_error
+        return {
+            "ok": True,
+            "source": source_node,
+            "total": len(selected),
+            "events": sample,
+            "results": results,
+        }
 
     async def close(self):
         """
