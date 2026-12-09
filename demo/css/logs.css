@@ -909,33 +909,42 @@
     }
 }
 
-/* ══════════ 移动端（≤768）：日志工具条触控目标 + 字号 ══════════ */
+/* ══════════ 移动端（≤768）：整页滚动，日志区不再套内层滚动 ══════════ */
 @media (max-width: 768px) {
-    #p-logs.active {
+    /* 滚动容器是 .page-body（桌面态这里 overflow:hidden、由控制台自己滚）；
+       手机上改为页面滚动，否则工具条以下的内容被裁住、手指滑不动 */
+    #p-logs .page-body {
         overflow-y: auto;
+        overflow-x: hidden;
+    }
+
+    #p-logs.active {
+        overflow: hidden;
         min-height: 0;
     }
 
-    /* 页面自身滚动时不压缩卡片：控制台有固定上下限且被卡片完整包住，
-       不再溢出卡片边界（此前 55dvh 兜底 + 卡片 overflow:visible 会让
-       条目画到卡片外面、压到页签和工具条） */
+    /* 卡片按内容自然撑高，内层滚动容器全部放开，避免嵌套滚动 */
     #p-logs .tab-section {
         flex: 0 0 auto;
     }
 
     #p-logs .tab-section > .card {
         flex: 0 0 auto;
-        overflow: hidden;
+        overflow: visible;
+    }
+
+    #p-logs .log-console,
+    #p-logs .lc-timeline,
+    #p-logs .audit-table,
+    #p-logs .conn-list {
+        flex: 0 0 auto;
+        min-height: 0;
+        max-height: none;
+        overflow: visible;
     }
 
     .log-console-card {
         margin-top: 14px;
-    }
-
-    .log-console {
-        min-height: 320px;
-        max-height: 70dvh;
-        overflow-y: auto;
     }
 
     .log-tool-btn {
