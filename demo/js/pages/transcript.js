@@ -22,6 +22,7 @@ var _trSending = false;
 var _trApi = null; // 标准动作面板状态（打开期间非空）
 var _trMoreBound = false; // 「更多」菜单的关闭监听只挂一次
 var _trTypingBound = false; // 发送区聚焦态监听只挂一次
+var _trMsgTapBound = false; // 触屏点按气泡展开动作的监听只挂一次
 var _trNames = {}; // 会话键 → 已解析的群名 / 用户名
 var _trNamesSeq = 0; // 名称解析竞态令牌
 var _trSessionQuery = ""; // 会话列表搜索词
@@ -107,6 +108,7 @@ export async function loadTranscript() {
   _trShowState("main");
   _trBindMoreDismiss();
   _trBindTyping();
+  _trBindMsgTap();
   await loadTranscriptSessions();
   // 跨页跳转指定了会话：优先选中——时间窗内没有记录也能直接发送
   if (_trPendingSession) {
@@ -983,6 +985,26 @@ function _trBindTyping() {
   );
 }
 
+// 触屏无悬停：点按气泡展开「回复 / @ 发言者」，点别处收起
+function _trBindMsgTap() {
+  if (_trMsgTapBound) return;
+  _trMsgTapBound = true;
+  document.addEventListener("click", function (e) {
+    if (!window.matchMedia || !window.matchMedia("(hover: none)").matches) return;
+    var target = e.target;
+    var bubble = target && target.closest ? target.closest(".tr-bubble") : null;
+    var msg = bubble && bubble.closest ? bubble.closest(".tr-msg") : null;
+    var active = document.querySelectorAll(".tr-msg.is-active");
+    for (var i = 0; i < active.length; i++) {
+      if (active[i] !== msg) active[i].classList.remove("is-active");
+    }
+    var acts = msg ? msg.querySelector(".tr-actions") : null;
+    if (!acts || !acts.children.length) return;
+    if (target.closest("button") || target.closest("a")) return;
+    msg.classList.toggle("is-active");
+  });
+}
+
 // 消息区加载骨架（三行 skeleton）：切换会话/链路时清空并立即给反馈
 function _trShowListSkeleton(listEl) {
   var row = function (width, right) {
@@ -1142,8 +1164,8 @@ function _trRenderMsgList(listEl, msgs) {
       esc(t("transcript_meta_action")) +
       '">{ }</button>' +
       "</div>" +
-      "</div>" +
       actions +
+      "</div>" +
       "</div>";
   }
   listEl.innerHTML = html;

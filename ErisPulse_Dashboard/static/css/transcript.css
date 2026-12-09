@@ -653,39 +653,21 @@
     white-space: nowrap;
 }
 
-/* ---- 消息气泡动作：回复 / @ 发言者（浮层，不占文档流） ---- */
+/* ---- 气泡动作：回复 / @ 发言者。默认隐藏、不占文档流 ---- */
 .tr-bubble {
     position: relative;
 }
 
 .tr-actions {
-    position: absolute;
-    right: 6px;
-    top: -12px;
-    display: flex;
+    display: none;
+    flex-wrap: wrap;
     gap: 4px;
-    padding: 2px;
-    border: 1px solid var(--bd);
-    border-radius: 999px;
-    background: var(--bg-t);
-    box-shadow: var(--shadow-hover);
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 120ms var(--ease-smooth, ease);
 }
 
-.tr-msg:hover .tr-actions,
-.tr-msg:focus-within .tr-actions {
-    opacity: 1;
-    pointer-events: auto;
-}
-
-/* 触屏没有悬停：动作常驻在气泡右上角 */
-@media (hover: none) {
-    .tr-actions {
-        opacity: 1;
-        pointer-events: auto;
-    }
+/* 触屏无悬停：点按气泡后在气泡内展开 */
+.tr-msg.is-active .tr-actions {
+    display: flex;
+    margin-top: 6px;
 }
 
 .tr-act {
@@ -704,6 +686,49 @@
     border-color: var(--accent);
     color: var(--accent);
 }
+
+/* 鼠标：悬停时胶囊停在气泡外侧；气泡限宽给胶囊留位 */
+@media (hover: hover) {
+    .tr-msg .tr-bubble {
+        max-width: min(78%, calc(100% - 190px));
+    }
+
+    .tr-msg.is-active .tr-actions {
+        margin-top: 0;
+    }
+
+    .tr-actions {
+        position: absolute;
+        top: 6px;
+        display: flex;
+        width: max-content;
+        max-width: 170px;
+        padding: 2px;
+        border: 1px solid var(--bd);
+        border-radius: 999px;
+        background: var(--bg-t);
+        box-shadow: var(--shadow-hover);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 120ms var(--ease-smooth, ease);
+    }
+
+    .tr-msg.user .tr-actions {
+        left: calc(100% + 8px);
+    }
+
+    .tr-msg.bot .tr-actions {
+        right: calc(100% + 8px);
+        justify-content: flex-end;
+    }
+
+    .tr-msg:hover .tr-actions,
+    .tr-msg:focus-within .tr-actions {
+        opacity: 1;
+        pointer-events: auto;
+    }
+}
+
 
 /* 消息 ID：点击复制 */
 .tr-mid {
