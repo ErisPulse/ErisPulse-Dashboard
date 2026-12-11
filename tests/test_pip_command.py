@@ -31,6 +31,31 @@ def _load_isolated():
     for name in ("ErisPulse", "ErisPulse.Core", "ErisPulse.Core.Bases", "ErisPulse.finders"):
         if name not in sys.modules:
             stubs[name] = sys.modules[name] = types.ModuleType(name)
+    # Constants.py 无条件导入的框架默认值名清单（值不参与拼命令断言）
+    if "ErisPulse.Core.constants" not in sys.modules:
+        sdk_constants = types.ModuleType("ErisPulse.Core.constants")
+        for const_name in (
+            "DEFAULT_COMMAND_ALLOW_SPACE_PREFIX",
+            "DEFAULT_COMMAND_CASE_SENSITIVE",
+            "DEFAULT_COMMAND_MUST_AT_BOT",
+            "DEFAULT_COMMAND_PREFIX",
+            "DEFAULT_HANDLER_MAX_CONCURRENCY",
+            "DEFAULT_I18N_LANGUAGE",
+            "DEFAULT_LAZY_LOADING_ENABLED",
+            "DEFAULT_LOG_LEVEL",
+            "DEFAULT_LOG_MEMORY_LIMIT",
+            "DEFAULT_MESSAGE_IGNORE_SELF",
+            "DEFAULT_OFFLINE_BOT_EXPIRY_SECS",
+            "DEFAULT_PROACTIVE_GC_INTERVAL_SECS",
+            "DEFAULT_SERVER_AUTO_START",
+            "DEFAULT_SERVER_HOST",
+            "DEFAULT_SERVER_PORT",
+            "DEFAULT_STRICT_MODE",
+            "DEFAULT_UNINIT_TIMEOUT_SECS",
+            "DEFAULT_USE_GLOBAL_DB",
+        ):
+            setattr(sdk_constants, const_name, 0)
+        stubs["ErisPulse.Core.constants"] = sys.modules["ErisPulse.Core.constants"] = sdk_constants
     errors = sys.modules.setdefault(
         "ErisPulse.Core.Bases.errors", types.ModuleType("ErisPulse.Core.Bases.errors")
     )
@@ -38,6 +63,15 @@ def _load_isolated():
     sys.modules["ErisPulse.Core"].client = types.SimpleNamespace()
     for finder in ("AdapterFinder", "ModuleFinder"):
         setattr(sys.modules["ErisPulse.finders"], finder, type(finder, (), {}))
+
+    # 其它用例可能留下仅含文件限制常量的 Constants 桩：显式装载真实 Constants
+    cspec = importlib.util.spec_from_file_location(
+        "ErisPulse_Dashboard.Core.Constants",
+        ROOT / "ErisPulse_Dashboard" / "Core" / "Constants.py",
+    )
+    cmod = importlib.util.module_from_spec(cspec)
+    sys.modules["ErisPulse_Dashboard.Core.Constants"] = cmod
+    cspec.loader.exec_module(cmod)
 
     spec = importlib.util.spec_from_file_location(
         "ErisPulse_Dashboard.Core.PackageManager",

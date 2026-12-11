@@ -223,7 +223,7 @@ var _sharedLogoUrls = null;
 function _markSharedLogos(pk) {
   if (!pk) { _sharedLogoUrls = null; return; }
   var seen = {};
-  var groups = [pk.modules || {}, pk.adapters || {}];
+  var groups = STORE_KINDS.map(function (kind) { return pk[kind] || {}; });
   for (var g = 0; g < groups.length; g++) {
     for (var k in groups[g]) {
       var lg = groups[g][k] && groups[g][k].logo;
@@ -239,7 +239,7 @@ var _storeIndexTtl = 4 * 3600 * 1000;
 
 /**
  * 取商店索引（内存优先，其次 localStorage，最后请求远端）；并发调用共用同一个请求
- * @returns {Promise<object|null>} { modules: {...}, adapters: {...} }
+ * @returns {Promise<object|null>} { modules: {...}, adapters: {...}, drivers: {...}, clis: {...} }
  */
 export async function ensureStoreIndex() {
   if (_storeIndex) return _storeIndex;
@@ -285,13 +285,13 @@ export function setStoreIndex(pk) {
 export function storeItemByName(name) {
   if (!_storeIndex || !name) return null;
   var low = String(name).toLowerCase();
-  var kinds = ["modules", "adapters"];
+  var kinds = STORE_KINDS;
   for (var i = 0; i < kinds.length; i++) {
     var g = _storeIndex[kinds[i]] || {};
     for (var k in g) {
       var it = g[k];
       if (k.toLowerCase() === low || String((it && it.package) || "").toLowerCase() === low) {
-        return Object.assign({}, it, { name: k, type: kinds[i] === "adapters" ? "adapter" : "module" });
+        return Object.assign({}, it, { name: k, type: STORE_KIND_TYPE[kinds[i]] });
       }
     }
   }

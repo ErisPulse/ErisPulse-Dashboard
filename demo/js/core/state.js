@@ -50,6 +50,16 @@ window.EV_TYPE_ICONS = {
   meta: '<polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>',
 };
 window._storeTimer = undefined;
+// 包类型与注册表容器：与后端 Core/Constants.py、packages.json 顶层容器契约一致
+window.STORE_KINDS = ["modules", "adapters", "drivers", "clis"];
+window.STORE_KIND_TYPE = { modules: "module", adapters: "adapter", drivers: "driver", clis: "cli" };
+// 商店类型徽标：chip 语义色类 + i18n key
+window.STORE_TYPE_META = {
+  module: { chip: "chip-pr", label: "store_type_module" },
+  adapter: { chip: "chip-wr", label: "category_platform" },
+  driver: { chip: "chip-sc", label: "store_type_driver" },
+  cli: { chip: "chip-ok", label: "store_type_cli" },
+};
 window._epAutoTimer = null;
 window._selectedStoreTags = new Set();
 window._selectedStoreCategory = "all";
