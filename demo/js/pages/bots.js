@@ -1,5 +1,7 @@
 // ErisPulse Dashboard – pages/bots
 
+import { recordUptime, uptimeHtml } from "../core/uptime.js";
+
 export function _capabilityBadges(caps) {
   if (!caps || !caps.length) return "";
   var popular = ["Text", "Image", "Voice", "Markdown", "Video"];
@@ -19,15 +21,15 @@ export function _capabilityBadges(caps) {
 
 export function _adapterStatusBadge(status) {
   var map = {
-    started: { cls: "chip-ok", label: t("adapter_st_started") },
-    starting: { cls: "chip-wr", label: t("adapter_st_starting") },
-    stopping: { cls: "chip-wr", label: t("adapter_st_stopping") },
-    stopped: { cls: "chip-er", label: t("adapter_st_stopped") },
-    unknown: { cls: "chip-default", label: t("adapter_st_unknown") },
+    started: { cls: "", label: t("adapter_st_started") },
+    starting: { cls: "is-warn", label: t("adapter_st_starting") },
+    stopping: { cls: "is-warn", label: t("adapter_st_stopping") },
+    stopped: { cls: "is-off", label: t("adapter_st_stopped") },
+    unknown: { cls: "is-mute", label: t("adapter_st_unknown") },
   };
   var s = map[status] || map.unknown;
   return (
-    '<span class="chip ' +
+    '<span class="st-ind ' +
     s.cls +
     ' adapter-status-chip">' +
     esc(s.label) +
@@ -72,6 +74,17 @@ function renderBots() {
   const grid = document.getElementById("botGrid");
   if (!grid) return;
   const list = _botsData.filter(_botMatches);
+  const uptime = recordUptime(
+    "ep_bot_uptime",
+    _botsData.map((x) => ({ key: x.platform + ":" + x.bot_id, up: x.status === "online" })),
+  );
+  const sumEl = document.getElementById("botsSummary");
+  if (sumEl) {
+    const onCount = _botsData.filter((x) => x.status === "online").length;
+    sumEl.textContent = t("bots_online_summary")
+      .replace("{on}", onCount)
+      .replace("{total}", _botsData.length);
+  }
   grid.innerHTML = list.length
     ? list
         .map((x) => {
@@ -125,6 +138,9 @@ function renderBots() {
             "</div>" +
             // 连接状态由头像角标（bot-status-dot）表达，运行状态由底部
             // adapter-status-chip 表达：去掉重复的"在线/离线" pill，降低卡片 pill 密度
+            "</div>" +
+            '<div class="bot-uptime">' +
+            uptimeHtml(uptime[x.platform + ":" + x.bot_id]) +
             "</div>" +
             '<div class="bot-foot">' +
             (capsHtml ||

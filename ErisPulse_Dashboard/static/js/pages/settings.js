@@ -388,8 +388,8 @@ function _selectSettingsPane(paneId, remember) {
   syncSettingsSectionUI();
 }
 
-// ── 断点形态：桌面 ≥960px 索引+详情两栏；移动 ≤959px 顶部 tab（chips 行）+ 常驻详情 ──
-var _settingsMobileMQ = window.matchMedia("(max-width: 959px)");
+// ── 断点形态：桌面 ≥1101px 索引+详情两栏；移动 ≤1100px 顶部 tab（chips 行）+ 常驻详情 ──
+var _settingsMobileMQ = window.matchMedia("(max-width: 1100px)");
 
 // 移动端无滑入式二级视图；旧 class 残留会在断点切换时统一清理
 function _clearMobileDetailView() {
@@ -437,11 +437,34 @@ export function settingsGoBack() {
   _clearMobileDetailView();
 }
 
+// 设置索引搜索：按分区标题过滤，空分组一并隐藏
+export function filterSettingsNav(value) {
+  var kw = String(value || "").trim().toLowerCase();
+  document.querySelectorAll("#settingsNav .settings-nav-item").forEach(function (b) {
+    var hit = !kw || b.textContent.toLowerCase().indexOf(kw) !== -1;
+    b.style.display = hit ? "" : "none";
+  });
+  document.querySelectorAll("#settingsNav .settings-nav-group").forEach(function (g) {
+    var el = g.nextElementSibling;
+    var visible = false;
+    while (el && !el.classList.contains("settings-nav-group")) {
+      if (el.classList.contains("settings-nav-item") && el.style.display !== "none") {
+        visible = true;
+        break;
+      }
+      el = el.nextElementSibling;
+    }
+    g.style.display = visible ? "" : "none";
+  });
+}
+
 // 兼容旧 tab 入口（PAGE_REDIRECTS / 活动中心 / 默认起始页均按旧 tab id 调用）
 export function switchSettingsTab(tab, btn) {
   var map = {
     "settings-appearance": "sec-appearance",
-    "settings-behavior": "sec-behavior",
+    "settings-behavior": "sec-interface",
+    "settings-interface": "sec-interface",
+    "settings-editor": "sec-editor",
     "settings-general": "sec-language",
     "settings-update": "sec-update",
     "settings-about": "sec-about",

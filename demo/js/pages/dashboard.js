@@ -1,5 +1,7 @@
 // ErisPulse Dashboard – pages/dashboard
 
+import { recordUptime, uptimeHtml } from "../core/uptime.js";
+
 export async function refreshDashboard() {
   const d = await api("/api/status");
   if (typeof hidePageSkeleton === "function" && window._bootSkeleton) {
@@ -18,6 +20,12 @@ export async function refreshDashboard() {
   document.getElementById("fwInfo").textContent = "ErisPulse v" + fw.version;
   const ad = d.adapters || {},
     mo = d.modules || {};
+  var uptime = recordUptime(
+    "ep_adapter_uptime",
+    Object.entries(ad).map(function (p) {
+      return { key: p[0], up: (p[1] || {}).status === "started" };
+    }),
+  );
   // 适配器配置完整度（onboarding-card 动态步骤用）
   window._adapterConfigStatus = d.adapter_config_status || {};
   let ob = 0;
@@ -62,6 +70,8 @@ export async function refreshDashboard() {
   let aH = "";
   Object.entries(ad).forEach(([n, i]) => {
     const on = i.status === "started";
+    const stKey = "adapter_st_" + String(i.status || "").toLowerCase();
+    const stText = t(stKey) !== stKey ? t(stKey) : String(i.status || "");
     aH +=
       '<div class="list-row">' +
       adapterLogoImg(n, 20) +
@@ -70,11 +80,13 @@ export async function refreshDashboard() {
       '</span><span class="dash-list-sub">' +
       Object.keys(i.bots || {}).length +
       " bots</span>" +
-      '<span class="chip ' +
-      (on ? "chip-ok" : "chip-er") +
-      ' dash-list-chip">' +
-      esc(i.status) +
-      "</span></div>";
+      '<span class="st-ind ' +
+      (on ? "" : "is-off") +
+      '">' +
+      esc(stText) +
+      "</span>" +
+      uptimeHtml(uptime[n]) +
+      "</div>";
   });
   document.getElementById("dashAdapters").innerHTML =
     aH ||
@@ -87,9 +99,9 @@ export async function refreshDashboard() {
     mH +=
       '<div class="list-row"><span class="dash-list-name">' +
       esc(n) +
-      '</span><span class="chip ' +
-      (l ? "chip-ok" : "chip-er") +
-      ' dash-list-chip">' +
+      '</span><span class="st-ind ' +
+      (l ? "" : "is-off") +
+      '">' +
       (l ? t("active") : t("inactive")) +
       "</span></div>";
   });

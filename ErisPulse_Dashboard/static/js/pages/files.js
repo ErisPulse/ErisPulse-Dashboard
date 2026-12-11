@@ -748,10 +748,8 @@ export async function fmEditFile(path) {
     textarea.value = d.content;
     _fmEditor = CodeMirror.fromTextArea(textarea, {
       mode: fmGetMode(path),
-      theme:
-        document.documentElement.getAttribute("data-theme") === "dark"
-          ? "dracula"
-          : "default",
+      // 主题由 files.css 的 token 覆写接管（跟随明暗/OLED/cel），不再切 vendor 主题
+      theme: "default",
       lineNumbers: true,
       matchBrackets: true,
       autoCloseBrackets: true,

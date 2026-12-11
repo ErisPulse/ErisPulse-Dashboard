@@ -142,30 +142,24 @@ function _renderRouteGroups() {
     html +=
       '<svg class="route-group-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>';
     html += '<span class="route-group-name">' + esc(mod) + "</span>";
+    var nSegs = t("routes_n").split("{n}");
     html +=
-      '<span class="chip chip-sc" style="margin:0">' +
-      t("routes_n").replace("{n}", totalRoutes) +
+      '<span class="route-stat">' +
+      esc(nSegs[0] || "") +
+      "<b>" +
+      totalRoutes +
+      "</b>" +
+      esc(nSegs[1] || "") +
       "</span>";
     if (g.http.length > 0)
       html +=
-        '<span class="chip chip-pr" style="margin:0">' +
-        g.http.length +
-        " HTTP</span>";
+        '<span class="route-stat"><b class="is-http">' + g.http.length + "</b> HTTP</span>";
     if (g.websocket.length > 0)
       html +=
-        '<span class="chip chip-sc" style="margin:0">' +
-        g.websocket.length +
-        " WS</span>";
+        '<span class="route-stat"><b class="is-ws">' + g.websocket.length + "</b> WS</span>";
     if (g.sse.length > 0)
       html +=
-        '<span class="chip chip-ok" style="margin:0">' +
-        g.sse.length +
-        " SSE</span>";
-    html +=
-      '<button class="btn-icon" style="margin-left:auto" data-ns="' +
-      esc(mod) +
-      '" onclick="event.stopPropagation();exportRouteGroupMd(this.dataset.ns)" title="Markdown">' +
-      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></button>';
+        '<span class="route-stat"><b class="is-sse">' + g.sse.length + "</b> SSE</span>";
     html += "</div>";
 
     // 表格化：sticky 表头 + 行 hover + 方法徽标胶囊
@@ -215,7 +209,7 @@ function _renderRouteGroups() {
     g.websocket.forEach(function (r) {
       if (!_routeMatch(r.path)) return;
       var authBadge = r.auth
-        ? '<span class="chip chip-wr">' + t("requires_auth") + "</span>"
+        ? '<span class="route-flag">' + t("requires_auth") + "</span>"
         : "";
       html += '<tr class="route-row">';
       html +=
@@ -299,8 +293,24 @@ export async function loadMessageStats() {
   const d = await api("/api/message-stats");
   if (!d) return;
 
-  // 消息类型分布
   const typeStats = d.by_type || {};
+  const platformStats = d.by_platform || {};
+  const hourlyStats = d.hourly || {};
+  const hasData =
+    (d.total_events || 0) > 0 ||
+    Object.keys(typeStats).length > 0 ||
+    Object.keys(platformStats).length > 0 ||
+    Object.keys(hourlyStats).length > 0;
+  // 无数据时收起柱状与趋势，只留一条干净的空态
+  var gridEl = document.getElementById("msgStatsGrid");
+  var trendEl = document.getElementById("msgTrendBlock");
+  var emptyEl = document.getElementById("msgStatsEmpty");
+  if (gridEl) gridEl.style.display = hasData ? "" : "none";
+  if (trendEl) trendEl.style.display = hasData ? "" : "none";
+  if (emptyEl) emptyEl.style.display = hasData ? "none" : "";
+  if (!hasData) return;
+
+  // 消息类型分布
   var ti = 0;
   const typeHtml = Object.entries(typeStats)
     .map(([type, count]) => {
@@ -325,7 +335,6 @@ export async function loadMessageStats() {
     '<div style="color:var(--tx-s);font-size:13px">' + t("no_data") + "</div>";
 
   // 平台分布
-  const platformStats = d.by_platform || {};
   const platformHtml = Object.entries(platformStats)
     .map(([platform, count]) => {
       const total = d.total_events || 1;
@@ -349,7 +358,6 @@ export async function loadMessageStats() {
     '<div style="color:var(--tx-s);font-size:13px">' + t("no_data") + "</div>";
 
   // 每小时趋势（最近24小时）
-  const hourlyStats = d.hourly || {};
   const now = Date.now() / 1000;
   const bars = [];
   var maxCount = Math.max(...Object.values(hourlyStats), 1);
@@ -365,22 +373,14 @@ export async function loadMessageStats() {
     );
   }
 
-  // 只显示首尾和中间时间
-  const firstHour = new Date((now - 23 * 3600) * 1000).getHours();
-  const midHour = new Date((now - 12 * 3600) * 1000).getHours();
-  const lastHour = new Date(now * 1000).getHours();
-
+  // 相对时间刻度：跨午夜时绝对小时会倒序，改用 -24h / -12h / 现在
   document.getElementById("msgHourlyTrend").innerHTML =
     '<div class="hourly-chart">' +
     bars.join("") +
     "</div>" +
-    '<div class="hourly-labels"><span class="hourly-label">' +
-    firstHour +
-    ':00</span><span class="hourly-label">' +
-    midHour +
-    ':00</span><span class="hourly-label">' +
-    lastHour +
-    ":00</span></div>";
+    '<div class="hourly-labels"><span class="hourly-label">-24h</span><span class="hourly-label">-12h</span><span class="hourly-label">' +
+    esc(t("msg_trend_now")) +
+    "</span></div>";
 }
 
 // ════════════════ 首页系统状态区（/api/health 健康行） ════════════════
@@ -487,6 +487,10 @@ export function openRouteTest(method, fullPath) {
     ? "block"
     : "none";
   document.getElementById("rtParams").innerHTML = "";
+  // 路径占位符（{name}）预置为待填行：发送时替换进路径，不拼进 query
+  (fullPath.match(/\{[^}/]+\}/g) || []).forEach(function (token) {
+    addRouteParam(token.slice(1, -1), "");
+  });
   document.getElementById("rtBody").value = "";
   document.getElementById("rtResponse").textContent = "";
   document.getElementById("rtResponseStatus").style.display = "none";
@@ -595,13 +599,6 @@ export function doExportRoutesMd() {
   closeRouteExport();
 }
 
-// 分组头快捷导出：仅该项目
-export function exportRouteGroupMd(ns) {
-  var g = (_routesGroups || {})[ns];
-  if (!g) return;
-  _downloadMd("api-routes-" + ns + ".md", _buildRoutesMd([ns]));
-}
-
 export function addRouteParam(k, v) {
   const c = document.getElementById("rtParams");
   const d = document.createElement("div");
@@ -622,10 +619,41 @@ export async function sendRouteTest() {
   document.querySelectorAll("#rtParams > div").forEach((row) => {
     const k = row.querySelector(".rt-pk").value.trim();
     const v = row.querySelector(".rt-pv").value.trim();
-    if (k) params.push(encodeURIComponent(k) + "=" + encodeURIComponent(v));
+    if (k) params.push([k, v]);
   });
-  const qs = params.length ? "?" + params.join("&") : "";
-  const url = _rtFullPath + qs;
+  // 路径参数替换：{name} → 对应行的值；缺值时不发送
+  var path = _rtFullPath;
+  var missing = [];
+  var used = {};
+  (path.match(/\{[^}/]+\}/g) || []).forEach(function (token) {
+    var name = token.slice(1, -1);
+    var hit = null;
+    for (var i = 0; i < params.length; i++) {
+      if (params[i][0] === name) {
+        hit = params[i];
+        break;
+      }
+    }
+    if (!hit || !hit[1]) {
+      missing.push(name);
+      return;
+    }
+    used[name] = 1;
+    path = path.split(token).join(encodeURIComponent(hit[1]));
+  });
+  if (missing.length) {
+    toast(t("route_param_required").replace("{name}", missing[0]), "er");
+    return;
+  }
+  var query = params
+    .filter(function (p) {
+      return !used[p[0]];
+    })
+    .map(function (p) {
+      return encodeURIComponent(p[0]) + "=" + encodeURIComponent(p[1]);
+    });
+  const qs = query.length ? "?" + query.join("&") : "";
+  const url = path + qs;
   const tk = localStorage.getItem(TK);
   const headers = { Authorization: "Bearer " + tk };
   const bodyArea = document.getElementById("rtBody");

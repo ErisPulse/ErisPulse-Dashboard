@@ -3,7 +3,7 @@
 所有 .settings-pane 必须是 #settingsDetail 的直接子级——面板切换只在
 #settingsDetail 里面找面板，任何一个面板被挤到容器外，点对应的分区右侧就是空白。
 曾因「主题 › 高级」面板末尾多一个 </div>，浏览器解析时把容器提前闭合，
-语言 / 行为 / 框架行为 / 同步 / 访问安全 / 系统 / 框架更新 / 关于 八个分区全部点开为空。
+语言 / 界面 / 编辑器 / 框架行为 / 同步 / 访问安全 / 系统 / 框架更新 / 关于 各分区全部点开为空。
 """
 
 import re
@@ -52,7 +52,7 @@ def _pane_depths(html: str) -> dict:
 def test_every_settings_pane_is_a_direct_child_of_settings_detail():
     depths = _pane_depths(_strip(DASH.read_text(encoding="utf-8")))
     # 容器被提前闭合时后面的面板根本走不到，数量与归属都要查
-    assert len(depths) == 13, sorted(depths)
+    assert len(depths) == 14, sorted(depths)
     outside = {k: v for k, v in depths.items() if v != 0}
     assert outside == {}, f"这些面板不在 #settingsDetail 的直接子级：{outside}"
 

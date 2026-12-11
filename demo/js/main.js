@@ -10,6 +10,7 @@ import * as m_components_modal from "./components/modal.js";
 import * as m_components_toast from "./components/toast.js";
 import * as m_components_popover from "./components/popover.js";
 import * as m_components_ep_select from "./components/ep-select.js";
+import * as m_components_candidate_picker from "./components/candidate-picker.js";
 import * as m_components_feedback from "./components/feedback.js";
 import * as m_components_tabs from "./components/tabs.js";
 import * as m_components_subnav from "./components/subnav.js";
@@ -59,6 +60,7 @@ const __namespaces = [
   m_components_toast,
   m_components_popover,
   m_components_ep_select,
+  m_components_candidate_picker,
   m_components_feedback,
   m_components_tabs,
   m_components_subnav,

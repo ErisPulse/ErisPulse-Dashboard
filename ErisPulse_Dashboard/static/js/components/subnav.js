@@ -19,7 +19,7 @@
 // data-subnav-onswitch="全局函数名" 可选：切换后回调 fn(paneId, navItem, paneEl)。
 
 var _subnavMobileMQ = window.matchMedia
-  ? window.matchMedia("(max-width: 959px)")
+  ? window.matchMedia("(max-width: 1100px)")
   : { matches: false };
 
 function _scrollChipIntoView(item) {

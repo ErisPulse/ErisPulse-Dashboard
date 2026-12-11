@@ -89,9 +89,9 @@ export async function loadAdapterConfigPage() {
     const plat = esc(a.platform);
     var badge = "";
     if (a.config_status === "unconfigured")
-      badge = '<span class="chip chip-er cfg-chip">' + esc(t("adapter_status_unconfigured")) + "</span>";
+      badge = '<span class="st-ind is-off cfg-chip">' + esc(t("adapter_status_unconfigured")) + "</span>";
     else if (a.config_status === "incomplete")
-      badge = '<span class="chip chip-wr cfg-chip">' + esc(t("adapter_status_incomplete")) + "</span>";
+      badge = '<span class="st-ind is-warn cfg-chip">' + esc(t("adapter_status_incomplete")) + "</span>";
     selectorHtml.push(
       '<div class="' +
         cls +
