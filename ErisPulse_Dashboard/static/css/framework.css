@@ -702,11 +702,25 @@
     padding: 6px 12px 12px;
 }
 
-/* 字段筛选输入（配置页） */
+/* 字段筛选条（配置页）：右对齐紧凑输入，无匹配时空态提示 */
+.cfg-filter-bar {
+    display: flex;
+    justify-content: flex-end;
+    margin: 0 12px 8px;
+}
 .cfg-filter {
     box-sizing: border-box;
-    margin: 10px 12px 0;
-    width: calc(100% - 24px);
+    width: 280px;
+    max-width: 100%;
+}
+.cfg-filter-empty {
+    margin: 0 12px 12px;
+    padding: 14px;
+    border-radius: var(--radius-md);
+    border: 1px dashed var(--bd);
+    color: var(--tx-s);
+    font-size: 13px;
+    text-align: center;
 }
 
 /* 折叠的配置 section（记忆在 localStorage） */

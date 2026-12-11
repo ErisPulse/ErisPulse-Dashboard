@@ -885,6 +885,7 @@
     fb_error_network: "Network error (no response)",
     palette_group_sessions: "Sessions",
     cfg_search_ph: "Filter fields",
+    cfg_filter_empty: "No matching fields. Try another keyword.",
     today: "Today",
     yesterday: "Yesterday",
     transcript_tab_msgs: "Messages",
