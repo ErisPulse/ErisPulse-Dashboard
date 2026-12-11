@@ -97,6 +97,44 @@ DEFAULT_ERISPULSE_CONFIG = {
 }
 
 # ==============================================================================
+# 包类型与注册表容器
+#
+# 使用位置: Core/PackageManager.py（远程索引合并 / 更新比对 / 详情注册表反查）
+# 契约与官方市场 packages.json 顶层容器一致；修改影响: 商店与包管理覆盖的类型范围
+# ==============================================================================
+
+# 单数类型名；顺序即组合类型（如 module+adapter）的拼接顺序
+PACKAGE_TYPES = ("module", "adapter", "driver", "cli")
+
+# 单数类型 → packages.json 顶层容器名
+PACKAGE_CONTAINERS = {
+    "module": "modules",
+    "adapter": "adapters",
+    "driver": "drivers",
+    "cli": "clis",
+}
+
+# 容器名 → 单数类型
+PACKAGE_TYPE_BY_CONTAINER = {v: k for k, v in PACKAGE_CONTAINERS.items()}
+
+try:
+    # SDK 2.13+ 提供驱动入口点前缀（旧 SDK 无此常量）
+    from ErisPulse.Core.constants import DRIVER_ENTRY_POINT_PREFIX
+except ImportError:
+    DRIVER_ENTRY_POINT_PREFIX = "erispulse.driver"
+
+try:
+    # SDK 2.13+ 提供存储后端旧入口点组名（兼容扫描）
+    from ErisPulse.Core.constants import STORAGE_LEGACY_ENTRY_POINT_GROUP
+except ImportError:
+    STORAGE_LEGACY_ENTRY_POINT_GROUP = "erispulse.storage.backends"
+
+try:
+    from ErisPulse.CLI.constants import CLI_COMMANDS_ENTRY_POINT_GROUP
+except ImportError:
+    CLI_COMMANDS_ENTRY_POINT_GROUP = "erispulse.cli.commands"
+
+# ==============================================================================
 # 文件管理安全限制
 #
 # 使用位置: Core.py 文件管理 API（_is_sensitive_file / read / upload）
