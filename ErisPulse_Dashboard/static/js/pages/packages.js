@@ -49,19 +49,22 @@ export function renderPkgInstalled() {
 
   const html = filtered
     .map((p) => {
-      // 类型徽标胶囊：模块 / 适配器 / 依赖库，语义色三件套
+      // 类型徽标胶囊：模块 / 适配器 / 驱动 / CLI 扩展 / 依赖库，语义色
       let typeBadges = "";
-      if (p.is_module)
-        typeBadges +=
-          '<span class="chip chip-pr pkg-type-chip">' +
-          t("pkg_type_module") +
-          "</span>";
-      if (p.is_adapter)
-        typeBadges +=
-          '<span class="chip chip-sc pkg-type-chip">' +
-          t("pkg_type_adapter") +
-          "</span>";
-      if (!p.is_module && !p.is_adapter)
+      const PKG_TYPE_BADGES = [
+        ["is_module", "chip-pr", "pkg_type_module"],
+        ["is_adapter", "chip-sc", "pkg_type_adapter"],
+        ["is_driver", "chip-wr", "pkg_type_driver"],
+        ["is_cli", "chip-ok", "pkg_type_cli"],
+      ];
+      PKG_TYPE_BADGES.forEach(function (b) {
+        if (p[b[0]])
+          typeBadges +=
+            '<span class="chip ' + b[1] + ' pkg-type-chip">' +
+            t(b[2]) +
+            "</span>";
+      });
+      if (!typeBadges)
         typeBadges +=
           '<span class="chip chip-muted pkg-type-chip">' +
           t("pkg_type_library") +

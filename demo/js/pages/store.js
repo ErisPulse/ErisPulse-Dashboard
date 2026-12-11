@@ -90,7 +90,7 @@ export function _renderStoreCategories(pk) {
   var counts = {};
   var uncategorized = 0;
   var total = 0;
-  ["modules", "adapters"].forEach(function (kind) {
+  STORE_KINDS.forEach(function (kind) {
     Object.keys(pk[kind] || {}).forEach(function (n) {
       var item = pk[kind][n];
       total++;
@@ -139,20 +139,16 @@ export function _renderStoreCategories(pk) {
 
 export function _renderStoreTags(data) {
   var tagSet = new Set();
-  for (var key in data.modules || {}) {
-    var tg = data.modules[key].tags;
-    if (Array.isArray(tg))
-      tg.forEach(function (tag) {
-        tagSet.add(tag);
-      });
-  }
-  for (var key in data.adapters || {}) {
-    var tg = data.adapters[key].tags;
-    if (Array.isArray(tg))
-      tg.forEach(function (tag) {
-        tagSet.add(tag);
-      });
-  }
+  STORE_KINDS.forEach(function (kind) {
+    var group = data[kind] || {};
+    for (var key in group) {
+      var tg = group[key].tags;
+      if (Array.isArray(tg))
+        tg.forEach(function (tag) {
+          tagSet.add(tag);
+        });
+    }
+  });
   var container = document.getElementById("storeTags");
   if (!container) return;
   if (tagSet.size === 0) {
@@ -195,14 +191,14 @@ function _storeIsNew(item) {
   return ts > 0 && Date.now() - ts <= STORE_NEW_WINDOW_DAYS * 86400000;
 }
 
-/** 索引条目归一化：合并 modules/adapters，补 type 与 name，剔除 hidden */
+/** 索引条目归一化：合并四类容器，补 type 与 name，剔除 hidden */
 function _storeNormalize(pk) {
   var out = [];
-  ["modules", "adapters"].forEach(function (kind) {
+  STORE_KINDS.forEach(function (kind) {
     Object.keys((pk && pk[kind]) || {}).forEach(function (n) {
       var item = pk[kind][n];
       if (!item || item.hidden) return;
-      out.push(Object.assign({}, item, { name: n, type: kind === "adapters" ? "adapter" : "module" }));
+      out.push(Object.assign({}, item, { name: n, type: STORE_KIND_TYPE[kind] }));
     });
   });
   return out;
@@ -363,7 +359,8 @@ function _storeCardHtml(i) {
   }
   var catName = _categoryName(i);
   var catBadge = catName ? '<span class="chip chip-cat">' + esc(catName) + "</span>" : "";
-  var typeBadge = '<span class="chip ' + (i.type === "adapter" ? "chip-wr" : "chip-pr") + ' store-type-chip">' + (i.type === "adapter" ? t("category_platform") : t("store_type_module")) + "</span>";
+  var typeMeta = STORE_TYPE_META[i.type] || STORE_TYPE_META.module;
+  var typeBadge = '<span class="chip ' + typeMeta.chip + ' store-type-chip">' + t(typeMeta.label) + "</span>";
   // 推荐与新上架角标
   var rankBadge = "";
   if (i.featured) rankBadge = '<span class="chip chip-featured">★ ' + t("store_featured") + "</span>";
@@ -391,7 +388,7 @@ function _storeCardHtml(i) {
     '<div class="store-card' + (hasUpdate ? " store-card-update" : "") + '" data-package="' + esc(i.package) + '" data-type="' + esc(i.type) + '">' +
     '<div class="store-card-head">' +
     '<input type="checkbox" class="store-card-check" data-pkg="' + esc(i.package) + '">' +
-    '<span class="store-ico' + (i.type === "adapter" ? " is-adapter" : "") + '">' + _storeIconHtml(i) + "</span>" +
+    '<span class="store-ico is-' + esc(i.type) + '">' + _storeIconHtml(i) + "</span>" +
     '<div class="store-card-title">' +
     '<span class="store-name" title="' + esc(i.name) + '">' + esc(i.name) + "</span>" +
     '<span class="store-pkg" title="' + esc(i.package) + '">' + esc(i.package) + "</span>" +
@@ -703,7 +700,8 @@ export async function openPkgDetail(name, pkg, type) {
   initMirrorSelects();
   const ov = document.getElementById("pkgDetailOv");
   document.getElementById("pkgDetailTitle").textContent = name;
-  document.getElementById("pkgDetailType").textContent = type;
+  var detailMeta = STORE_TYPE_META[type];
+  document.getElementById("pkgDetailType").textContent = detailMeta ? t(detailMeta.label) : type;
   document.getElementById("pkgDetailVersion").innerHTML = "";
   document.getElementById("pkgDetailDesc").innerHTML =
     '<p style="color:var(--tx-t)">' + t("pkg_detail_loading") + "</p>";
