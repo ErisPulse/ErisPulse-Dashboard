@@ -506,6 +506,12 @@ class RoutesMixin:
         )
         r.register_http_route(
             mn,
+            "/api/framework/schema",
+            handler=self._api_framework_schema,
+            methods=["GET"],
+        )
+        r.register_http_route(
+            mn,
             "/api/framework/versions",
             handler=self._api_framework_versions,
             methods=["GET"],

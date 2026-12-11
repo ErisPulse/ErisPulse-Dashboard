@@ -804,6 +804,121 @@
     margin-top: 4px;
     line-height: 1.4;
 }
+
+/* ══════════ 统一配置字段行（components/schema-form.js，组件/框架/驱动三面共用）══════════
+   契约：label + 简短描述一组（定宽列），控件占满剩余宽度（min-width:0，
+   禁止窄框截断值）；扁平面板、全 token；分组头仅 section 名。 */
+.sf-row {
+    align-items: flex-start;
+}
+.sf-row > .fw-label {
+    flex: 0 0 240px;
+    min-width: 0;
+    padding-top: 7px;
+}
+.sf-row > .fw-control {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+.sf-input-wrap {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+.sf-row .fw-input {
+    width: auto;
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+.sf-row .fw-textarea {
+    width: 100%;
+}
+.sf-row select.settings-select {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: 100%;
+}
+/* EP 增强下拉外壳随字段行 stretch（trigger 本身 width:100%） */
+.sf-row .ep-combobox {
+    flex: 1 1 auto;
+    min-width: 0;
+    width: 100%;
+}
+.sf-input-num {
+    max-width: 240px;
+}
+.sf-row .cfg-slider,
+.sf-row .cfg-color,
+.sf-row .cfg-native {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+.sf-row .cfg-ms,
+.sf-row .cfg-ed {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: none;
+}
+.sf-row-nested {
+    display: block;
+}
+.sf-row-nested > .fw-control {
+    width: 100%;
+}
+.sf-save-btn:hover {
+    background: var(--ok-bg);
+    border-color: var(--ok-bd);
+}
+.sf-save-btn:hover svg {
+    color: var(--ok-c);
+}
+.sf-reset-btn:hover {
+    background: var(--er-bg);
+    border-color: var(--er-bd);
+}
+.sf-reset-btn:hover svg {
+    color: var(--er-c);
+}
+.fw-req {
+    color: var(--er-c);
+    margin-left: 4px;
+    font-weight: 700;
+}
+.sf-group-title {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--tx-t);
+    padding: 10px 12px 4px;
+}
+.sf-empty {
+    padding: 12px;
+    color: var(--tx-s);
+    font-size: 13px;
+}
+.fw-nested {
+    border: 1px solid var(--bd);
+    border-radius: var(--radius-sm);
+    padding: 8px 10px;
+    margin: 4px 0;
+    background: var(--bg-t);
+}
+.fw-nested-summary {
+    cursor: pointer;
+    font-weight: 600;
+    user-select: none;
+    font-size: 13px;
+    color: var(--tx-p);
+}
+.fw-nested-body {
+    margin-top: 6px;
+}
+
 .fw-list-field {
     display: flex;
     flex-direction: column;
@@ -846,6 +961,16 @@
 
     .fw-label {
         flex: none;
+        width: 100%;
+    }
+
+    .sf-row > .fw-label {
+        flex: none;
+        width: 100%;
+        padding-top: 0;
+    }
+
+    .sf-row > .fw-control {
         width: 100%;
     }
 

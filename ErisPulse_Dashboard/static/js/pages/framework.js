@@ -1,5 +1,7 @@
 // ErisPulse Dashboard – pages/framework
 
+import { renderSchemaFields } from "../components/schema-form.js";
+
 export async function restartFramework() {
   if (!authed) return showLogin();
   closeSettings();
@@ -271,20 +273,41 @@ export function fwSectionI18nKey(key) {
 
 let _fwCfgLoaded = false;
 
+// 框架节声明式 schema（SDK FrameworkConfig，经 /api/framework/schema）；
+// 旧 SDK 无此 API 时为 null，回退 _fwDefaults/_fwFieldDescs 兜底描述表
+var _fwSchema = null;
+
 export async function loadFrameworkConfig() {
   if (!_fwCfgLoaded) uxSkeleton("fwConfigBody", 5);
   _fwCfgLoaded = true;
-  const c = await api("/api/config");
+  const [c, s] = await Promise.all([
+    api("/api/config"),
+    api("/api/framework/schema"),
+  ]);
   if (!c || !c.config) return;
+  _fwSchema = s && s.schema && s.schema.fields ? s.schema : null;
   const live = c.config["ErisPulse"] || {};
   const merged = deepMerge(live, _fwDefaults);
   window._fwData = merged;
   const body = document.getElementById("fwConfigBody");
   if (!body) return;
   // 存储分区归配置管理页「驱动」tab（pages/drivers.js），本页不再渲染
-  const sections = flattenFwSections(merged).filter(function (s) {
+  var sections = flattenFwSections(merged).filter(function (s) {
     return s.key !== "storage" && s.key.indexOf("storage.") !== 0;
   });
+  if (_fwSchema) {
+    // framework 节整节走声明式 schema（含嵌套 dataclass 子树），
+    // 不再按 flatten 的叶子分区渲染；默认值取 schema.default
+    var fwIdx = sections.findIndex(function (s) {
+      return s.key === "framework";
+    });
+    sections = sections.filter(function (s) {
+      return s.key !== "framework" && s.key.indexOf("framework.") !== 0;
+    });
+    var fwSec = { key: "framework", values: live.framework || {}, schema: _fwSchema };
+    if (fwIdx >= 0) sections.splice(Math.min(fwIdx, sections.length), 0, fwSec);
+    else sections.push(fwSec);
+  }
   body.innerHTML =
     '<div class="fw-add-field-bar"><button class="btn btn-secondary btn-sm" onclick="addFwField()">+ ' +
     t("fw_add_field") +
@@ -416,9 +439,16 @@ export function flattenFwSections(obj, prefix) {
 
 export function renderFwSection(s) {
   const displayName = fwSectionI18nKey(s.key);
-  const rows = Object.entries(s.values)
-    .map(([field, info]) => _fwRowHtml(s, field, info))
-    .join("");
+  var built = _fwSectionFields(s);
+  // 统一声明式渲染器（components/schema-form.js）：与组件配置/驱动配置同构
+  const rows = Object.keys(built.fields).length
+    ? renderSchemaFields(
+        built.fields,
+        built.values,
+        "ErisPulse." + s.key,
+        _fwRenderOpts(),
+      )
+    : "";
   // 空表（如 scope.platforms/bots/sessions 等默认 {}）：渲染空状态 + 去添加入口，
   var body;
   if (!rows) {
@@ -448,127 +478,107 @@ export function renderFwSection(s) {
   );
 }
 
-// 单行配置渲染：通用分区与存储卡片共用（行内容仅由 section key + 字段决定）
-function _fwRowHtml(s, field, info) {
-  var knownKeys = _buildFwKnownKeys();
-  var val =
-    info && typeof info === "object" && "value" in info ? info.value : info;
-  var keyForCheck = s.key + "." + field;
-  var isKnown =
-    info && typeof info === "object" && "known" in info
-      ? info.known
-      : !!knownKeys[keyForCheck];
-  isKnown =
-    isKnown ||
-    keyForCheck.startsWith("adapters.") ||
-    keyForCheck.startsWith("modules.");
-  const fk = "ErisPulse." + s.key + "." + field;
-  const descKey = s.key + "." + field;
-  const desc = fwFieldDesc(descKey);
-  const tp =
-    val === null ? "null" : Array.isArray(val) ? "list" : typeof val;
-  var rowClass = isKnown ? "fw-row" : "fw-row fw-row-unknown";
-  var unknownLabel = isKnown
-    ? ""
-    : '<span class="fw-unknown-badge" title="' +
-      esc(t("fw_unknown_field_desc")) +
-      '">' +
-      esc(t("fw_unknown_field")) +
-      "</span>";
-
-  var widgetDef = _fwFieldWidgets[descKey];
-  var ctrl = "";
-  if (widgetDef && widgetDef.widget === "select") {
-    var optsHtml = widgetDef.options
-      .map(function (o) {
-        var sel =
-          String(val).toLowerCase() === String(o).toLowerCase()
-            ? " selected"
-            : "";
-        return (
-          '<option value="' +
-          esc(o) +
-          '"' +
-          sel +
-          ">" +
-          esc(o) +
-          "</option>"
-        );
-      })
-      .join("");
-    ctrl =
-      '<select class="settings-select" data-fk="' +
-      esc(fk) +
-      '" data-tp="string" data-prev="' +
-      esc(String(val)) +
-      '" onchange="saveFwConfig(this)">' +
-      optsHtml +
-      "</select>";
-  } else if (tp === "boolean") {
-    ctrl =
-      '<label class="switch"><input type="checkbox" ' +
-      (val ? "checked" : "") +
-      ' data-fk="' +
-      esc(fk) +
-      '" data-tp="' +
-      tp +
-      '" onchange="saveFwConfig(this)"><span class="switch-slider"></span></label>';
-  } else if (tp === "number") {
-    ctrl =
-      '<input class="fw-input" type="number" value="' +
-      esc(String(val)) +
-      '" data-fk="' +
-      esc(fk) +
-      '" data-tp="' +
-      tp +
-      '">';
-  } else if (tp === "list") {
-    ctrl = renderFwListField(fk, val);
-  } else if (tp === "object") {
-    ctrl =
-      '<textarea class="fw-input fw-textarea" rows="2" data-fk="' +
-      esc(fk) +
-      '" data-tp="' +
-      tp +
-      '">' +
-      esc(JSON.stringify(val)) +
-      "</textarea>";
-  } else {
-    ctrl =
-      '<input class="fw-input" type="text" value="' +
-      esc(val === null ? "" : String(val)) +
-      '" data-fk="' +
-      esc(fk) +
-      '" data-tp="' +
-      tp +
-      '"' +
-      (val === null ? ' placeholder="null"' : "") +
-      ">";
+// 分区字段表：framework 节优先声明式 schema（SDK FrameworkConfig），
+// 其余分区与旧 SDK 回退由值类型 + 兜底描述表合成同形状描述
+function _fwSectionFields(s) {
+  var fields = {};
+  var values = {};
+  var order = 1;
+  var schemaFields = s.schema && s.schema.fields ? s.schema.fields : null;
+  for (var fk in s.values) {
+    var info = s.values[fk];
+    var val =
+      info && typeof info === "object" && "value" in info ? info.value : info;
+    var known =
+      info && typeof info === "object" && "known" in info ? info.known : true;
+    values[fk] = val;
+    if (schemaFields && schemaFields[fk]) {
+      fields[fk] = schemaFields[fk];
+    } else {
+      fields[fk] = _fwFallbackField(
+        s.key + "." + fk,
+        val,
+        schemaFields ? false : known,
+        order++,
+      );
+    }
   }
-  var saveBtn =
-    tp === "boolean" || tp === "list"
-      ? ""
-      : '<button class="kv-btn kv-btn-save" onclick="saveFwConfig(this.previousElementSibling)" title="' + t("save") + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg></button>';
-  var resetBtn =
-    '<button class="kv-btn kv-btn-del" onclick="resetFwField(\'' +
-    esc(fk) +
-    '\')" title="' +
-    esc(isKnown ? t("fw_reset_default") : t("fw_delete_field")) +
-    '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"/></svg></button>';
-  var descHtml = desc ? '<div class="fw-desc">' + esc(desc) + "</div>" : "";
-  return (
-    '<div class="' +
-    rowClass +
-    '"><div class="fw-label">' +
-    esc(field) +
-    unknownLabel +
-    descHtml +
-    '</div><div class="fw-control">' +
-    ctrl +
-    saveBtn +
-    resetBtn +
-    "</div></div>"
-  );
+  if (schemaFields) {
+    for (var sk in schemaFields) {
+      if (!(sk in fields)) fields[sk] = schemaFields[sk];
+    }
+  }
+  return { fields: fields, values: values };
+}
+
+// 旧 SDK 兜底字段描述（值类型推断控件；描述取 i18n / _fwFieldDescs）
+function _fwFallbackField(descKey, val, known, order) {
+  var tp = val === null ? "null" : Array.isArray(val) ? "list" : typeof val;
+  var fs = { description: fwFieldDesc(descKey), order: order || 100 };
+  var widgetDef = _fwFieldWidgets[descKey];
+  if (widgetDef && widgetDef.widget === "select") {
+    fs.type = typeof val === "number" ? "number" : "string";
+    fs.widget = "select";
+    fs.options = widgetDef.options;
+  } else if (tp === "boolean") {
+    fs.type = "boolean";
+    fs.widget = "switch";
+  } else if (tp === "number") {
+    fs.type = "number";
+    fs.widget = "number";
+  } else if (tp === "list") {
+    fs.type = "array";
+    fs.widget = "list";
+  } else if (tp === "object") {
+    fs.type = "object";
+    fs.widget = "textarea";
+    fs.rows = 2;
+  } else {
+    fs.type = "string";
+    fs.widget = "text";
+    if (val === null) fs.placeholder = "null";
+  }
+  if (!known) fs._unknown = true;
+  return fs;
+}
+
+// 框架面渲染选项：键属性 data-fk / 类型属性 data-tp（不进组件配置脏键跟踪），
+// 行级扩展保留未知键徽标与重置/删除按钮；list 沿用框架列表控件（单值存字符串）
+function _fwRenderOpts() {
+  return {
+    saveFn: "saveFwConfig",
+    saveTitle: t("save"),
+    keyAttr: "data-fk",
+    tpAttr: "data-tp",
+    widgets: {
+      list: function (name, schema, value, fullKey) {
+        return renderFwListField(fullKey, value);
+      },
+    },
+    rowClass: function (name, fullKey, fs) {
+      return fs._unknown ? "fw-row-unknown" : "";
+    },
+    labelExtra: function (name, fullKey, fs) {
+      if (!fs._unknown) return "";
+      return (
+        '<span class="fw-unknown-badge" title="' +
+        esc(t("fw_unknown_field_desc")) +
+        '">' +
+        esc(t("fw_unknown_field")) +
+        "</span>"
+      );
+    },
+    rowExtra: function (name, fullKey, fs) {
+      var known = !fs._unknown;
+      return (
+        '<button class="btn-icon sf-reset-btn" type="button" onclick="resetFwField(\'' +
+        esc(fullKey) +
+        '\')" title="' +
+        esc(known ? t("fw_reset_default") : t("fw_delete_field")) +
+        '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"/></svg></button>'
+      );
+    },
+  };
 }
 
 // 空作用域表「去添加」：跳权限控制页 scope 分区（完整编辑器在那里）
@@ -672,7 +682,7 @@ export async function saveFwListField(btnOrContainer) {
 }
 
 export async function saveFwConfig(el) {
-  const fk = el.dataset.fk;
+  const fk = el.dataset.fk || el.dataset.ackey;
   if (fk.startsWith("ErisPulse.server.")) {
     const ok = await confirm2(
       t("fw_server_warn_title"),
@@ -680,9 +690,9 @@ export async function saveFwConfig(el) {
     );
     if (!ok) return;
   }
-  const tp = el.dataset.tp;
+  const tp = el.dataset.tp || el.dataset.adapterTp;
   let v = el.type === "checkbox" ? el.checked : el.value;
-  if (tp === "number") v = Number(v);
+  if (tp === "number" || tp === "integer" || tp === "float") v = Number(v);
   else if (tp === "object") {
     try {
       v = JSON.parse(v);

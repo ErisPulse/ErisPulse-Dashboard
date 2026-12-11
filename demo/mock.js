@@ -405,26 +405,28 @@ var _FRAMEWORK_VERSIONS = ["2.12.2", "2.12.1", "2.12.0", "2.11.2", "2.11.1", "2.
         mysql: { host: '127.0.0.1', port: 3306, user: 'erispulse', password: '', database: 'erispulse', charset: 'utf8mb4', pool_min: 1, pool_max: 10 },
         postgres: { host: '127.0.0.1', port: 5432, user: 'erispulse', password: '', database: 'erispulse', pool_min: 1, pool_max: 10 }
     };
+    // ErisPulse 配置节（框架/驱动保存写入此处，会话内持久）
+    var _mockEpCfg = {
+        server: { host: '0.0.0.0', port: 8000, auto_start: true, ssl_certfile: null, ssl_keyfile: null },
+        logger: { level: 'INFO', format: 'rich', log_files: [], memory_limit: 1000 },
+        storage: _mockEpStorage,
+        event: { message: { ignore_self: true }, command: { prefix: '/', case_sensitive: true, allow_space_prefix: false, must_at_bot: false } },
+        master: { users: {} },
+        framework: { enable_lazy_loading: true, uninit_timeout: 30, strict_mode: 0 },
+        i18n: { language: 'auto' }
+    };
     function _mockConfig() {
         return {
             config: {
                 Dashboard: _mockDashCfg,
                 ErisPulse_Dashboard: _mockEpDashCfg,
-                ErisPulse: {
-                    server: { host: '0.0.0.0', port: 8000, auto_start: true, ssl_certfile: null, ssl_keyfile: null },
-                    logger: { level: 'INFO', format: 'rich', log_files: [], memory_limit: 1000 },
-                    storage: _mockEpStorage,
-                    event: { message: { ignore_self: true }, command: { prefix: '/', case_sensitive: true, allow_space_prefix: false, must_at_bot: false } },
-                    master: { users: {} },
-                    framework: { enable_lazy_loading: true, uninit_timeout: 30, strict_mode: 0 },
-                    i18n: { language: 'auto' }
-                }
+                ErisPulse: _mockEpCfg
             }
         };
     }
     API_MAP['/api/config'] = function (opts) {
         if (opts && opts.method === 'PUT') {
-            // 点分键写入（Dashboard.login_lockout_* 等），token 不可经此修改
+            // 点分键写入（Dashboard.login_lockout_* / ErisPulse.* 等），token 不可经此修改
             try {
                 var b = JSON.parse(opts.body || '{}');
                 if (b && b.key && String(b.key).indexOf('Dashboard.') === 0) {
@@ -435,16 +437,70 @@ var _FRAMEWORK_VERSIONS = ["2.12.2", "2.12.1", "2.12.0", "2.11.2", "2.11.1", "2.
                 if (b && b.key === 'ErisPulse_Dashboard.default_mirror') {
                     _mockEpDashCfg.default_mirror = String(b.value || '');
                 }
+                // 框架配置保存：点分键落进 ErisPulse 节（掩码视为未修改）
+                if (b && b.key && String(b.key).indexOf('ErisPulse.') === 0 && b.value !== '******' && b.value !== '***') {
+                    var parts = String(b.key).split('.').slice(1);
+                    var node = _mockEpCfg;
+                    for (var i = 0; i < parts.length - 1; i++) {
+                        if (!node[parts[i]] || typeof node[parts[i]] !== 'object') node[parts[i]] = {};
+                        node = node[parts[i]];
+                    }
+                    node[parts[parts.length - 1]] = b.value;
+                }
             } catch (e) {}
             return _json({ success: true });
         }
         return _json(_mockConfig());
     };
 
+    // 框架节声明式 schema（与 SDK FrameworkConfig get_config_schema 同形状）
+    API_MAP['/api/framework/schema'] = function () {
+        return _json({
+            success: true,
+            schema: { fields: {
+                enable_lazy_loading: { type: 'boolean', widget: 'switch', default: true, description: '模块懒加载（按需加载）', order: 1 },
+                plugins_dir: { type: 'string', default: 'plugins', description: '本地插件文件夹（相对项目根目录）', order: 2 },
+                uninit_timeout: { type: 'integer', default: 30, description: '优雅关闭总超时（秒），0 表示不设超时', order: 3 },
+                strict_mode: { type: 'integer', widget: 'select', options: [0, 1, 2], default: 0, description: '严格模式：0=宽松 / 1=跳过不合规组件 / 2=致命', order: 4 },
+                handler_max_concurrency: { type: 'integer', default: 64, description: '事件处理器最大并发数（0 无限制）', order: 5 },
+                proactive_gc_interval: { type: 'integer', default: 300, description: '主动 GC 间隔（秒），0 禁用', order: 6 },
+                offline_bot_expiry: { type: 'integer', default: 3600, description: '离线 Bot 过期时间（秒），0 不过期', order: 7 }
+            }, groups: [] },
+            defaults: { enable_lazy_loading: true, plugins_dir: 'plugins', uninit_timeout: 30, strict_mode: 0, handler_max_concurrency: 64, proactive_gc_interval: 300, offline_bot_expiry: 3600 }
+        });
+    };
+
     API_MAP['/api/config/delete'] = function () { return _json({ success: true, deleted: true }); };
 
     // 驱动注册表（类目分组）：storage 可用，client/server 预留空态；
-    // schema 置 null 走前端旧 SDK 兜底字段渲染；驱动包安装后 registered 翻真
+    // 已注册驱动带声明式 mock schema（与 SDK get_config_schema 同形状），
+    // 未安装驱动 schema 置 null 走前端旧 SDK 兜底；驱动包安装后 registered 翻真
+    var _mockDrvSchemas = {
+        sqlite: { fields: {
+            journal_mode: { type: 'string', widget: 'select', options: ['WAL', 'DELETE', 'TRUNCATE', 'PERSIST', 'MEMORY', 'OFF'], default: 'WAL', description: '日志模式（WAL 支持并发读写）', order: 1 },
+            synchronous_mode: { type: 'string', widget: 'select', options: ['FULL', 'NORMAL', 'OFF'], default: 'NORMAL', description: '同步级别（NORMAL 兼顾速度与安全）', order: 2 },
+            busy_timeout: { type: 'integer', default: 5000, description: '锁等待超时（毫秒）', order: 3 }
+        }, groups: [] },
+        mysql: { fields: {
+            host: { type: 'string', default: '127.0.0.1', description: 'MySQL 主机', order: 1 },
+            port: { type: 'integer', default: 3306, description: 'MySQL 端口', order: 2 },
+            user: { type: 'string', default: 'erispulse', description: 'MySQL 用户名', order: 3 },
+            password: { type: 'string', secret: true, default: '', description: 'MySQL 密码', order: 4 },
+            database: { type: 'string', default: 'erispulse', description: 'MySQL 数据库名', order: 5 },
+            charset: { type: 'string', default: 'utf8mb4', description: 'MySQL 字符集', order: 6 },
+            pool_min: { type: 'integer', default: 1, description: '连接池最小连接数', order: 7 },
+            pool_max: { type: 'integer', default: 10, description: '连接池最大连接数', order: 8 }
+        }, groups: [] },
+        postgres: { fields: {
+            host: { type: 'string', default: '127.0.0.1', description: 'PostgreSQL 主机', order: 1 },
+            port: { type: 'integer', default: 5432, description: 'PostgreSQL 端口', order: 2 },
+            user: { type: 'string', default: 'erispulse', description: 'PostgreSQL 用户名', order: 3 },
+            password: { type: 'string', secret: true, default: '', description: 'PostgreSQL 密码', order: 4 },
+            database: { type: 'string', default: 'erispulse', description: 'PostgreSQL 数据库名', order: 5 },
+            pool_min: { type: 'integer', default: 1, description: '连接池最小连接数', order: 6 },
+            pool_max: { type: 'integer', default: 10, description: '连接池最大连接数', order: 7 }
+        }, groups: [] }
+    };
     API_MAP['/api/drivers'] = function () {
         var drvPkgs = { mysql: 'ErisPulse-Storage-MySQL', postgres: 'ErisPulse-Storage-Postgres' };
         var drivers = ['sqlite', 'mysql', 'postgres'].sort().map(function (name) {
@@ -452,7 +508,7 @@ var _FRAMEWORK_VERSIONS = ["2.12.2", "2.12.1", "2.12.0", "2.11.2", "2.11.1", "2.
             var registered = name === 'sqlite' || !!_mockDrvPkgs[pkg];
             return {
                 name: name,
-                schema: null,
+                schema: registered ? _mockDrvSchemas[name] : null,
                 values: name === 'sqlite' ? {} : (_mockEpStorage[name] || {}),
                 active: name === (_mockEpStorage.backend || 'sqlite'),
                 registered: registered,
