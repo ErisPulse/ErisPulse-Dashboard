@@ -76,9 +76,13 @@ def _load_mixin(extra_mods=None):
         "ErisPulse.CLI.constants",
         "ErisPulse.CLI.base",
     ]
+    # 已装真实框架/驱动时的存量子模块同样移除，保证旧 SDK 路径不受环境影响
+    extra_removed = ["ErisPulse.Core.drivers", "ErisPulse.Core.storage"]
     if extra_mods:
         stub_names.extend(extra_mods.keys())
-    saved = {name: sys.modules.get(name) for name in stub_names}
+    saved = {name: sys.modules.get(name) for name in stub_names + extra_removed}
+    for name in extra_removed:
+        sys.modules.pop(name, None)
 
     ep = types.ModuleType("ErisPulse")
     core = types.ModuleType("ErisPulse.Core")
