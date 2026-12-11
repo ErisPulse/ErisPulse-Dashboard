@@ -28,39 +28,39 @@
         </script>
         <link
             rel="stylesheet"
-            href="/Dashboard/static/res/vendor/codemirror/lib/codemirror.min.css?v=266"
+            href="/Dashboard/static/res/vendor/codemirror/lib/codemirror.min.css?v=269"
         />
         <link
             rel="stylesheet"
             href="/Dashboard/static/res/vendor/codemirror/addon/hint/show-hint.min.css"
         />
-        <link rel="stylesheet" href="/Dashboard/static/css/base.css?v=266" />
-        <link rel="stylesheet" href="/Dashboard/static/css/layout.css?v=266" />
-        <link rel="stylesheet" href="/Dashboard/static/css/components.css?v=266" />
-        <link rel="stylesheet" href="/Dashboard/static/css/palette.css?v=266" />
-        <link rel="stylesheet" href="/Dashboard/static/css/ep-components.css?v=266" />
-        <link rel="stylesheet" href="/Dashboard/static/css/dashboard.css?v=266" />
-        <link rel="stylesheet" href="/Dashboard/static/css/events.css?v=266" />
-        <link rel="stylesheet" href="/Dashboard/static/css/transcript.css?v=266" />
-        <link rel="stylesheet" href="/Dashboard/static/css/bots.css?v=266" />
-        <link rel="stylesheet" href="/Dashboard/static/css/store.css?v=266" />
-        <link rel="stylesheet" href="/Dashboard/static/css/config.css?v=266" />
-        <link rel="stylesheet" href="/Dashboard/static/css/modules.css?v=266" />
-        <link rel="stylesheet" href="/Dashboard/static/css/logs.css?v=266" />
-        <link rel="stylesheet" href="/Dashboard/static/css/api-routes.css?v=266" />
-        <link rel="stylesheet" href="/Dashboard/static/css/permissions.css?v=266" />
-        <link rel="stylesheet" href="/Dashboard/static/css/files.css?v=266" />
-        <link rel="stylesheet" href="/Dashboard/static/css/framework.css?v=266" />
-        <link rel="stylesheet" href="/Dashboard/static/css/cluster.css?v=266" />
-        <link rel="stylesheet" href="/Dashboard/static/css/topology.css?v=266" />
-        <link rel="stylesheet" href="/Dashboard/static/css/ep-subnav.css?v=266" />
-        <link rel="stylesheet" href="/Dashboard/static/css/settings.css?v=266" />
-        <link rel="stylesheet" href="/Dashboard/static/css/login.css?v=266" />
-        <link rel="stylesheet" href="/Dashboard/static/css/overrides.css?v=266" />
-        <link rel="stylesheet" href="/Dashboard/static/css/feedback.css?v=266" />
+        <link rel="stylesheet" href="/Dashboard/static/css/base.css?v=269" />
+        <link rel="stylesheet" href="/Dashboard/static/css/layout.css?v=269" />
+        <link rel="stylesheet" href="/Dashboard/static/css/components.css?v=269" />
+        <link rel="stylesheet" href="/Dashboard/static/css/palette.css?v=269" />
+        <link rel="stylesheet" href="/Dashboard/static/css/ep-components.css?v=269" />
+        <link rel="stylesheet" href="/Dashboard/static/css/dashboard.css?v=269" />
+        <link rel="stylesheet" href="/Dashboard/static/css/events.css?v=269" />
+        <link rel="stylesheet" href="/Dashboard/static/css/transcript.css?v=269" />
+        <link rel="stylesheet" href="/Dashboard/static/css/bots.css?v=269" />
+        <link rel="stylesheet" href="/Dashboard/static/css/store.css?v=269" />
+        <link rel="stylesheet" href="/Dashboard/static/css/config.css?v=269" />
+        <link rel="stylesheet" href="/Dashboard/static/css/modules.css?v=269" />
+        <link rel="stylesheet" href="/Dashboard/static/css/logs.css?v=269" />
+        <link rel="stylesheet" href="/Dashboard/static/css/api-routes.css?v=269" />
+        <link rel="stylesheet" href="/Dashboard/static/css/permissions.css?v=269" />
+        <link rel="stylesheet" href="/Dashboard/static/css/files.css?v=269" />
+        <link rel="stylesheet" href="/Dashboard/static/css/framework.css?v=269" />
+        <link rel="stylesheet" href="/Dashboard/static/css/cluster.css?v=269" />
+        <link rel="stylesheet" href="/Dashboard/static/css/topology.css?v=269" />
+        <link rel="stylesheet" href="/Dashboard/static/css/ep-subnav.css?v=269" />
+        <link rel="stylesheet" href="/Dashboard/static/css/settings.css?v=269" />
+        <link rel="stylesheet" href="/Dashboard/static/css/login.css?v=269" />
+        <link rel="stylesheet" href="/Dashboard/static/css/overrides.css?v=269" />
+        <link rel="stylesheet" href="/Dashboard/static/css/feedback.css?v=269" />
 
-                <script src="/Dashboard/static/res/vendor/marked/marked.min.js?v=266"></script>
-                                <script src="/Dashboard/static/res/vendor/purify.min.js?v=266"></script>
+                <script src="/Dashboard/static/res/vendor/marked/marked.min.js?v=269"></script>
+                                <script src="/Dashboard/static/res/vendor/purify.min.js?v=269"></script>
     </head>
 
     <body>
@@ -3588,118 +3588,97 @@
                             <div id="moduleList"></div>
                         </div>
                         <div class="modal-overlay" id="shadowOv">
-                            <div class="modal-box shadow-modal">
-                                <div class="shadow-modal-head">
-                                    <h3 id="shadowModalTitle"></h3>
-                                    <button
-                                        class="shadow-modal-close"
-                                        onclick="closeShadowModal()"
-                                        title=""
-                                        data-i18n-title="shadow_close"
-                                    >
-                                        <svg
-                                            viewBox="0 0 24 24"
-                                            fill="none"
-                                            stroke="currentColor"
-                                            stroke-width="2"
-                                            stroke-linecap="round"
-                                            stroke-linejoin="round"
-                                        >
-                                            <line x1="18" y1="6" x2="6" y2="18" />
-                                            <line x1="6" y1="6" x2="18" y2="18" />
-                                        </svg>
+                            <div class="modal-box shadow-box" style="max-width: 640px">
+                                <div class="pk-head">
+                                    <h3 class="pk-title" id="shadowModalTitle"></h3>
+                                    <button type="button" class="btn-icon" onclick="closeShadowModal()" data-i18n-title="close" title="">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
                                     </button>
                                 </div>
-                                <p class="shadow-modal-desc" data-i18n="shadow_desc"></p>
-                                <p class="shadow-modal-desc" data-i18n="shadow_howto"></p>
+                                <p class="shadow-desc" data-i18n="shadow_desc"></p>
                                 <div class="shadow-state-row" id="shadowStateRow"></div>
-                                <div class="shadow-start-row" id="shadowStartRow">
-                                    <input
-                                        type="text"
-                                        id="shadowSourceInput"
-                                        class="ep-input"
-                                        spellcheck="false"
-                                        placeholder=""
-                                        data-i18n-placeholder="shadow_source_ph"
-                                    />
+                                <div class="shadow-install" id="shadowUploadSec">
+                                    <div class="shadow-group" data-i18n="shadow_install_title"></div>
                                     <button
-                                        class="btn btn-primary"
-                                        onclick="shadowAction('start')"
-                                        data-i18n="shadow_start"
-                                    ></button>
-                                </div>
-                                <div class="shadow-upload-sec" id="shadowUploadSec">
-                                    <div class="shadow-upload-label" data-i18n="shadow_upload_or"></div>
-                                    <div class="shadow-upload-row">
-                                        <input
-                                            type="file"
-                                            id="shadowWhlInput"
-                                            accept=".whl"
-                                            style="display: none"
-                                            onchange="shadowWhlSelected(this)"
-                                        />
-                                        <button
-                                            class="btn btn-secondary"
-                                            onclick="shadowPickWhl()"
-                                            data-i18n="shadow_upload_pick"
-                                        ></button>
-                                        <span class="shadow-upload-fname" id="shadowWhlName"></span>
-                                        <button
-                                            class="btn btn-primary"
-                                            id="shadowWhlUploadBtn"
-                                            onclick="shadowUploadWhl()"
-                                            data-i18n="shadow_upload_start"
-                                            disabled
-                                        ></button>
-                                    </div>
-                                    <div
-                                        class="upload-progress-section shadow-upload-progress"
-                                        id="shadowUploadProgress"
-                                        style="display: none"
+                                        type="button"
+                                        class="shadow-method"
+                                        id="shadowWhlMethod"
+                                        onclick="shadowPickWhl()"
+                                        ondragover="event.preventDefault();this.classList.add('drag-over')"
+                                        ondragleave="this.classList.remove('drag-over')"
+                                        ondrop="shadowDropWhl(event)"
                                     >
-                                        <div class="upload-progress-bar">
-                                            <div class="upload-progress-fill" id="shadowUploadFill"></div>
+                                        <span class="shadow-method-ico">
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                                        </span>
+                                        <span class="shadow-method-main">
+                                            <span class="shadow-method-label" data-i18n="shadow_method_whl"></span>
+                                            <span class="shadow-method-desc" data-i18n="shadow_method_whl_desc"></span>
+                                        </span>
+                                        <span class="shadow-method-flag" data-i18n="shadow_recommended"></span>
+                                    </button>
+                                    <div class="shadow-whl-meta">
+                                        <p class="upload-file-info" id="shadowWhlName"></p>
+                                        <div class="upload-progress-section shadow-upload-progress" id="shadowUploadProgress" style="display: none">
+                                            <div class="upload-progress-bar"><div class="upload-progress-fill" id="shadowUploadFill"></div></div>
+                                            <span class="upload-progress-text" id="shadowUploadPct">0%</span>
                                         </div>
-                                        <span class="upload-progress-text" id="shadowUploadPct">0%</span>
                                     </div>
+                                    <input type="file" id="shadowWhlInput" accept=".whl" style="display: none" onchange="shadowWhlSelected(this)" />
+                                    <div class="shadow-or"><span data-i18n="shadow_or"></span></div>
+                                    <div class="shadow-method is-static">
+                                        <span class="shadow-method-ico">
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+                                        </span>
+                                        <span class="shadow-method-main">
+                                            <span class="shadow-method-label" data-i18n="shadow_method_path"></span>
+                                            <span class="shadow-method-desc" data-i18n="shadow_method_path_desc"></span>
+                                        </span>
+                                    </div>
+                                    <div class="shadow-start-row" id="shadowStartRow">
+                                        <input type="text" id="shadowSourceInput" class="ep-input" spellcheck="false" placeholder="" data-i18n-placeholder="shadow_source_ph" />
+                                        <button class="btn btn-primary btn-sm" onclick="shadowAction('start')" data-i18n="shadow_start"></button>
+                                    </div>
+                                    <p class="shadow-build-hint" data-i18n="shadow_build_hint"></p>
                                 </div>
-                                <div
-                                    class="shadow-diff-wrap"
-                                    id="shadowDiffWrap"
-                                    style="display: none"
-                                >
+                                <div class="shadow-diff-wrap" id="shadowDiffWrap" style="display:none">
                                     <div class="shadow-diff-head">
                                         <span id="shadowDiffCount" class="shadow-diff-count"></span>
-                                        <button
-                                            class="btn btn-secondary btn-xs"
-                                            onclick="refreshShadowDiff()"
-                                            data-i18n="shadow_diff_refresh"
-                                        ></button>
+                                        <span class="shadow-diff-actions">
+                                            <button class="btn btn-secondary btn-xs" onclick="openShadowDiffModal(_shadowModalModule)" data-i18n="shadow_open_diff"></button>
+                                            <button class="btn btn-secondary btn-xs" onclick="refreshShadowDiff()" data-i18n="shadow_diff_refresh"></button>
+                                        </span>
                                     </div>
-                                    <pre class="shadow-diff-pre" id="shadowDiffPre"></pre>
+                                    <div class="shadow-diff-table" id="shadowDiffTable"></div>
+                                    <details class="shadow-diff-raw">
+                                        <summary data-i18n="shadow_diff_raw"></summary>
+                                        <pre class="shadow-diff-pre" id="shadowDiffPre"></pre>
+                                    </details>
                                 </div>
-                                <div class="shadow-modal-actions">
-                                    <button
-                                        class="btn btn-danger"
-                                        id="shadowPromoteBtn"
-                                        style="display: none"
-                                        onclick="shadowPromote()"
-                                        data-i18n="shadow_promote"
-                                    ></button>
-                                    <button
-                                        class="btn btn-primary"
-                                        id="shadowPersistBtn"
-                                        style="display: none"
-                                        onclick="shadowPromotePersist()"
-                                        data-i18n="shadow_persist"
-                                    ></button>
-                                    <button
-                                        class="btn btn-secondary"
-                                        id="shadowDismissBtn"
-                                        style="display: none"
-                                        onclick="shadowDismiss()"
-                                        data-i18n="shadow_dismiss"
-                                    ></button>
+                                <div class="modal-actions">
+                                    <button class="btn btn-secondary btn-sm" onclick="closeShadowModal()" data-i18n="close"></button>
+                                    <button class="btn btn-secondary btn-sm" id="shadowDismissBtn" style="display:none" onclick="shadowDismiss()" data-i18n="shadow_dismiss"></button>
+                                    <button class="btn btn-danger btn-sm" id="shadowPromoteBtn" style="display:none" onclick="shadowPromote()" data-i18n="shadow_promote"></button>
+                                    <button class="btn btn-primary btn-sm" id="shadowPersistBtn" style="display:none" onclick="shadowPromotePersist()" data-i18n="shadow_persist"></button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="modal-overlay" id="shadowDiffOv" onclick="if (event.target === this) closeShadowDiffModal();">
+                            <div class="modal-box" style="max-width: 720px">
+                                <div class="modal-title" id="shadowDiffTitle"></div>
+                                <div class="shadow-diff-head">
+                                    <span id="shadowDiffModalCount" class="shadow-diff-count"></span>
+                                    <span class="shadow-diff-actions">
+                                        <button class="btn btn-secondary btn-xs" onclick="refreshShadowDiffModal()" data-i18n="shadow_diff_refresh"></button>
+                                    </span>
+                                </div>
+                                <div class="shadow-diff-table" id="shadowDiffModalTable"></div>
+                                <details class="shadow-diff-raw">
+                                    <summary data-i18n="shadow_diff_raw"></summary>
+                                    <pre class="shadow-diff-pre" id="shadowDiffModalPre"></pre>
+                                </details>
+                                <div class="modal-actions">
+                                    <button class="btn btn-secondary btn-sm" onclick="closeShadowDiffModal()" data-i18n="close"></button>
                                 </div>
                             </div>
                         </div>
@@ -7258,7 +7237,7 @@
                 </div>
             </div>
         </div>
-        <script src="/Dashboard/static/js/core/lazy-assets.js?v=266"></script>
-        <script type="module" src="/Dashboard/static/js/main.js?v=266"></script>
+        <script src="/Dashboard/static/js/core/lazy-assets.js?v=269"></script>
+        <script type="module" src="/Dashboard/static/js/main.js?v=269"></script>
     </body>
 </html>
