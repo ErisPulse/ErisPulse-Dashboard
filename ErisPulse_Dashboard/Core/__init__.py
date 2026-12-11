@@ -29,6 +29,7 @@ from .ApiScope import ApiScopeMixin
 from .ApiCluster import ApiClusterMixin
 from .ApiStorage import ApiStorageMixin
 from .ApiSecurity import ApiKeysMixin
+from .ApiDrivers import ApiDriversMixin
 
 
 class Main(
@@ -54,6 +55,7 @@ class Main(
     ApiClusterMixin,
     ApiStorageMixin,
     ApiKeysMixin,
+    ApiDriversMixin,
     BaseModule,
 ):
     """

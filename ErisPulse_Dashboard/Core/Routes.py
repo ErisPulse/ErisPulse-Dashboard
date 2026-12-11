@@ -333,6 +333,16 @@ class RoutesMixin:
         r.register_http_route(
             mn, "/api/config", handler=self._api_config_update, methods=["PUT"]
         )
+        # 驱动注册表（类目分组）与外部 CLI 命令只读清单
+        r.register_http_route(
+            mn, "/api/drivers/config", handler=self._api_drivers_config_set, methods=["PUT"]
+        )
+        r.register_http_route(
+            mn, "/api/drivers", handler=self._api_drivers, methods=["GET"]
+        )
+        r.register_http_route(
+            mn, "/api/cli/commands", handler=self._api_cli_commands, methods=["GET"]
+        )
         r.register_http_route(
             mn, "/api/appearance", handler=self._api_appearance, methods=["GET"]
         )

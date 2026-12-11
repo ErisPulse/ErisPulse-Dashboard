@@ -28,39 +28,39 @@
         </script>
         <link
             rel="stylesheet"
-            href="/Dashboard/static/res/vendor/codemirror/lib/codemirror.min.css?v=272"
+            href="/Dashboard/static/res/vendor/codemirror/lib/codemirror.min.css?v=273"
         />
         <link
             rel="stylesheet"
             href="/Dashboard/static/res/vendor/codemirror/addon/hint/show-hint.min.css"
         />
-        <link rel="stylesheet" href="/Dashboard/static/css/base.css?v=272" />
-        <link rel="stylesheet" href="/Dashboard/static/css/layout.css?v=272" />
-        <link rel="stylesheet" href="/Dashboard/static/css/components.css?v=272" />
-        <link rel="stylesheet" href="/Dashboard/static/css/palette.css?v=272" />
-        <link rel="stylesheet" href="/Dashboard/static/css/ep-components.css?v=272" />
-        <link rel="stylesheet" href="/Dashboard/static/css/dashboard.css?v=272" />
-        <link rel="stylesheet" href="/Dashboard/static/css/events.css?v=272" />
-        <link rel="stylesheet" href="/Dashboard/static/css/transcript.css?v=272" />
-        <link rel="stylesheet" href="/Dashboard/static/css/bots.css?v=272" />
-        <link rel="stylesheet" href="/Dashboard/static/css/store.css?v=272" />
-        <link rel="stylesheet" href="/Dashboard/static/css/config.css?v=272" />
-        <link rel="stylesheet" href="/Dashboard/static/css/modules.css?v=272" />
-        <link rel="stylesheet" href="/Dashboard/static/css/logs.css?v=272" />
-        <link rel="stylesheet" href="/Dashboard/static/css/api-routes.css?v=272" />
-        <link rel="stylesheet" href="/Dashboard/static/css/permissions.css?v=272" />
-        <link rel="stylesheet" href="/Dashboard/static/css/files.css?v=272" />
-        <link rel="stylesheet" href="/Dashboard/static/css/framework.css?v=272" />
-        <link rel="stylesheet" href="/Dashboard/static/css/cluster.css?v=272" />
-        <link rel="stylesheet" href="/Dashboard/static/css/topology.css?v=272" />
-        <link rel="stylesheet" href="/Dashboard/static/css/ep-subnav.css?v=272" />
-        <link rel="stylesheet" href="/Dashboard/static/css/settings.css?v=272" />
-        <link rel="stylesheet" href="/Dashboard/static/css/login.css?v=272" />
-        <link rel="stylesheet" href="/Dashboard/static/css/overrides.css?v=272" />
-        <link rel="stylesheet" href="/Dashboard/static/css/feedback.css?v=272" />
+        <link rel="stylesheet" href="/Dashboard/static/css/base.css?v=273" />
+        <link rel="stylesheet" href="/Dashboard/static/css/layout.css?v=273" />
+        <link rel="stylesheet" href="/Dashboard/static/css/components.css?v=273" />
+        <link rel="stylesheet" href="/Dashboard/static/css/palette.css?v=273" />
+        <link rel="stylesheet" href="/Dashboard/static/css/ep-components.css?v=273" />
+        <link rel="stylesheet" href="/Dashboard/static/css/dashboard.css?v=273" />
+        <link rel="stylesheet" href="/Dashboard/static/css/events.css?v=273" />
+        <link rel="stylesheet" href="/Dashboard/static/css/transcript.css?v=273" />
+        <link rel="stylesheet" href="/Dashboard/static/css/bots.css?v=273" />
+        <link rel="stylesheet" href="/Dashboard/static/css/store.css?v=273" />
+        <link rel="stylesheet" href="/Dashboard/static/css/config.css?v=273" />
+        <link rel="stylesheet" href="/Dashboard/static/css/modules.css?v=273" />
+        <link rel="stylesheet" href="/Dashboard/static/css/logs.css?v=273" />
+        <link rel="stylesheet" href="/Dashboard/static/css/api-routes.css?v=273" />
+        <link rel="stylesheet" href="/Dashboard/static/css/permissions.css?v=273" />
+        <link rel="stylesheet" href="/Dashboard/static/css/files.css?v=273" />
+        <link rel="stylesheet" href="/Dashboard/static/css/framework.css?v=273" />
+        <link rel="stylesheet" href="/Dashboard/static/css/cluster.css?v=273" />
+        <link rel="stylesheet" href="/Dashboard/static/css/topology.css?v=273" />
+        <link rel="stylesheet" href="/Dashboard/static/css/ep-subnav.css?v=273" />
+        <link rel="stylesheet" href="/Dashboard/static/css/settings.css?v=273" />
+        <link rel="stylesheet" href="/Dashboard/static/css/login.css?v=273" />
+        <link rel="stylesheet" href="/Dashboard/static/css/overrides.css?v=273" />
+        <link rel="stylesheet" href="/Dashboard/static/css/feedback.css?v=273" />
 
-                <script src="/Dashboard/static/res/vendor/marked/marked.min.js?v=272"></script>
-                                <script src="/Dashboard/static/res/vendor/purify.min.js?v=272"></script>
+                <script src="/Dashboard/static/res/vendor/marked/marked.min.js?v=273"></script>
+                                <script src="/Dashboard/static/res/vendor/purify.min.js?v=273"></script>
     </head>
 
     <body>
@@ -4463,6 +4463,20 @@
                             >
                                 <span data-i18n="framework_config"></span>
                             </button>
+                            <button
+                                class="view-btn pkg-tab"
+                                data-tab="cfg-drivers"
+                                onclick="switchConfigTab('cfg-drivers', this)"
+                            >
+                                <span data-i18n="drv_tab"></span>
+                            </button>
+                            <button
+                                class="view-btn pkg-tab"
+                                data-tab="cfg-cli"
+                                onclick="switchConfigTab('cfg-cli', this)"
+                            >
+                                <span data-i18n="cli_tab"></span>
+                            </button>
                         </div>
                         <div
                             id="cfg-editor-tab"
@@ -5029,6 +5043,16 @@
                                     <span data-i18n="restart"></span>
                                 </button>
                             </div>
+                        </div>
+                        <div id="cfg-drivers-tab" class="tab-section">
+                            <div
+                                class="version-note"
+                                data-i18n="drv_restart_note"
+                            ></div>
+                            <div id="drvConfigBody" class="fw-body"></div>
+                        </div>
+                        <div id="cfg-cli-tab" class="tab-section">
+                            <div id="cliConfigBody"></div>
                         </div>
                     </div>
                     <div class="page" id="p-adapter">
@@ -7239,7 +7263,7 @@
                 </div>
             </div>
         </div>
-        <script src="/Dashboard/static/js/core/lazy-assets.js?v=272"></script>
-        <script type="module" src="/Dashboard/static/js/main.js?v=272"></script>
+        <script src="/Dashboard/static/js/core/lazy-assets.js?v=273"></script>
+        <script type="module" src="/Dashboard/static/js/main.js?v=273"></script>
     </body>
 </html>

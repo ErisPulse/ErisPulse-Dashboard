@@ -1107,3 +1107,165 @@
 }
 .cfg-tab-initial-cat svg { width: 14px; height: 14px; opacity: .85; }
 .cfg-tab-ico:has(img) .cfg-tab-initial { visibility: hidden; }
+
+/* ══════════ 驱动 tab（配置管理页）：存储后端卡片迁自框架页，类目子 tab 与 CLI 清单 ══════════ */
+/* ══════════ 存储后端卡片：驱动 tab 存储卡片：连接参数与驱动状态 ══════════ */
+.fw-storage-card-icon {
+    font-size: 15px;
+    line-height: 1;
+}
+
+.fw-storage-card-name {
+    font-weight: 600;
+    font-size: 13px;
+}
+
+.fw-storage-card-desc {
+    font-size: 12px;
+    opacity: 0.72;
+    line-height: 1.5;
+    margin: 2px 0 8px;
+}
+
+.fw-storage-drv {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+    line-height: 1.5;
+    padding: 8px 10px;
+    border-radius: var(--radius-sm);
+    margin-top: 6px;
+}
+
+.fw-storage-drv .fw-storage-drv-text {
+    flex: 1;
+    min-width: 0;
+}
+
+.fw-storage-drv.warn {
+    color: var(--wr-c);
+    background: var(--wr-bg);
+    border: 1px solid var(--wr-bd);
+}
+
+.fw-storage-drv.ok {
+    color: var(--ok-c);
+    background: var(--ok-bg);
+    border: 1px solid var(--ok-bd);
+}
+
+.fw-storage-card-icon svg {
+    width: 15px;
+    height: 15px;
+}
+
+.fw-storage-drv svg {
+    width: 14px;
+    height: 14px;
+    flex: none;
+}
+
+.fw-storage-actions {
+    margin-top: 8px;
+}
+
+.fw-storage-actions svg {
+    width: 13px;
+    height: 13px;
+    vertical-align: -2px;
+    margin-right: 4px;
+}
+
+.drv-cats {
+    margin-bottom: 12px;
+}
+
+.drv-backend-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 4px 0 2px;
+}
+
+.drv-backend-bar .settings-select {
+    max-width: 320px;
+}
+
+.drv-backend-ind {
+    margin-left: auto;
+}
+
+.drv-card-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    text-transform: none;
+    letter-spacing: 0;
+    font-size: 13px;
+    color: var(--tx-p);
+}
+
+.drv-card-title .st-ind {
+    margin-left: auto;
+}
+
+.drv-card-body {
+    padding: 12px 18px 14px;
+}
+
+.drv-card-focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3.5px var(--accent-soft);
+}
+
+.cli-cmd-list {
+    display: flex;
+    flex-direction: column;
+}
+
+.cli-cmd-row {
+    padding: 12px 4px;
+    border-bottom: 1px solid var(--bd);
+}
+
+.cli-cmd-row:last-child {
+    border-bottom: none;
+}
+
+.cli-cmd-head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.cli-cmd-name {
+    font-weight: 600;
+    font-size: 13px;
+    background: var(--bg-s);
+    border-radius: var(--radius-xs);
+    padding: 2px 6px;
+}
+
+.cli-cmd-desc {
+    font-size: 12px;
+    color: var(--tx-s);
+    margin-top: 4px;
+    line-height: 1.5;
+}
+
+.cli-cmd-src {
+    font-size: 12px;
+    color: var(--tx-t);
+    margin-top: 4px;
+}
+
+.cli-cmd-src a {
+    color: var(--accent);
+    text-decoration: none;
+}
+
+.cli-cmd-src a:hover {
+    text-decoration: underline;
+}
