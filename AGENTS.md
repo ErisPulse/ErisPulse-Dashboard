@@ -41,3 +41,15 @@
 ## 验证
 - 27. 后端改动须重启 ErisPulse 验证新路由；前端改动须在浏览器实际验证页面可用；CSS/JS 改动后 `?v=` 版本号 +1（dash.html 内统一 bump）
 - 28. 代码注释一律专业表述，禁止口语化字眼
+
+## 协议与兼容
+- 29. 模块经入口点组 `erispulse.module` 注册：`Dashboard = ErisPulse_Dashboard:Main`；注册名 Dashboard 即 `sdk.module.get()` 参数
+- 30. 已发布的 `/Dashboard/api/*` 路由契约与 token 校验语义不得破坏；商店数据源顺序为 erisdev.com/packages.json（官网代理）主 + ModuleRepo 2x raw 兜底，四容器 modules/adapters/drivers/clis 与 ModuleRepo 一致，不得删除或降级官网代理
+- 31. 框架为软依赖：运行时版本检测，用到新 API 时注明最低版本；旧 ErisPulse 兼容优先
+
+## 文档与发布
+- 32. 版本号三处一致：pyproject.toml、包内 `__version__`、CHANGELOG；用户可感知变更更新 CHANGELOG.md（净差异，不记过程）
+- 33. 发布走 GitHub Release 触发 python-publish.yml（PyPI trusted publishing）；main 为保护分支，变更走 PR 过 ci/lint-test-build 门禁
+
+## 提交信息
+- 34. 一行主题：Conventional Commits 类型前缀 + 中文概述；禁括号副标题、禁过程状态注记；细节归 CHANGELOG
