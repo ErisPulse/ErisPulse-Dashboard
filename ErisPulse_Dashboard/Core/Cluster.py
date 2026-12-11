@@ -38,6 +38,7 @@ API_TO_CAPABILITY_MAP = {
     "/api/packages/updates": "packages_updates",
     "/api/packages/git": "packages_git",
     "/api/framework/versions": "framework_versions",
+    "/api/framework/schema": "config",
     "/api/builder/segments": "event_builder",
     "/api/config/source": "config_source",
     "/api/logs": "logs",

@@ -162,10 +162,11 @@ class ApiDashboardMixin:
         key, value = body.get("key", ""), body.get("value")
         if not key:
             return JSONResponse({"error": "key is required"}, status_code=400)
-        if value == "******":
+        if value in ("******", "***"):
+            # 掩码原样回传视为未修改（"******" 面板约定 / "***" SDK SECRET_REDACTED）
             self._add_audit_log("config_update", f"{key} (unchanged secret)", request)
             return JSONResponse({"success": True})
-        self.sdk.config.setConfig(key, value)
+        self.sdk.config.setConfig(key, value, immediate=True)
         self._add_audit_log("config_update", key, request)
         return JSONResponse({"success": True})
 

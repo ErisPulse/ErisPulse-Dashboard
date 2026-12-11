@@ -2,9 +2,18 @@
 // 配置管理页「驱动」tab：按驱动类目分区（storage 现在可用；client/server 预留，
 // SDK 注册表出现注册驱动后自动启用表单）。类目清单来自 GET /api/drivers
 // （SDK DriverRegistry.categories ∪ Dashboard 预留类目）。
-// 存储分区迁自框架配置页：backend 切换（切换前导出/直切/取消弹窗）、驱动卡片与
-// schema 表单（复用组件配置渲染器）、use_global_db、导入备份、零依赖提示与
-// 缺驱动安装询问；保存走 PUT /api/drivers/config（immediate=True）。
+// 字段表单走共享声明式渲染器（components/schema-form.js），schema 来自
+// GET /api/drivers 各驱动条目（已安装组件 ConfigClass 声明）；旧 SDK 无
+// schema API 时回退 _drvDefaults/_drvFieldDescs 兜底描述表。
+// backend 切换（切换前导出/直切/取消弹窗）、use_global_db、导入备份与
+// 缺驱动安装询问保留；保存走 PUT /api/drivers/config（immediate=True）。
+// 未安装但商店索引 drivers 容器有的驱动列为可安装条目（索引经
+// /api/store/remote：erisdev.com/packages.json 主 + ModuleRepo raw 兜底）。
+
+import {
+  renderSchemaFields,
+  renderSchemaField,
+} from "../components/schema-form.js";
 
 // 旧 SDK 无 schema API 时的存储字段兜底定义（迁自 framework.js _fwDefaults.storage）
 const _drvDefaults = {
@@ -54,25 +63,22 @@ const _drvFieldDescs = {
   "storage.postgres.pool_max": "PostgreSQL 连接池最大连接数",
 };
 
-// 内置后端卡片元数据（迁自 framework.js _FW_STORAGE_CARDS）
+// 内置后端卡片元数据（图标 + 显示名；描述性文案不渲染，字段说明以 schema 为准）
 const _DRV_STORAGE_CARDS = {
   sqlite: {
     icon:
       '<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/>',
     labelKey: "fw_storage_card_sqlite",
-    descKey: "fw_storage_card_sqlite_desc",
   },
   mysql: {
     icon:
       '<rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/>',
     labelKey: "fw_storage_card_mysql",
-    descKey: "fw_storage_card_mysql_desc",
   },
   postgres: {
     icon:
       '<polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/>',
     labelKey: "fw_storage_card_postgres",
-    descKey: "fw_storage_card_postgres_desc",
   },
 };
 
@@ -87,6 +93,8 @@ const _DRV_IMPORT_SVG =
 
 var _drvData = null;
 var _drvCategory = "storage";
+// 商店索引（packages.json 四容器）：未安装驱动的可安装条目来源
+var _drvStoreIndex = null;
 // 安装引导预选：{category, name}，渲染后定位对应驱动卡片
 var _drvPending = null;
 
@@ -150,6 +158,12 @@ export async function loadDriverConfig() {
     return;
   }
   _drvData = d;
+  // 商店索引失败不阻塞驱动表单（可安装条目缺席而已）
+  try {
+    _drvStoreIndex = await ensureStoreIndex();
+  } catch (e) {
+    _drvStoreIndex = null;
+  }
   if (_drvPending && _drvData.categories[_drvPending.category]) {
     _drvCategory = _drvPending.category;
   }
@@ -194,6 +208,11 @@ function _drvAfterRender() {
   if (container && hasDrivers && typeof cfgAttachFilter === "function") {
     cfgAttachFilter(container, "drivers:" + _drvCategory);
   }
+  // backend 选择器（统一渲染器行）：记录切换前值，供切换弹窗与回滚
+  var sel = document.querySelector(
+    '#drvConfigBody [data-ackey="ErisPulse.storage.backend"]',
+  );
+  if (sel) sel.dataset.prev = _drvData.backend || "sqlite";
   drvRefreshDriverStatus();
   if (_drvPending) {
     var pending = _drvPending;
@@ -228,7 +247,8 @@ export function switchDrvCategory(cat, btn) {
 
 function _drvCategoryHtml(cat) {
   var drivers = (_drvData.categories[cat] || {}).drivers || [];
-  if (!drivers.length) {
+  var installable = cat === "storage" ? _drvInstallableHtml() : "";
+  if (!drivers.length && !installable) {
     // 预留类目（client/server）与空类目：规划中文案，不报错
     var reserved = cat === "client" || cat === "server";
     return (
@@ -244,43 +264,92 @@ function _drvCategoryHtml(cat) {
       return _drvCardHtml(cat, drv);
     })
     .join("");
+  html += installable;
   return html;
 }
 
-// backend 选择器 + 生效后端静态色点
+// 未安装但商店索引 drivers 容器有的驱动：可检索行 + 安装按钮
+//（包名与已列驱动条目去重；安装复用通用 pip 通道与驱动就位轮询）
+function _drvInstallableHtml() {
+  var idx = _drvStoreIndex;
+  if (!idx || !idx.drivers || !_drvData) return "";
+  var known = {};
+  for (var cat in _drvData.categories) {
+    var list = (_drvData.categories[cat] || {}).drivers || [];
+    list.forEach(function (d) {
+      if (d.package) known[String(d.package).toLowerCase()] = 1;
+      (d.packages || []).forEach(function (p) {
+        known[String(p).toLowerCase()] = 1;
+      });
+    });
+  }
+  var rows = "";
+  for (var name in idx.drivers) {
+    var it = idx.drivers[name] || {};
+    var pkg = String(it.package || "");
+    if (!pkg || known[pkg.toLowerCase()]) continue;
+    var regName = String(name).toLowerCase();
+    rows +=
+      '<div class="fw-row sf-row"><div class="fw-label sf-label">' +
+      esc(name) +
+      '<div class="fw-desc">' +
+      esc(pkg) +
+      '</div></div><div class="fw-control sf-control">' +
+      '<div class="fw-storage-drv" id="drvInstallStatus_' +
+      esc(regName) +
+      '" data-backend="' +
+      esc(regName) +
+      '" data-packages="' +
+      esc(pkg) +
+      '"><span class="fw-storage-drv-text">' +
+      esc(t("fw_storage_drv_checking")) +
+      "</span></div></div></div>";
+  }
+  if (!rows) return "";
+  return (
+    '<div class="fw-section drv-card"><div class="fw-section-title">' +
+    esc(t("drv_installable")) +
+    '</div><div class="fw-section-body">' +
+    rows +
+    "</div></div>"
+  );
+}
+
+// backend 选择器：统一渲染器规范 label 行，只列已注册驱动
+//（注册信息不可得的旧 SDK 回退全量条目）；生效后端静态色点在卡片头
 function _drvBackendBarHtml() {
   var drivers = _drvData.categories.storage.drivers || [];
   var backend = _drvData.backend || "sqlite";
-  var opts = drivers
-    .map(function (drv) {
-      var label =
-        drv.name +
-        (drv.registered ? "" : " · " + t("drv_unregistered"));
-      return (
-        '<option value="' +
-        esc(drv.name) +
-        '"' +
-        (drv.name === backend ? " selected" : "") +
-        ">" +
-        esc(label) +
-        "</option>"
-      );
-    })
-    .join("");
+  var registered = drivers.filter(function (drv) {
+    return drv.registered;
+  });
+  var opts = (registered.length ? registered : drivers).map(function (drv) {
+    return drv.name;
+  });
+  if (opts.indexOf(backend) === -1) opts.unshift(backend);
+  var row = renderSchemaField(
+    "backend",
+    {
+      type: "string",
+      widget: "select",
+      options: opts,
+      description: t("drv_backend_desc"),
+    },
+    backend,
+    "ErisPulse.storage",
+    { saveFn: "saveDrvBackend", saveTitle: t("save") },
+  );
   return (
-    '<div class="card cfg-gap-card drv-backend-card">' +
-    '<div class="card-header"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg><span>' +
+    '<div class="fw-section drv-card drv-backend-card">' +
+    '<div class="fw-section-title drv-card-title">' +
+    '<span class="fw-storage-card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg></span>' +
+    '<span class="fw-storage-card-name">' +
     esc(t("drv_backend_label")) +
-    '</span><div class="header-actions"><span class="st-ind drv-backend-ind">' +
+    '</span><span class="st-ind drv-backend-ind">' +
     esc(t("drv_backend_active").replace("{backend}", backend)) +
-    "</span></div></div>" +
-    '<div class="drv-backend-bar"><select class="settings-select" id="drvBackendSelect" data-prev="' +
-    esc(backend) +
-    '" onchange="saveDrvBackend(this)">' +
-    opts +
-    "</select></div>" +
-    '<div class="fw-desc">' +
-    esc(t("drv_backend_desc")) +
+    "</span></div>" +
+    '<div class="fw-section-body drv-card-body">' +
+    row +
     "</div></div>"
   );
 }
@@ -289,7 +358,6 @@ function _drvCardHtml(cat, drv) {
   var name = drv.name;
   var def = cat === "storage" ? _DRV_STORAGE_CARDS[name] : null;
   var label = def ? t(def.labelKey) : name;
-  var desc = def ? t(def.descKey) : drv.package || "";
   var icon = def ? def.icon : _DRV_GENERIC_ICON;
   var status = "";
   if (drv.active) {
@@ -311,16 +379,17 @@ function _drvCardHtml(cat, drv) {
       '<div class="fw-storage-card-fields" data-cfgbind-root data-cfgbind-prefix="' +
       esc(keyPrefix) +
       '">' +
-      renderAdapterSchemaFields(schema.fields, drv.values || {}, keyPrefix, {
+      renderSchemaFields(schema.fields, drv.values || {}, keyPrefix, {
         saveFn: "saveDrvField",
         saveTitle: t("save"),
+        groupLabels: schema.group_labels,
       }) +
       "</div>";
   }
   // use_global_db 为 storage 级键，仅 SQLite 卡片展示
   var globalRow = "";
   if (cat === "storage" && name === "sqlite") {
-    globalRow = renderAdapterConfigField(
+    globalRow = renderSchemaField(
       "use_global_db",
       {
         type: "boolean",
@@ -365,7 +434,6 @@ function _drvCardHtml(cat, drv) {
     status +
     "</div>" +
     '<div class="fw-section-body drv-card-body">' +
-    (desc ? '<div class="fw-storage-card-desc">' + esc(desc) + "</div>" : "") +
     fieldsHtml +
     globalRow +
     statusRow +
@@ -498,6 +566,10 @@ export async function saveDrvField(el) {
       el.style.border = "";
     }, 1200);
     toast(t("config_saved"), "ok");
+    if (window._cfgDirtyKeys) {
+      _cfgDirtyKeys.delete(ackey);
+      if (typeof _cfgUpdateSaveDot === "function") _cfgUpdateSaveDot();
+    }
     _drvCacheValue(ackey, val);
     if (ackey.indexOf("ErisPulse.storage.") === 0 && typeof fwPromptRestart === "function") {
       fwPromptRestart();
@@ -546,6 +618,13 @@ function _drvCacheValue(ackey, val) {
   }
 }
 
+// backend 选择器脏键清除：切换完成/取消/失败都不留未保存标记
+function _drvClearBackendDirty() {
+  if (!window._cfgDirtyKeys) return;
+  _cfgDirtyKeys.delete("ErisPulse.storage.backend");
+  if (typeof _cfgUpdateSaveDot === "function") _cfgUpdateSaveDot();
+}
+
 // backend 切换：保留切换前弹窗（导出原后端/直切/取消）。导出读的是此刻仍在
 // 运行的原后端（新后端要重启才生效），所以导出必须排在保存之前
 export async function saveDrvBackend(el) {
@@ -565,11 +644,13 @@ export async function saveDrvBackend(el) {
   );
   if (!choice) {
     el.value = prev;
+    _drvClearBackendDirty();
     return;
   }
   if (choice === "export" && !(await exportBackup())) {
     // 没导出成功就先不切：真要切，再选一次后端走「直接切换」
     el.value = prev;
+    _drvClearBackendDirty();
     return;
   }
   var d = await api("/api/drivers/config", {
@@ -578,10 +659,12 @@ export async function saveDrvBackend(el) {
   });
   if (d && d.success) {
     el.dataset.prev = next;
+    _drvClearBackendDirty();
     toast(t("config_saved"), "ok");
     await drvAfterBackendSwitch(next);
   } else {
     el.value = prev;
+    _drvClearBackendDirty();
     toast(
       t("save_failed") + ": " + ((d && d.error) || t("unknown_error")),
       "er",
