@@ -65,7 +65,7 @@ class ApiObservabilityMixin:
         requested_levels = None
         if levels_param:
             requested_levels = set(
-                l.strip().upper() for l in levels_param.split(",") if l.strip()
+                part.strip().upper() for part in levels_param.split(",") if part.strip()
             )
 
         logs_list = []
@@ -650,7 +650,7 @@ class ApiObservabilityMixin:
         action_filter = request.query_params.get("action", "")
         logs = list(self._audit_log)
         if action_filter:
-            logs = [l for l in logs if l.get("action") == action_filter]
+            logs = [entry for entry in logs if entry.get("action") == action_filter]
         return JSONResponse({"logs": logs[-limit:], "total": len(logs)})
 
     async def _api_audit_clear(self, request: Request) -> JSONResponse:

@@ -13,7 +13,6 @@ class ModulesOpsMixin:
     def _dynamic_load_new_modules(self):
         try:
             from ErisPulse.finders import AdapterFinder, ModuleFinder
-            from ErisPulse.loaders import AdapterLoader, ModuleLoader
 
             mf = ModuleFinder()
             af = AdapterFinder()
