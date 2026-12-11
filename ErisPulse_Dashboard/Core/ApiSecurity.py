@@ -214,7 +214,6 @@ class ApiKeysMixin:
             body = {}
         name = str((body or {}).get("name") or "").strip()
         role = str((body or {}).get("role") or ROLE_VIEWER)
-        pages = [str(p) for p in ((body or {}).get("pages") or []) if isinstance(p, str)]
         if not name:
             return JSONResponse({"error": "name is required"}, status_code=400)
         if len(name) > 64:
