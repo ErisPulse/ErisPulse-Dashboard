@@ -41,13 +41,34 @@ class ApiDriversMixin:
             return None
 
     def _resolve_driver_schema(self, config_class) -> dict | None:
-        """ConfigClass → 配置表单 schema（i18n 已解析）；不可用时返回 None。"""
+        """ConfigClass → 配置表单 schema（i18n 已解析）；不可用时返回 None。
+
+        规范导入位置 Core.Bases.config_schema，旧 SDK 回退 runtime shim。
+        """
         if config_class is None:
             return None
         try:
-            from ErisPulse.runtime.config_schema import resolve_config_schema
+            try:
+                from ErisPulse.Core.Bases.config_schema import resolve_config_schema
+            except ImportError:
+                from ErisPulse.runtime.config_schema import resolve_config_schema
 
             return resolve_config_schema(config_class)
+        except Exception:
+            return None
+
+    def _backend_schema_fallback(self, storage_mod, name: str) -> dict | None:
+        """get_backend_schema(name) 兜底（ConfigClass 不可得时）；旧 SDK 返回 None。
+
+        返回的 schema 描述可能为 i18n 字典，前端渲染器取 default 兜底串。
+        """
+        if storage_mod is None:
+            return None
+        get_schema = getattr(storage_mod, "get_backend_schema", None)
+        if not callable(get_schema):
+            return None
+        try:
+            return get_schema(name)
         except Exception:
             return None
 
@@ -148,10 +169,13 @@ class ApiDriversMixin:
             if not package and has_registry:
                 pkgs = STORAGE_DRIVER_PACKAGES.get(name) or []
                 package = pkgs[0] if pkgs else ""
+            schema = self._resolve_driver_schema(config_class)
+            if schema is None:
+                schema = self._backend_schema_fallback(storage_mod, name)
             entries.append(
                 {
                     "name": name,
-                    "schema": self._resolve_driver_schema(config_class),
+                    "schema": schema,
                     "values": values,
                     "active": name == backend,
                     "registered": name in registered,
@@ -232,7 +256,8 @@ class ApiDriversMixin:
         )
         if not valid:
             return JSONResponse({"error": "invalid driver config key"}, status_code=400)
-        if value == "******":
+        if value in ("******", "***"):
+            # 掩码原样回传视为未修改（"******" 面板约定 / "***" SDK SECRET_REDACTED）
             self._add_audit_log("config_update", f"{key} (unchanged secret)", request)
             return JSONResponse({"success": True})
         self.sdk.config.setConfig(key, value, immediate=True)

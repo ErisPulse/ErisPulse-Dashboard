@@ -276,6 +276,83 @@ def test_driver_config_secret_unchanged(api_mod):
     assert cfg.writes == []
 
 
+def test_driver_config_secret_sdk_mask(api_mod):
+    """SDK SECRET_REDACTED 掩码 "***" 原样回传同样视为未修改"""
+    cfg = _FakeConfig()
+    h = _harness(api_mod, cfg)
+    resp = asyncio.run(
+        h._api_drivers_config_set(
+            _FakeRequest({"key": "ErisPulse.storage.mysql.password", "value": "***"})
+        )
+    )
+    assert _body(resp)["success"] is True
+    assert cfg.writes == []
+
+
+def test_driver_schema_core_bases_preferred():
+    """schema 生成优先 Core.Bases.config_schema，runtime shim 仅作旧 SDK 回退"""
+
+    class _Registry:
+        def categories(self):
+            return ["storage"]
+
+        def list(self, cat):
+            return ["sqlite"] if cat == "storage" else []
+
+        def get(self, cat, name):
+            return type("SQLiteStorage", (), {"ConfigClass": type("Cfg", (), {})})
+
+        def discover(self, cat, legacy_groups=()):
+            pass
+
+    drivers_mod = types.ModuleType("ErisPulse.Core.drivers")
+    drivers_mod.drivers = _Registry()
+    bases = types.ModuleType("ErisPulse.Core.Bases")
+    bases_cs = types.ModuleType("ErisPulse.Core.Bases.config_schema")
+    bases_cs.resolve_config_schema = lambda cls: {"fields": {"from": "bases"}}
+    runtime_cs = types.ModuleType("ErisPulse.runtime.config_schema")
+    runtime_cs.resolve_config_schema = lambda cls: {"fields": {"from": "runtime"}}
+    gen = _load_mixin(
+        {
+            "ErisPulse.Core.drivers": drivers_mod,
+            "ErisPulse.Core.Bases": bases,
+            "ErisPulse.Core.Bases.config_schema": bases_cs,
+            "ErisPulse.runtime.config_schema": runtime_cs,
+        }
+    )
+    mod = next(gen)
+    try:
+        cfg = _FakeConfig({"ErisPulse": {"storage": {"backend": "sqlite"}}})
+        h = _harness(mod, cfg)
+        d = _body(asyncio.run(h._api_drivers(None)))
+        sqlite = d["categories"]["storage"]["drivers"][0]
+        assert sqlite["schema"] == {"fields": {"from": "bases"}}
+    finally:
+        gen.close()
+
+
+def test_backend_schema_fallback():
+    """ConfigClass 不可得时回退 storage.get_backend_schema(name)"""
+    storage_mod = types.ModuleType("ErisPulse.Core.storage")
+    storage_mod._REGISTRY = {}
+    storage_mod.get_registered_backends = lambda: ["sqlite", "mysql"]
+    storage_mod.backend_config_defaults = lambda: {}
+    storage_mod.get_backend_schema = lambda name: (
+        {"fields": {"host": {"type": "string"}}} if name == "mysql" else None
+    )
+    gen = _load_mixin({"ErisPulse.Core.storage": storage_mod})
+    mod = next(gen)
+    try:
+        cfg = _FakeConfig({"ErisPulse": {"storage": {"backend": "sqlite"}}})
+        h = _harness(mod, cfg)
+        d = _body(asyncio.run(h._api_drivers(None)))
+        by_name = {x["name"]: x for x in d["categories"]["storage"]["drivers"]}
+        assert by_name["mysql"]["schema"] == {"fields": {"host": {"type": "string"}}}
+        assert by_name["sqlite"]["schema"] is None
+    finally:
+        gen.close()
+
+
 def test_cli_commands_discovery(api_mod, monkeypatch):
     """入口点发现：读取 Command 子类元数据与来源包，不实例化命令"""
 

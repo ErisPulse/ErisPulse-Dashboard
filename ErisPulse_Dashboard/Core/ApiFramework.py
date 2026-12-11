@@ -41,6 +41,52 @@ class ApiFrameworkMixin:
                 supervised = None
         return JSONResponse({"success": True, "supervised": supervised})
 
+    def _framework_config_schema(self) -> dict | None:
+        """FrameworkConfig 声明式 schema（i18n 已解析）；旧 SDK 无此 API 返回 None。
+
+        声明来源 ErisPulse.runtime.frame_config_schema（提供 FrameworkConfig 的
+        SDK 版本）；schema 生成走 Core.Bases.config_schema，旧 SDK 回退 runtime shim。
+        """
+        try:
+            try:
+                from ErisPulse.runtime.frame_config_schema import FrameworkConfig
+            except ImportError:
+                from ErisPulse.Core.runtime.frame_config_schema import (
+                    FrameworkConfig,
+                )
+            try:
+                from ErisPulse.Core.Bases.config_schema import resolve_config_schema
+            except ImportError:
+                from ErisPulse.runtime.config_schema import resolve_config_schema
+            return resolve_config_schema(FrameworkConfig)
+        except Exception:
+            return None
+
+    async def _api_framework_schema(self, request: Request) -> JSONResponse:
+        """GET /api/framework/schema：框架节声明式配置 schema 与默认值。
+
+        返回 {success, schema, defaults}；旧 SDK 无声明式 API 时两者为 null，
+        前端回退内置兜底字段表。
+        """
+        schema = self._framework_config_schema()
+        defaults = None
+        if schema is not None:
+            try:
+                try:
+                    from ErisPulse.runtime.frame_config_schema import (
+                        framework_defaults,
+                    )
+                except ImportError:
+                    from ErisPulse.Core.runtime.frame_config_schema import (
+                        framework_defaults,
+                    )
+                defaults = framework_defaults()
+            except Exception:
+                defaults = None
+        return JSONResponse(
+            {"success": True, "schema": schema, "defaults": defaults}
+        )
+
     async def _api_framework_versions(self, request: Request) -> JSONResponse:
 
         notes_ver = request.query_params.get("notes", "")
