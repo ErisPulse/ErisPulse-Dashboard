@@ -1,6 +1,5 @@
 // ErisPulse Dashboard – pages/bots
 
-import { recordUptime, uptimeHtml } from "../core/uptime.js";
 
 export function _capabilityBadges(caps) {
   if (!caps || !caps.length) return "";
@@ -70,14 +69,70 @@ export async function loadBots() {
   renderBots();
 }
 
+
+// ── 事件驱动活动标记：每收到一条入站事件加一个刻度（非时间采样） ──
+var _BOT_MARK_CAP = 40;
+var _botMarks = (function () {
+  try {
+    return JSON.parse(localStorage.getItem("ep_bot_marks") || "{}") || {};
+  } catch (e) {
+    return {};
+  }
+})();
+
+function _saveBotMarks() {
+  try {
+    localStorage.setItem("ep_bot_marks", JSON.stringify(_botMarks));
+  } catch (e) {}
+}
+
+function _botMarksHtml(key) {
+  var rec = _botMarks[key] || { n: 0, ticks: [] };
+  var ticks = rec.ticks
+    .map(function () { return '<i class="bot-mark"></i>'; })
+    .join("");
+  return (
+    '<span class="bot-marks">' + ticks + "</span>" +
+    '<span class="bot-event-count">' +
+    t("bot_events_count").replace("{n}", rec.n) +
+    "</span>"
+  );
+}
+
+function _onBotEvent(ev) {
+  if (!ev || !_botsData.length) return;
+  var sid = String(ev.self_id || ev.self || "");
+  var plat = String(ev.platform || "");
+  var hit = null;
+  for (var i = 0; i < _botsData.length; i++) {
+    var b = _botsData[i];
+    if (sid && String(b.bot_id) === sid && (!plat || b.platform === plat)) { hit = b; break; }
+  }
+  if (!hit && plat) {
+    for (var j = 0; j < _botsData.length; j++) {
+      if (_botsData[j].platform === plat) { hit = _botsData[j]; break; }
+    }
+  }
+  if (!hit) return;
+  var key = hit.platform + ":" + hit.bot_id;
+  var rec = _botMarks[key] || (_botMarks[key] = { n: 0, ticks: [] });
+  rec.n++;
+  rec.ticks.push(Date.now());
+  if (rec.ticks.length > _BOT_MARK_CAP) rec.ticks = rec.ticks.slice(-_BOT_MARK_CAP);
+  _saveBotMarks();
+  var card = document.querySelector('.bot-card[data-bot-key="' + key + '"]');
+  if (!card) return;
+  var act = card.querySelector(".bot-activity");
+  if (act) act.innerHTML = _botMarksHtml(key);
+  card.classList.add("bot-flash");
+  setTimeout(function () { card.classList.remove("bot-flash"); }, 700);
+}
+window._botsWsEvent = _onBotEvent;
+
 function renderBots() {
   const grid = document.getElementById("botGrid");
   if (!grid) return;
   const list = _botsData.filter(_botMatches);
-  const uptime = recordUptime(
-    "ep_bot_uptime",
-    _botsData.map((x) => ({ key: x.platform + ":" + x.bot_id, up: x.status === "online" })),
-  );
   const sumEl = document.getElementById("botsSummary");
   if (sumEl) {
     const onCount = _botsData.filter((x) => x.status === "online").length;
@@ -119,7 +174,7 @@ function renderBots() {
           return (
             '<div class="bot-card" data-bot-status="' +
             (on ? "online" : "offline") +
-            '">' +
+            '" data-bot-key="' + esc(x.platform + ":" + x.bot_id) + '">' +
             '<div class="bot-head">' +
             '<span class="' +
             avCls +
@@ -139,8 +194,8 @@ function renderBots() {
             // 连接状态由头像角标（bot-status-dot）表达，运行状态由底部
             // adapter-status-chip 表达：去掉重复的"在线/离线" pill，降低卡片 pill 密度
             "</div>" +
-            '<div class="bot-uptime">' +
-            uptimeHtml(uptime[x.platform + ":" + x.bot_id]) +
+            '<div class="bot-activity">' +
+            _botMarksHtml(x.platform + ":" + x.bot_id) +
             "</div>" +
             '<div class="bot-foot">' +
             (capsHtml ||

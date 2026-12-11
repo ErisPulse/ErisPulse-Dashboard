@@ -99,6 +99,7 @@ export function wsConnect() {
         allEvents.push(m.data);
         _totalEventCount++;
         if (typeof window._trWsEvent === "function") window._trWsEvent(m.data);
+        if (typeof window._botsWsEvent === "function") window._botsWsEvent(m.data);
         if (allEvents.length > 500) allEvents.shift();
         const sv = document.getElementById("statGrid");
         const statCards = sv?.querySelectorAll(".stat-val");

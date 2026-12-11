@@ -447,6 +447,13 @@ code.ws-insp-val {
     pointer-events: none;
 }
 
+/* 内容层高于毛玻璃伪元素：blur 只作用于侧栏背后的页面，
+   导航 / 底部版本号等静态内容不被盖住抹掉 */
+.sidebar > * {
+    position: relative;
+    z-index: 1;
+}
+
 .sidebar.compact {
     width: 196px;
 }

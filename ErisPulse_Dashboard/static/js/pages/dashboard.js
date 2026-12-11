@@ -1,6 +1,5 @@
 // ErisPulse Dashboard – pages/dashboard
 
-import { recordUptime, uptimeHtml } from "../core/uptime.js";
 
 export async function refreshDashboard() {
   const d = await api("/api/status");
@@ -20,12 +19,15 @@ export async function refreshDashboard() {
   document.getElementById("fwInfo").textContent = "ErisPulse v" + fw.version;
   const ad = d.adapters || {},
     mo = d.modules || {};
-  var uptime = recordUptime(
-    "ep_adapter_uptime",
-    Object.entries(ad).map(function (p) {
-      return { key: p[0], up: (p[1] || {}).status === "started" };
-    }),
-  );
+  // Portainer 式「x/y 运行」汇总
+  var sumEl = document.getElementById("dashAdapterSum");
+  if (sumEl) {
+    var runCount = Object.values(ad).filter(function (a) {
+      return a && a.status === "started";
+    }).length;
+    sumEl.textContent =
+      runCount + "/" + Object.keys(ad).length + " " + t("running_summary");
+  }
   // 适配器配置完整度（onboarding-card 动态步骤用）
   window._adapterConfigStatus = d.adapter_config_status || {};
   let ob = 0;
@@ -84,9 +86,7 @@ export async function refreshDashboard() {
       (on ? "" : "is-off") +
       '">' +
       esc(stText) +
-      "</span>" +
-      uptimeHtml(uptime[n]) +
-      "</div>";
+      "</span></div>";
   });
   document.getElementById("dashAdapters").innerHTML =
     aH ||

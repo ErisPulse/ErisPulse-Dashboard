@@ -227,13 +227,45 @@
     }
 }
 
-/* 机器人在线历史心跳行 */
-.bot-uptime {
+/* 事件驱动活动行：每收到一条事件加一个刻度 */
+.bot-activity {
+    display: flex;
+    align-items: center;
+    gap: 8px;
     padding: 0 16px 10px;
+    min-height: 14px;
 }
 
-.bot-uptime .uptime-strip {
-    margin: 0;
+.bot-marks {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+}
+
+.bot-mark {
+    width: 3px;
+    height: 10px;
+    border-radius: 1px;
+    background: var(--accent);
+    flex: none;
+}
+
+.bot-event-count {
+    font-size: 10.5px;
+    color: var(--tx-t);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.bot-card {
+    transition: border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.bot-card.bot-flash {
+    border-color: color-mix(in srgb, var(--accent) 55%, var(--bd));
 }
 
 .bots-summary {

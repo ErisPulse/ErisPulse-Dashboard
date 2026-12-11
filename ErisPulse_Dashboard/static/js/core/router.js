@@ -15,6 +15,13 @@ export function go(name, el, opts) {
     showLogin();
     return;
   }
+  // 离开设置页时清掉分区深链，避免下次刷新误跳设置
+  if (
+    (/^#s\//.test(location.hash) && name !== "settings") ||
+    (/^#route=/.test(location.hash) && name !== "api-routes")
+  ) {
+    history.replaceState(null, "", location.pathname + location.search);
+  }
   // 只读密钥页面白名单：无权页面直接拦截（导航项已被隐藏，此处为兜底）
   if (typeof canAccessPage === "function" && !canAccessPage(name) && !PAGE_REDIRECTS[name]) {
     if (typeof toast === "function") toast(t("viewer_no_access"), "wr");

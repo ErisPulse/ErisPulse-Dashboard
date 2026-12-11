@@ -105,25 +105,31 @@ export function renderShadowAggregate(shadows) {
   var rows = shadows
     .map(function (s) {
       return (
-        '<div class="shadow-agg-row" style="display:flex;align-items:center;gap:8px;padding:6px 0;flex-wrap:wrap;">' +
+        '<div class="shadow-banner-row">' +
         '<span class="st-ind shadow-state-chip">' + esc(t("shadow_badge")) + "</span>" +
-        '<strong>' + esc(s.module) + "</strong>" +
-        '<span class="shadow-owner-name">' + esc(s.shadow_owner) + "</span>" +
-        '<span class="shadow-diff-count">' +
+        '<span class="shadow-banner-name">' + esc(s.module) + "</span>" +
+        '<span class="shadow-banner-owner">' + esc(s.shadow_owner) + "</span>" +
+        '<span class="shadow-banner-diff">' +
         t("shadow_diff_count").replace("{n}", s.diff_count || 0) +
         "</span>" +
+        '<button class="btn btn-secondary btn-xs" onclick="toggleShadowDiffInline(\'' + _jsq(s.module) + '\', this)">' +
+        t("shadow_diff_preview") +
+        "</button>" +
         '<button class="btn btn-secondary btn-xs" onclick="openShadowModal(\'' + _jsq(s.module) + '\')">' +
-        t("shadow_menu") + "</button>" +
+        t("shadow_menu") +
+        "</button>" +
         "</div>"
       );
     })
     .join("");
   el.innerHTML =
-    '<details class="shadow-aggregate" style="margin-bottom:12px;">' +
-    '<summary style="cursor:pointer;font-weight:600;">' +
-    t("shadows_title").replace("{n}", shadows.length) +
+    '<details class="shadow-banner">' +
+    '<summary class="shadow-banner-head">' +
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/><path d="M12 3v18"/></svg>' +
+    "<strong>" + esc(t("shadows_title").replace("{n}", shadows.length)) + "</strong>" +
+    '<svg class="shadow-banner-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>' +
     "</summary>" +
-    '<div style="padding:8px 4px;">' + rows + "</div>" +
+    '<div class="shadow-banner-body">' + rows + "</div>" +
     "</details>";
 }
 
@@ -178,7 +184,7 @@ export function renderPluginRow(m, isAd) {
       "','" +
       _jsq(m.name) +
       "')\">" +
-      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 11-4 0v-.09a1.65 1.65 0 00-1-1.51 1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 11-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 110-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 114 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 112.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 110 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>' +
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 11-4 0v-.09a1.65 1.65 0 00-1-1.51 1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 11-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 110-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 114 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 112.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 110 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>' +
       "</button> ";
   }
   if (m.loaded) {
@@ -975,6 +981,40 @@ function _toggleShadowDiff(active, count, aligned) {
   pre.textContent = shown.length
     ? JSON.stringify(shown, null, 2) +
       (truncated
+        ? "\n… +" + (entries.length - _SHADOW_DIFF_MAX)
+        : "")
+    : t("shadow_diff_empty");
+}
+
+// 影子横幅内嵌 diff 预览：就地展开/收起，无需跳模态
+export async function toggleShadowDiffInline(name, btn) {
+  var row = btn.closest(".shadow-banner-row");
+  if (!row) return;
+  var next = row.nextElementSibling;
+  if (next && next.classList.contains("shadow-diff-inline")) {
+    next.remove();
+    btn.classList.remove("active");
+    return;
+  }
+  var pre = document.createElement("pre");
+  pre.className = "shadow-diff-inline";
+  pre.textContent = t("loading");
+  row.after(pre);
+  btn.classList.add("active");
+  var d = await api("/api/modules/" + encodeURIComponent(name) + "/shadow/diff");
+  if (!d || !d.supported) {
+    pre.textContent = t("shadow_unsupported");
+    return;
+  }
+  if (!d.active) {
+    pre.textContent = t("shadow_diff_empty");
+    return;
+  }
+  var entries = d.aligned || [];
+  var shown = entries.slice(0, _SHADOW_DIFF_MAX);
+  pre.textContent = shown.length
+    ? JSON.stringify(shown, null, 2) +
+      (entries.length > _SHADOW_DIFF_MAX
         ? "\n… +" + (entries.length - _SHADOW_DIFF_MAX)
         : "")
     : t("shadow_diff_empty");

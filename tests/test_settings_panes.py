@@ -52,7 +52,7 @@ def _pane_depths(html: str) -> dict:
 def test_every_settings_pane_is_a_direct_child_of_settings_detail():
     depths = _pane_depths(_strip(DASH.read_text(encoding="utf-8")))
     # 容器被提前闭合时后面的面板根本走不到，数量与归属都要查
-    assert len(depths) == 14, sorted(depths)
+    assert len(depths) == 15, sorted(depths)
     outside = {k: v for k, v in depths.items() if v != 0}
     assert outside == {}, f"这些面板不在 #settingsDetail 的直接子级：{outside}"
 

@@ -201,7 +201,9 @@ function _renderRouteGroups() {
           esc(path) +
           "')\">" +
           t("test") +
-          "</button></td>";
+          "</button>" +
+          '<button class="btn-icon" title="' + esc(t("route_copy_link")) + '" onclick="copyRouteLink(\'' + esc(method) + '\',\'' + esc(path) + '\')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></button>' +
+          "</td>";
         html += "</tr>";
       });
     });
@@ -220,7 +222,8 @@ function _renderRouteGroups() {
         "</code>" +
         authBadge +
         "</td>";
-      html += '<td class="td-action"></td>';
+      html +=
+        '<td class="td-action"><button class="btn-icon" title="' + esc(t("route_copy_link")) + '" onclick="copyRouteLink(\'WS\',\'' + esc(r.path) + '\')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></button></td>';
       html += "</tr>";
     });
 
@@ -231,7 +234,8 @@ function _renderRouteGroups() {
         '<td class="td-method"><span class="method-badge method-sse">SSE</span></td>';
       html +=
         '<td class="td-path"><code class="route-path">' + esc(r.path) + "</code></td>";
-      html += '<td class="td-action"></td>';
+      html +=
+        '<td class="td-action"><button class="btn-icon" title="' + esc(t("route_copy_link")) + '" onclick="copyRouteLink(\'SSE\',\'' + esc(r.path) + '\')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></button></td>';
       html += "</tr>";
     });
 
@@ -244,6 +248,30 @@ function _renderRouteGroups() {
     '<div class="empty-state"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg><p>' +
       t("no_data") +
       "</p></div>";
+  _openRouteFromHash();
+}
+
+// 可分享深链：#route=<METHOD> <path>，打开即弹出该路由测试窗
+export function copyRouteLink(method, path) {
+  var url =
+    location.origin +
+    location.pathname +
+    "#route=" +
+    encodeURIComponent(method + " " + path);
+  if (typeof _copyToClipboard === "function") {
+    _copyToClipboard(url).then(
+      function () { toast(t("route_link_copied"), "ok"); },
+      function () { toast(t("copy_failed"), "er"); },
+    );
+  }
+}
+
+function _openRouteFromHash() {
+  var m = location.hash.match(/^#route=(.+)$/);
+  if (!m) return;
+  var dec = decodeURIComponent(m[1]);
+  var sp = dec.indexOf(" ");
+  if (sp > 0) openRouteTest(dec.slice(0, sp), dec.slice(sp + 1));
 }
 
 export function toggleRouteGroup(hd) {
@@ -357,12 +385,13 @@ export async function loadMessageStats() {
     platformHtml ||
     '<div style="color:var(--tx-s);font-size:13px">' + t("no_data") + "</div>";
 
-  // 每小时趋势（最近24小时）
+  // 每小时趋势（12h / 24h 可选窗口）
+  const range = getMsgRange();
   const now = Date.now() / 1000;
   const bars = [];
   var maxCount = Math.max(...Object.values(hourlyStats), 1);
 
-  for (let i = 23; i >= 0; i--) {
+  for (let i = range - 1; i >= 0; i--) {
     const hourKey = Math.floor((now - i * 3600) / 3600) * 3600;
     const count = hourlyStats[hourKey] || 0;
     const height = maxCount > 0 ? Math.max((count / maxCount) * 100, 1) : 1;
@@ -373,14 +402,43 @@ export async function loadMessageStats() {
     );
   }
 
-  // 相对时间刻度：跨午夜时绝对小时会倒序，改用 -24h / -12h / 现在
+  // 相对时间刻度：跨午夜时绝对小时会倒序，改用相对刻度
+  var midLabel = range === 12 ? "-6h" : "-12h";
+  var startLabel = range === 12 ? "-12h" : "-24h";
   document.getElementById("msgHourlyTrend").innerHTML =
     '<div class="hourly-chart">' +
     bars.join("") +
     "</div>" +
-    '<div class="hourly-labels"><span class="hourly-label">-24h</span><span class="hourly-label">-12h</span><span class="hourly-label">' +
+    '<div class="hourly-labels"><span class="hourly-label">' +
+    startLabel +
+    '</span><span class="hourly-label">' +
+    midLabel +
+    '</span><span class="hourly-label">' +
     esc(t("msg_trend_now")) +
     "</span></div>";
+  var trendLabel = document.getElementById("msgTrendLabel");
+  if (trendLabel) {
+    trendLabel.textContent = t(range === 12 ? "last_12h_trend" : "last_24h_trend");
+  }
+  var rangeSeg = document.getElementById("msgRangeSeg");
+  if (rangeSeg) {
+    rangeSeg.querySelectorAll("button").forEach(function (b) {
+      b.classList.toggle("active", Number(b.dataset.range) === range);
+    });
+  }
+}
+
+// 趋势窗口：12h / 24h，localStorage 记忆
+export function getMsgRange() {
+  var v = parseInt(localStorage.getItem("ep_msg_range") || "24", 10);
+  return v === 12 ? 12 : 24;
+}
+
+export function setMsgRange(n) {
+  try {
+    localStorage.setItem("ep_msg_range", String(n === 12 ? 12 : 24));
+  } catch (e) {}
+  loadMessageStats();
 }
 
 // ════════════════ 首页系统状态区（/api/health 健康行） ════════════════
@@ -508,32 +566,56 @@ function _routesCount(g) {
 }
 
 // 单项目 → Markdown 小节（方法 / 路径 / 备注）
-function _groupToMd(ns, g) {
-  var lines = ["## " + ns, "", "| 方法 | 路径 | 备注 |", "| --- | --- | --- |"];
+function _groupToMd(ns, g, opts) {
+  opts = opts || {};
+  var head = ["方法", "路径"];
+  if (opts.url) head.push("URL");
+  head.push("备注");
+  var lines = [
+    "## " + ns,
+    "",
+    "| " + head.join(" | ") + " |",
+    "| " + head.map(function () { return "---"; }).join(" | ") + " |",
+  ];
+  var n = 0;
+  var match = function (p, m) {
+    return !opts.search || _routeMatch(p) || _routeMatch(m || "");
+  };
+  var push = function (method, path, url, auth) {
+    var row = [method, path];
+    if (opts.url) row.push(url || "");
+    row.push(opts.auth && auth ? t("requires_auth") : "");
+    lines.push("| " + row.join(" | ") + " |");
+    n++;
+  };
   g.http.forEach(function (r) {
     var p = (r.paths && r.paths[0]) || "";
     (r.methods || []).forEach(function (m) {
-      lines.push("| " + m + " | " + p + " | |");
+      if (!match(p, m)) return;
+      push(m, p, r.url, r.auth);
     });
   });
   g.websocket.forEach(function (r) {
-    lines.push("| WS | " + (r.path || "") + " | " + (r.auth ? t("requires_auth") : "") + " |");
+    if (!match(r.path, "WS")) return;
+    push("WS", r.path || "", r.url, r.auth);
   });
   g.sse.forEach(function (r) {
-    lines.push("| SSE | " + (r.path || "") + " | |");
+    if (!match(r.path, "SSE")) return;
+    push("SSE", r.path || "", r.url, r.auth);
   });
   lines.push("");
-  return lines.join("\n");
+  return { text: lines.join("\n"), n: n };
 }
 
-function _buildRoutesMd(selected) {
+function _buildRoutesMd(selected, opts) {
   var groups = _routesGroups || {};
   var total = 0;
   var body = selected
     .filter(function (ns) { return groups[ns]; })
     .map(function (ns) {
-      total += _routesCount(groups[ns]);
-      return _groupToMd(ns, groups[ns]);
+      var r = _groupToMd(ns, groups[ns], opts);
+      total += r.n;
+      return r.text;
     })
     .join("\n");
   var now = new Date();
@@ -595,8 +677,36 @@ export function doExportRoutesMd() {
     .call(document.querySelectorAll(".rt-exp-item:checked"))
     .map(function (c) { return c.value; });
   if (!sel.length) return;
-  _downloadMd("dashboard-api-routes.md", _buildRoutesMd(sel));
+  var opts = {
+    url: !!(document.getElementById("rtExpUrl") || {}).checked,
+    auth: !!(document.getElementById("rtExpAuth") || {}).checked,
+    search: !!(document.getElementById("rtExpSearch") || {}).checked,
+  };
+  _downloadMd("dashboard-api-routes.md", _buildRoutesMd(sel, opts));
   closeRouteExport();
+}
+
+// 复制当前测试配置为 cURL 命令（token 以占位符表示，不落明文）
+export function copyRouteCurl() {
+  var params = [];
+  document.querySelectorAll("#rtParams > div").forEach(function (row) {
+    var k = row.querySelector(".rt-pk").value.trim();
+    var v = row.querySelector(".rt-pv").value.trim();
+    if (k) params.push(encodeURIComponent(k) + "=" + encodeURIComponent(v));
+  });
+  var url = location.origin + _rtFullPath + (params.length ? "?" + params.join("&") : "");
+  var cmd = "curl -X " + _rtMethod + " '" + url + "'";
+  cmd += " -H 'Authorization: Bearer <token>'";
+  var body = ((document.getElementById("rtBody") || {}).value || "").trim();
+  if (body && ["POST", "PUT", "PATCH"].indexOf(_rtMethod) >= 0) {
+    cmd += " -H 'Content-Type: application/json' -d '" + body.replace(/'/g, "'\''") + "'";
+  }
+  if (typeof _copyToClipboard === "function") {
+    _copyToClipboard(cmd).then(
+      function () { toast(t("route_curl_copied"), "ok"); },
+      function () { toast(t("copy_failed"), "er"); },
+    );
+  }
 }
 
 export function addRouteParam(k, v) {

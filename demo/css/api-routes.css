@@ -352,3 +352,29 @@
 .route-stat b.is-sse {
     color: var(--ok-c);
 }
+
+/* 操作列：测试 + 分享链接同一行 */
+.route-table .td-action {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+    white-space: nowrap;
+}
+
+/* 导出选项行 */
+.rt-exp-opts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 12px;
+    font-size: 12px;
+    color: var(--tx-s);
+}
+
+.rt-exp-opts label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+}

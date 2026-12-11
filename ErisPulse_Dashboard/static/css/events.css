@@ -355,7 +355,8 @@ body.privacy-on .ev-item {
 
 .event-type-selector {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    /* 窄容器自动 2x2，不挤压裁切 */
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
     gap: 12px;
 }
 
@@ -587,7 +588,7 @@ body.privacy-on .ev-item {
     font-size: 13px;
 }
 
-@media (max-width: 768px) {
+@media (max-width: 1100px) {
     .builder-layout {
         grid-template-columns: 1fr;
         gap: 16px;
