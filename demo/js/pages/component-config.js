@@ -244,8 +244,22 @@ export function cfgAttachFilter(container, storeKey, firstSectionHtml) {
     } catch (e) {}
     cfgApplyFilter(container, this.value);
   };
+  // 右对齐紧凑筛选条，避免全宽裸输入框割裂版面
+  var bar = document.createElement("div");
+  bar.className = "cfg-filter-bar";
+  bar.appendChild(input);
+  var empty = document.createElement("div");
+  empty.className = "cfg-filter-empty";
+  empty.style.display = "none";
+  empty.textContent = t("cfg_filter_empty");
   var first = container.querySelector(".fw-section");
-  if (first) container.insertBefore(input, first);
+  if (first) {
+    container.insertBefore(bar, first);
+    container.insertBefore(empty, first);
+  } else {
+    container.appendChild(bar);
+    container.appendChild(empty);
+  }
   cfgApplyFilter(container, saved);
   container.querySelectorAll(".fw-section").forEach(function (sec) {
     var title = sec.querySelector(".fw-section-title");
@@ -269,6 +283,7 @@ export function cfgAttachFilter(container, storeKey, firstSectionHtml) {
 
 export function cfgApplyFilter(container, query) {
   var q = String(query || "").trim().toLowerCase();
+  var total = 0;
   container.querySelectorAll(".fw-section").forEach(function (sec) {
     var visible = 0;
     sec.querySelectorAll(".fw-row").forEach(function (rowEl) {
@@ -280,7 +295,10 @@ export function cfgApplyFilter(container, query) {
     var show = !q || visible > 0;
     sec.style.display = show ? "" : "none";
     if (title) title.style.display = "";
+    total += visible;
   });
+  var empty = container.querySelector(".cfg-filter-empty");
+  if (empty) empty.style.display = q && total === 0 ? "" : "none";
 }
 
 export function renderAdapterSchemaFields(fields, values, keyPrefix, opts) {

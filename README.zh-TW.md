@@ -44,7 +44,7 @@ ErisPulse Dashboard 是 ErisPulse 的官方 Web 管理面板：機器人掛在�
 - **拓撲圖譜** — 模組 / 介面卡 / Bot 的歸屬連線與作用域（2.8.0+）
 - <img src="ErisPulse_Dashboard/static/res/emote/gift-static.webp" width="16" height="16" alt="" /> **模組與外掛** — 啟停 / 重載模組與介面卡，外掛商店線上安裝，套件管理與 whl 上傳
 - <img src="ErisPulse_Dashboard/static/res/emote/question-static.webp" width="16" height="16" alt="" /> **權限與命令** — 主人系統、三維作用域（模組 / 身份 / 出站）、命令 ACL 與參數覆寫（2.8.0+）
-- **設定與儲存** — 執行時編輯框架設定、KV 資料與資料表
+- **設定與儲存** — 執行時編輯框架設定、驅動設定（依類目）與 CLI 命令清單、KV 資料與資料表
 - **檔案與日誌** — 瀏覽器內編輯與預覽檔案；即時日誌、生命週期事件與稽核記錄
 - **叢集與外觀** — 多節點管控與遠端重啟；5 種介面語言、深色 / 淺色 / OLED、透感背景
 

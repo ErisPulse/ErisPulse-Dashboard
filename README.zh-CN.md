@@ -29,7 +29,7 @@ ErisPulse Dashboard 是 ErisPulse 框架的官方 Web 管理面板模块。通�
 - **拓扑图谱** — 模块 / 适配器 / Bot 的归属连线与作用域（2.8.0+）
 - <img src="ErisPulse_Dashboard/static/res/emote/gift-static.webp" width="16" height="16" alt="" /> **模块与插件** — 启停 / 重载模块与适配器，插件商店在线安装，包管理与 whl 上传
 - <img src="ErisPulse_Dashboard/static/res/emote/question-static.webp" width="16" height="16" alt="" /> **权限与命令** — 主人系统、三维作用域（模块 / 身份 / 出站）、命令 ACL 与参数覆写（2.8.0+）
-- **配置与存储** — 运行时编辑框架配置、KV 数据与数据表
+- **配置与存储** — 运行时编辑框架配置、驱动配置（按类目）与 CLI 命令清单、KV 数据与数据表
 - **文件与日志** — 浏览器内编辑与预览文件；实时日志、生命周期事件与审计记录
 - **集群与外观** — 多节点管控与远程重启；5 种界面语言、深色 / 浅色 / OLED、透感壁纸
 

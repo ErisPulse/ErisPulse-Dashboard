@@ -28,6 +28,8 @@ API_TO_CAPABILITY_MAP = {
     "/api/bots": "bots",
     "/api/events": "events",
     "/api/config": "config",
+    "/api/drivers": "config",
+    "/api/cli/commands": "config",
     "/api/storage": "storage",
     "/api/store/remote": "store",
     "/api/store/install/status": "store_install_status",
