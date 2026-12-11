@@ -874,6 +874,7 @@
     fb_error_network: "ネットワークエラー（応答なし）",
     palette_group_sessions: "セッション",
     cfg_search_ph: "フィールドを絞り込み",
+    cfg_filter_empty: "一致するフィールドがありません。別のキーワードをお試しください。",
     today: "今日",
     yesterday: "昨日",
     transcript_tab_msgs: "メッセージ",

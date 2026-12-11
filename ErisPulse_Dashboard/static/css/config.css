@@ -5,7 +5,7 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    margin-top: -6px;
+    margin-top: 0;
     margin-bottom: 16px;
     padding: 10px 14px;
     border-radius: var(--radius-md);

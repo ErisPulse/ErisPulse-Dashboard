@@ -874,6 +874,7 @@
     fb_error_network: "網路錯誤（無回應）",
     palette_group_sessions: "會話",
     cfg_search_ph: "篩選欄位",
+    cfg_filter_empty: "無匹配欄位，換個關鍵字試試",
     today: "今天",
     yesterday: "昨天",
     transcript_tab_msgs: "訊息",
