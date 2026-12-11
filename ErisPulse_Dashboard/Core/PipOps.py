@@ -8,7 +8,6 @@ import subprocess
 import threading
 import time
 
-from .Helpers import _CoreHelpers
 
 
 class PipOpsMixin:

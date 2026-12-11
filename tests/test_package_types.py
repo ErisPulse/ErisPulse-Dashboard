@@ -133,12 +133,12 @@ def test_container_contract(pm_mod):
     }
 
 
-def test_remote_sources_prefer_module_repo(pm_mod):
+def test_remote_sources_proxy_first(pm_mod):
     sources = pm_mod.REMOTE_SOURCES
-    assert sources[0] == (
+    assert sources[0] == "https://erisdev.com/packages.json"
+    assert sources[1] == (
         "https://raw.githubusercontent.com/ErisPulse/ErisPulse-ModuleRepo/2x/packages.json"
     )
-    assert "https://erisdev.com/packages.json" in sources
     assert not any("ErisPulse/ErisPulse/main" in url for url in sources)
 
 

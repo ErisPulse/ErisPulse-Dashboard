@@ -155,7 +155,6 @@ class CommandsMixin:
             if not case_sensitive:
                 cmd_name = cmd_name.lower()
 
-            rule_main_name = cmd_name
             rule = self._command_rules.get(cmd_name)
 
             if rule is None:
@@ -163,7 +162,6 @@ class CommandsMixin:
                     cmd_handler = self.sdk.Event.command
                     actual = cmd_handler.aliases.get(cmd_name, cmd_name)
                     if actual != cmd_name:
-                        rule_main_name = actual
                         rule = self._command_rules.get(actual)
                 except Exception:
                     pass

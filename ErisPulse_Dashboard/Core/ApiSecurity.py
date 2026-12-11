@@ -223,9 +223,6 @@ class ApiKeysMixin:
             return JSONResponse(
                 {"error": f"role must be one of {_VALID_ROLES}"}, status_code=400
             )
-        # 页面白名单仅对 viewer 有意义
-        if role == ROLE_ADMIN:
-            pages = []
         entry, raw = _new_key_entry(name, role)
         keys = self._load_keys()
         keys.append(entry)

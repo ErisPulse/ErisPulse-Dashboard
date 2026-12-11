@@ -468,7 +468,6 @@ class ApiAdaptersMixin:
 
     async def _api_master_candidates(self, request: Request) -> JSONResponse:
         """最近消息发送者候选（运行期收集 + 收件箱历史，合并去重）"""
-        import time as _time
 
         out: dict[str, dict] = {}
         # 运行期收集
