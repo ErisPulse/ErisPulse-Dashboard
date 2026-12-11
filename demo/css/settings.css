@@ -2187,3 +2187,27 @@ button.set-row:hover .set-chevron {
         display: none;
     }
 }
+
+/* 快捷键面板 */
+.shortcut-row .set-end {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.shortcut-row kbd {
+    font-family: var(--font-mono, Consolas, monospace);
+    font-size: 11px;
+    padding: 2px 6px;
+    border: 1px solid var(--bd);
+    border-bottom-width: 2px;
+    border-radius: 5px;
+    background: var(--bg-s);
+    color: var(--tx-s);
+}
+
+.shortcut-alt {
+    margin-left: 6px;
+    font-size: 11px;
+    color: var(--tx-t);
+}

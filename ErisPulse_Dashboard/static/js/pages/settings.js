@@ -378,7 +378,11 @@ function _selectSettingsPane(paneId, remember) {
   });
   // 移动端 chips 行：激活项滚入可视范围
   if (activeBtn && _settingsMobileMQ.matches) _scrollNavChipIntoView(activeBtn);
-  if (remember && !pane.dataset.parent) setSetting("settings_section", paneId);
+  if (remember && !pane.dataset.parent) {
+    setSetting("settings_section", paneId);
+    // URL 即状态：分区可深链分享
+    history.replaceState(null, "", "#s/" + paneId);
+  }
   var loader = SETTINGS_SEC_LOADERS[paneId];
   if (loader) loader();
   if (paneId === "sec-update") {
@@ -437,11 +441,19 @@ export function settingsGoBack() {
   _clearMobileDetailView();
 }
 
-// 设置索引搜索：按分区标题过滤，空分组一并隐藏
+// 设置索引搜索：全文匹配分区内所有行标题/描述，空分组一并隐藏
 export function filterSettingsNav(value) {
   var kw = String(value || "").trim().toLowerCase();
+  var hitSecs = {};
+  document.querySelectorAll("#settingsDetail .settings-pane").forEach(function (p) {
+    var sec = p.dataset.parent || p.dataset.pane;
+    if (!kw || p.textContent.toLowerCase().indexOf(kw) !== -1) hitSecs[sec] = 1;
+  });
   document.querySelectorAll("#settingsNav .settings-nav-item").forEach(function (b) {
-    var hit = !kw || b.textContent.toLowerCase().indexOf(kw) !== -1;
+    var hit =
+      !kw ||
+      !!hitSecs[b.dataset.sec] ||
+      b.textContent.toLowerCase().indexOf(kw) !== -1;
     b.style.display = hit ? "" : "none";
   });
   document.querySelectorAll("#settingsNav .settings-nav-group").forEach(function (g) {
@@ -465,6 +477,7 @@ export function switchSettingsTab(tab, btn) {
     "settings-behavior": "sec-interface",
     "settings-interface": "sec-interface",
     "settings-editor": "sec-editor",
+    "settings-shortcuts": "sec-shortcuts",
     "settings-general": "sec-language",
     "settings-update": "sec-update",
     "settings-about": "sec-about",
@@ -570,7 +583,8 @@ export function syncSettingsSectionUI() {
 
 export async function loadSettings() {
   _hookThemePackReady();
-  _selectSettingsPane(getSetting("settings_section", "sec-appearance"), false);
+  var hashPane = (location.hash.match(/^#s\/([\w-]+)$/) || [])[1];
+  _selectSettingsPane(hashPane || getSetting("settings_section", "sec-appearance"), false);
   updateAboutCard();
   syncSettingsUI();
   initAccentSwatches();

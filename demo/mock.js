@@ -284,7 +284,15 @@ var _FRAMEWORK_VERSIONS = ["2.12.2", "2.12.1", "2.12.0", "2.11.2", "2.11.1", "2.
     };
 
     API_MAP['/api/modules'] = function () {
-        return _json({ modules: _MODULES_LIST.concat(_ADAPTERS_LIST) });
+        var mods = _MODULES_LIST.concat(_ADAPTERS_LIST);
+        mods.forEach(function (m) {
+            if (m.name === 'Weather') { m.shadow = true; m.shadow_active = true; }
+        });
+        return _json({
+            modules: mods,
+            shadow_persist: true,
+            shadows: [{ module: 'Weather', shadow_owner: 'Weather@shadow-1', diff_count: 3 }]
+        });
     };
 
     API_MAP['/api/bots'] = function () {
@@ -1589,6 +1597,18 @@ var _FRAMEWORK_VERSIONS = ["2.12.2", "2.12.1", "2.12.0", "2.11.2", "2.11.1", "2.
                         accounts_key: aCfg.config_key + '.accounts',
                     });
                 }
+            }
+            var shadowDiffMatch = matchPath.match(/^\/api\/modules\/([^/]+)\/shadow\/diff$/);
+            if (shadowDiffMatch) {
+                return _json({
+                    supported: true, module: shadowDiffMatch[1],
+                    shadow_owner: shadowDiffMatch[1] + '@shadow-1', active: true, count: 3,
+                    aligned: [
+                        { event: 'message/group', online: 'send:Text', shadow: 'send:Text', match: true },
+                        { event: 'message/group', online: 'send:Image', shadow: 'send:Markdown', match: false },
+                        { event: 'notice/group_increase', online: 'send:Text', shadow: 'silent', match: false }
+                    ]
+                });
             }
             var moduleMatch = matchPath.match(/^\/api\/module\/([^/]+)\/config$/);
             if (moduleMatch) {

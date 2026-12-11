@@ -223,9 +223,11 @@
     font-size: 12px;
     color: var(--tx-s);
     margin-top: 2px;
-    white-space: nowrap;
+    line-height: 1.45;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
     overflow: hidden;
-    text-overflow: ellipsis;
 }
 
 .module-card-chevron {
@@ -944,4 +946,98 @@
 
 .module-cfg-btn {
     padding: 5px 7px;
+}
+
+/* 影子测试横幅：替代旧 details 聚合行 */
+.shadow-banner {
+    border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--bd));
+    background: color-mix(in srgb, var(--accent) 7%, var(--bg-t));
+    border-radius: var(--radius-md);
+    padding: 10px 14px;
+    margin: 12px 0;
+}
+
+.shadow-banner-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--tx-p);
+    cursor: pointer;
+    list-style: none;
+    user-select: none;
+}
+
+.shadow-banner-head::-webkit-details-marker {
+    display: none;
+}
+
+.shadow-banner-chevron {
+    width: 14px;
+    height: 14px;
+    margin-left: auto;
+    color: var(--tx-t);
+    transition: transform 0.2s ease;
+}
+
+.shadow-banner[open] .shadow-banner-chevron {
+    transform: rotate(180deg);
+}
+
+.shadow-banner-body {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-top: 10px;
+}
+
+.shadow-banner-head svg {
+    width: 16px;
+    height: 16px;
+    color: var(--accent);
+}
+
+.shadow-banner-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    font-size: 12px;
+}
+
+.shadow-banner-name {
+    font-weight: 600;
+    color: var(--tx-p);
+}
+
+.shadow-banner-owner {
+    font-family: var(--font-mono, Consolas, monospace);
+    font-size: 11px;
+    color: var(--tx-s);
+}
+
+.shadow-banner-diff {
+    color: var(--tx-t);
+    font-size: 11.5px;
+}
+
+.shadow-banner-row .btn {
+    margin-left: auto;
+}
+
+/* 影子横幅内嵌 diff 预览 */
+.shadow-diff-inline {
+    margin: 2px 0 4px;
+    padding: 8px 10px;
+    max-height: 220px;
+    overflow: auto;
+    border: 1px solid var(--bd);
+    border-radius: var(--radius-sm);
+    background: var(--bg-s);
+    font-family: var(--font-mono, Consolas, monospace);
+    font-size: 11px;
+    line-height: 1.5;
+    color: var(--tx-s);
+    white-space: pre-wrap;
+    word-break: break-all;
 }

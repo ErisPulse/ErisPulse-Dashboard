@@ -208,7 +208,10 @@ for (const ns of __namespaces) Object.assign(window, ns);
       wsConnect();
       restartRefreshTimer();
       loadClusterNodes();
-      applyDefaultPageOnLogin();
+      // 设置深链（#s/<分区>）与路由深链（#route=）优先于默认首页
+      if (/^#s\/[\w-]+$/.test(location.hash)) go("settings");
+      else if (/^#route=/.test(location.hash)) go("api-routes");
+      else applyDefaultPageOnLogin();
     };
     const fail = () => {
       localStorage.removeItem(TK);
