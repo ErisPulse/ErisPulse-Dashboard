@@ -1042,6 +1042,7 @@ code.ws-insp-val {
 
 /* 内容区：唯一滚动容器 */
 .page > .page-body {
+    position: relative;
     flex: 1;
     min-height: 0;
     overflow-y: auto;
@@ -1054,12 +1055,19 @@ code.ws-insp-val {
     padding-top: var(--page-gy);
 }
 
-/* 首次加载骨架：页面内先铺条块，内容就绪后移除 */
+/* 首次加载骨架：绝对覆盖在内容顶部，不占文档流（移除时页面不抽动） */
 .page-skeleton {
+    position: absolute;
+    top: 0;
+    left: var(--page-gx);
+    right: var(--page-gx);
+    z-index: 2;
     display: flex;
     flex-direction: column;
     gap: 12px;
-    padding-top: 4px;
+    padding: 4px 0 20px;
+    background: var(--bg-p);
+    pointer-events: none;
 }
 
 .page-skeleton-row {

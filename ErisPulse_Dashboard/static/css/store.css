@@ -618,16 +618,6 @@
     }
 }
 
-@keyframes pulse {
-    0%,
-    100% {
-        box-shadow: 0 0 0 0 color-mix(in srgb, var(--wr-c) 40%, transparent);
-    }
-    50% {
-        box-shadow: 0 0 0 6px transparent;
-    }
-}
-
 .task-badge {
     position: relative;
     background: none;
@@ -644,7 +634,6 @@
 .task-badge:hover { }
 
 .task-badge.pulse {
-    animation: pulse 1.5s ease-in-out infinite;
     border-color: var(--wr-c);
 }
 
@@ -676,7 +665,6 @@
     border-radius: 50%;
     background: var(--wr-c);
     border: 2px solid var(--bg-p);
-    animation: update-dot-pulse 1.8s ease-in-out infinite;
     display: none;
 }
 
@@ -701,10 +689,6 @@
     border: 2px solid var(--bg-p);
 }
 
-@keyframes update-dot-pulse {
-    0%, 100% {  opacity: 1; }
-    50% {  opacity: 0.6; }
-}
 
 .settings-btn-wrapper {
     position: relative;
@@ -1699,16 +1683,29 @@ html.store-selecting .store-grid {
 store-ico-tile:has(img) .store-ico-initial,
 .store-ico-tile:has(img) .store-ico-initial-cat { visibility: hidden; }
 
-/* 包管理行图标 */
+/* 包管理行：扁平面板内的分隔行，不再每行圆角卡片 */
 .pkg-row {
     display: flex;
     align-items: center;
     gap: 14px;
-    padding: 12px 16px;
-    margin-bottom: 8px;
-    border-radius: var(--radius-md, 12px);
-    background: var(--bg-t);
-    border: 1px solid var(--bd);
+    padding: 10px 16px;
+    margin: 0;
+    border-radius: 0;
+    background: transparent;
+    border: none;
+    border-top: 1px solid var(--bd);
+}
+
+.pkg-row:first-child {
+    border-top: none;
+}
+
+.pkg-type-chip {
+    background: none;
+    border: none;
+    padding: 0;
+    color: var(--tx-t);
+    font-weight: 500;
 }
 .pkg-ico {
     position: relative;

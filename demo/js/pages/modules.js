@@ -1,6 +1,13 @@
 // ErisPulse Dashboard – pages/modules
 
 let _modulesLoaded = false;
+let _moduleSearchTimer = 0;
+
+// 搜索输入防抖：过滤在本地完成，但清单一次拉取即可，避免逐键请求
+export function onModuleSearchInput() {
+  clearTimeout(_moduleSearchTimer);
+  _moduleSearchTimer = setTimeout(loadModules, 300);
+}
 
 export async function loadModules() {
   ensureStoreIndex();
@@ -66,18 +73,25 @@ export async function loadModules() {
   if (mmAd) mmAd.textContent = allAdapters.length;
   var mmMo = document.getElementById("mmModulesCount");
   if (mmMo) mmMo.textContent = allModules.length;
+  // 搜索 / 状态筛选无结果时区分「没有组件」与「没有匹配」
+  var filtering = !!search || status !== "all";
+  var noMatchHtml = '<div class="empty-state"><p>' + t("no_matches") + "</p></div>";
   document.getElementById("adapterList").innerHTML = adapters.length
     ? adapters.map((m) => renderPluginRow(m, true)).join("")
-    : '<div class="empty-state"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg><p>' +
-      t("no_adapters") +
-      "</p></div>";
+    : filtering
+      ? noMatchHtml
+      : '<div class="empty-state"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg><p>' +
+        t("no_adapters") +
+        "</p></div>";
   document.getElementById("moduleList").innerHTML = modules.length
     ? modules.map((m) => renderPluginRow(m, false)).join("")
-    : '<div class="empty-state"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg><p>' +
-      t("no_modules") +
-      '</p><button class="empty-action" onclick="go(\'store\')">' +
-      t("store") +
-      "</button></div>";
+    : filtering
+      ? noMatchHtml
+      : '<div class="empty-state"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg><p>' +
+        t("no_modules") +
+        '</p><button class="empty-action" onclick="go(\'store\')">' +
+        t("store") +
+        "</button></div>";
 }
 
 // 顶部影子聚合区：活跃影子一览（真实模块 / 影子 owner / diff 计数 / 转正 / 解散）
@@ -92,7 +106,7 @@ export function renderShadowAggregate(shadows) {
     .map(function (s) {
       return (
         '<div class="shadow-agg-row" style="display:flex;align-items:center;gap:8px;padding:6px 0;flex-wrap:wrap;">' +
-        '<span class="chip chip-ok shadow-state-chip">' + esc(t("shadow_badge")) + "</span>" +
+        '<span class="st-ind shadow-state-chip">' + esc(t("shadow_badge")) + "</span>" +
         '<strong>' + esc(s.module) + "</strong>" +
         '<span class="shadow-owner-name">' + esc(s.shadow_owner) + "</span>" +
         '<span class="shadow-diff-count">' +
@@ -121,30 +135,33 @@ export function renderPluginRow(m, isAd) {
   if (m.loaded) {
     statusDot = "loaded";
     statusText = t("active");
-    statusClass = "chip-ok";
+    statusClass = "";
   } else if (m.enabled) {
     statusDot = "enabled";
     if (m.load_strategy && m.load_strategy.lazy_load) {
       // 懒加载模块已挂载，首次调用时框架会自动加载——不是"出了问题没加载"
       isLazyModule = true;
       statusText = t("module_lazy_pending");
-      statusClass = "chip-pr";
+      statusClass = "is-mute";
     } else {
       statusText = t("module_enabled_not_loaded");
-      statusClass = "chip-wr";
+      statusClass = "is-warn";
     }
   } else {
     statusDot = "disabled";
     // 未注册（失去句柄）的禁用模块：展示为"禁用中"，与常规已禁用区分
     statusText = m.unregistered ? t("module_disabled_running") : t("module_disabled");
-    statusClass = "chip-er";
+    statusClass = "is-off";
   }
 
-  let meta = "";
-  if (m.author)
-    meta += "<span>" + t("module_author") + ": " + esc(m.author) + "</span>";
-  if (m.description) meta += "<span>" + esc(m.description) + "</span>";
-  if (!meta) meta = "<span>" + t("module_no_desc") + "</span>";
+  // 作者与介绍分两行，避免元信息挤在一行被截断
+  var authorLine = m.author
+    ? '<div class="module-author">' + t("module_author") + ": " + esc(m.author) + "</div>"
+    : "";
+  var descLine =
+    '<div class="module-desc" title="' + esc(m.description || "") + '">' +
+    esc(m.description || t("module_no_desc")) +
+    "</div>";
 
   // 主操作按钮：加载/启用（实心）、停止加载（描边）；低频与危险操作收进 ⋯ 菜单
   let acts = "";
@@ -152,12 +169,16 @@ export function renderPluginRow(m, isAd) {
   var canCfg = isAd ? m.has_config || m.has_accounts : m.has_config;
   if (canCfg) {
     acts +=
-      '<button class="btn btn-secondary btn-xs" onclick="gotoComponentConfig(\'' +
+      '<button class="btn btn-secondary btn-xs module-cfg-btn" title="' +
+      esc(t("goto_config")) +
+      '" aria-label="' +
+      esc(t("goto_config")) +
+      '" onclick="gotoComponentConfig(\'' +
       (isAd ? "adapter" : "module") +
       "','" +
       _jsq(m.name) +
       "')\">" +
-      t("goto_config") +
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 11-4 0v-.09a1.65 1.65 0 00-1-1.51 1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 11-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 110-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 114 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 112.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 110 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>' +
       "</button> ";
   }
   if (m.loaded) {
@@ -233,6 +254,12 @@ export function renderPluginRow(m, isAd) {
       (!isAd && m.shadow ? 1 : 0) +
       '" onclick="toggleModuleMenu(event, this)"><svg viewBox="0 0 24 24" fill="currentColor" style="width:14px;height:14px"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button>';
   }
+  acts +=
+    '<span class="module-card-chevron" role="button" tabindex="0" title="' +
+    esc(t("module_expand")) +
+    '" aria-label="' +
+    esc(t("module_expand")) +
+    '" onclick="toggleModuleDetail(this)" onkeydown="if(event.key===\'Enter\'){toggleModuleDetail(this)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></span>';
 
   // Build detail section
   var detailHtml = "";
@@ -393,23 +420,21 @@ export function renderPluginRow(m, isAd) {
     "</span>" +
     (m.version ? '<span class="module-version">v' + esc(m.version) + "</span>" : "") +
     (m.shadow_active
-      ? '<span class="chip chip-ok shadow-state-chip" title="' +
+      ? '<span class="st-ind shadow-state-chip" title="' +
         esc(t("shadow_badge_tip")) +
         '">' +
         esc(t("shadow_badge")) +
         "</span>"
       : "") +
-    '<span class="chip ' +
+    '<span class="st-ind ' +
     statusClass +
     ' module-status-chip"' +
     (isLazyModule ? ' title="' + esc(t("module_lazy_desc")) + '"' : "") +
     ">" +
     esc(statusText) +
     "</span></div>" +
-    '<div class="module-meta">' +
-    meta +
-    "</div></div>" +
-    '<span class="module-card-chevron"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></span>' +
+    authorLine +
+    descLine +
     "</div>" +
     "</div>" +
     '<div class="module-card-side">' +
@@ -423,6 +448,7 @@ export function renderPluginRow(m, isAd) {
     '\',this)"><span class="switch-slider"></span></label>' +
     "</span>" +
     acts +
+    "</div>" +
     "</div>" +
     detailHtml +
     "</div>";
@@ -910,7 +936,7 @@ export async function refreshShadowDiff() {
   var active = !!d.active;
   if (active) {
     _setShadowStateRow(
-      '<span class="chip chip-ok shadow-state-chip">' +
+      '<span class="st-ind shadow-state-chip">' +
         esc(t("shadow_active")) +
         '</span><span class="shadow-owner-name">' +
         esc(d.shadow_owner) +

@@ -215,8 +215,8 @@ export function _clusterNodeCardHtml(n) {
     esc(n.name || n.id) +
     "</span>";
   h += online
-    ? '<span class="chip chip-ok cluster-badge">' + esc(t("node_online")) + "</span>"
-    : '<span class="chip chip-er cluster-badge">' +
+    ? '<span class="st-ind cluster-badge">' + esc(t("node_online")) + "</span>"
+    : '<span class="st-ind is-off cluster-badge">' +
       esc(t("node_offline")) +
       "</span>";
   h += "</div>";
@@ -765,7 +765,7 @@ export async function submitClusterSync() {
       '<span class="cluster-sync-stat">' + esc(String(r.sent || 0)) + " / " + esc(String((r.sent || 0) + (r.failed || 0))) + "</span>" +
       (dryRun
         ? ""
-        : '<span class="chip ' + (ok ? "chip-ok" : "chip-er") + '">' +
+        : '<span class="st-ind ' + (ok ? "" : "is-off") + '">' +
           esc(ok ? t("sync_success") : t("sync_failed")) +
           "</span>") +
       "</div>";

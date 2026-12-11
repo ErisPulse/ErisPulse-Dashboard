@@ -450,7 +450,7 @@ export async function loadBotsForPlatform(platform) {
         b.bot_id +
         (b.info?.user_name ? ` (${b.info.user_name})` : "") +
         " (" +
-        t("online") +
+        (b.status === "online" ? t("online") : t("offline")) +
         ")";
       select.appendChild(opt);
     });
@@ -689,6 +689,62 @@ export function builderOpenTranscript() {
   import("../pages/transcript.js").then(function (m) {
     Object.assign(window, m);
     m.transcriptOpenSession(platform + ":" + sessionType + ":" + sessionId);
+  });
+}
+
+// 从收件箱近期会话回填平台 / 会话类型 / 会话 ID
+export function pickBuilderSession() {
+  var platform = builderState.customPlatform
+    ? String((document.getElementById("platformCustom") || {}).value || "").trim()
+    : String(builderState.platform || "");
+  api("/api/transcript/sessions?hours=720").then(function (d) {
+    var rows = d && d.supported !== false ? d.sessions || [] : [];
+    openCandidatePicker({
+      title: t("pick_title_sessions"),
+      hint: t("pick_hint_sessions"),
+      emptyText: t("pick_empty_sessions"),
+      multi: false,
+      allowCustom: true,
+      customPlaceholder: t("pick_add_custom"),
+      source: {
+        load: function () {
+          return sessionCandidates(rows, { platform: platform, fullKey: true });
+        },
+      },
+      onPick: function (cand) {
+        var parts = String(cand.value || "").split(":");
+        var typeSel = document.getElementById("sessionType");
+        var idInput = document.getElementById("sessionId");
+        if (parts.length < 3) {
+          // 自定义输入只有目标 ID：沿用当前会话类型
+          if (idInput) idInput.value = parts[0] || "";
+          updateEventPreview();
+          return;
+        }
+        var pf = parts[0];
+        var dt = parts[1];
+        var target = parts.slice(2).join(":");
+        if (!builderState.customPlatform && pf) {
+          var pSel = document.getElementById("platformSelect");
+          var has = false;
+          if (pSel) {
+            has = Array.prototype.some.call(pSel.options, function (o) {
+              return o.value === pf;
+            });
+          }
+          if (has) {
+            pSel.value = pf;
+            builderState.platform = pf;
+            loadBotsForPlatform(pf);
+          }
+        }
+        if (typeSel && ["private", "group", "channel"].indexOf(dt) !== -1) {
+          typeSel.value = dt;
+        }
+        if (idInput) idInput.value = target;
+        updateEventPreview();
+      },
+    });
   });
 }
 

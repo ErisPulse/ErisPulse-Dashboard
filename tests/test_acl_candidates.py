@@ -1,8 +1,8 @@
-"""命令 ACL 用户候选弹窗（node 冒烟）。
+"""主人 / 命令 ACL 用户候选（node 冒烟）。
 
-openUserCandidates 为主人卡片与命令 ACL 共用的「从最近消息选择用户」组件：
-数据 /api/master/candidates 与 ACL 的 platform:uid 同构，选中直接写入
-allow/deny（去重），主人卡片保持回填表单的旧交互。
+openMasterCandidates / addCmdAclFromRecent 统一走 candidate-picker：数据来自
+/api/master/candidates（platform / user_id / nickname），与 ACL 的 platform:uid、
+master.users 同构；测试锁住候选构造、主人回填与 allow/deny 写入去重。
 """
 
 import json

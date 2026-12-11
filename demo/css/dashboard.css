@@ -345,21 +345,6 @@
     margin: 10px 18px;
 }
 
-.dash-events-foot {
-    border-top: 1px solid color-mix(in srgb, var(--bd) 50%, transparent);
-    padding: 8px 16px 10px;
-    display: flex;
-    justify-content: flex-end;
-    margin-top: auto;
-}
-
-.dash-events-more {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    font-size: 12px;
-}
-
 /* ════════════════ 消息统计卡 ════════════════ */
 /* 适配器/模块双列列表区（grid-2 栅格由 overrides 提供）：
    stretch 等高使双卡底线对齐；两卡内容量相近，等高差值由列表区 flex:1 吸收 */
@@ -423,11 +408,10 @@
     font-variant-numeric: tabular-nums;
 }
 
-.dash-list-chip {
+/* 列表行状态列：固定宽度让色点对齐 */
+.list-row .st-ind {
     flex: none;
-    min-width: 58px;
-    justify-content: center;
-    text-transform: capitalize;
+    min-width: 60px;
 }
 
 /* ════════════════ 性能详情浮层（popover） ════════════════ */
@@ -986,10 +970,6 @@
         max-height: 240px;
     }
 
-    .dash-events-foot {
-        padding: 4px 12px 6px;
-    }
-
     /* 触屏命中区 ≥40px：图标按钮/文字链接放大到可点尺寸，仅本页生效 */
     #p-dashboard .btn-icon,
     #p-dashboard .btn-icon-sm {
@@ -999,11 +979,6 @@
 
     #p-dashboard .home-pin-add .btn {
         min-height: 40px;
-    }
-
-    #p-dashboard .dash-events-more {
-        min-height: 40px;
-        padding: 8px 12px;
     }
 
     /* popover 在触屏上由环区点开，关闭键同步放大 */
@@ -1062,4 +1037,52 @@
 .nav-group-title:focus-visible {
     outline: none;
     box-shadow: 0 0 0 3.5px var(--accent-soft);
+}
+
+/* 首页统计卡固定四列 / 两列 / 单列，避免 3+1 换行 */
+#statGrid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+@media (max-width: 1100px) {
+    #statGrid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 560px) {
+    #statGrid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* 适配器在线历史：Uptime 风格心跳条，独占一行不挤名称 */
+.list-row {
+    flex-wrap: wrap;
+}
+
+.uptime-strip {
+    flex: 1 1 100%;
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    margin: 6px 0 0;
+}
+
+.uptime-cell {
+    width: 4px;
+    height: 8px;
+    border-radius: 1px;
+    background: var(--ok-c);
+}
+
+.uptime-cell.down {
+    background: var(--er-c);
+}
+
+.uptime-pct {
+    margin-left: auto;
+    font-size: 10.5px;
+    color: var(--tx-s);
+    font-variant-numeric: tabular-nums;
 }

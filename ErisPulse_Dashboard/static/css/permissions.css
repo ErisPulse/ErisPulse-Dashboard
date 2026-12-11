@@ -605,6 +605,12 @@
     white-space: nowrap;
 }
 
+.scope-owner-chip svg {
+    width: 11px;
+    height: 11px;
+    flex-shrink: 0;
+}
+
 .scope-entry-chip {
     display: inline-flex;
     align-items: center;
@@ -686,9 +692,21 @@
 
 /* ========== 命令编辑弹窗增强 ========== */
 
+/* 图标 + 文字：文字段单独省略 */
 .cmd-owner-badge {
     cursor: pointer;
+    gap: 5px;
     max-width: 240px;
+}
+
+.cmd-owner-badge svg {
+    width: 12px;
+    height: 12px;
+    flex-shrink: 0;
+}
+
+.cmd-owner-badge span {
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -1058,9 +1076,23 @@
 }
 
 .scope-file-summary {
+    display: flex;
+    align-items: center;
+    gap: 6px;
     font-size: 12px;
     color: var(--tx-s);
     margin: 10px 0 8px;
+    min-width: 0;
+}
+
+.scope-file-summary svg {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+}
+
+.scope-file-summary span {
+    min-width: 0;
     word-break: break-all;
 }
 
@@ -1085,7 +1117,7 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 8px;
-    padding: 10px 20px;
+    padding: 12px 20px;
     border-top: 1px solid color-mix(in srgb, var(--bd) 55%, transparent);
     border-bottom: 1px solid color-mix(in srgb, var(--bd) 55%, transparent);
     background: transparent;
@@ -1098,19 +1130,182 @@
 }
 
 .master-add-input {
-    flex: 1;
+    flex: 1 1 160px;
+    max-width: 360px;
     min-width: 160px;
     font-size: 13px;
+}
+
+/* ═══ 主人分组：卡片网格（全局在前，其余平台各一张） ═══ */
+
+.master-groups {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 264px), 1fr));
+    gap: 12px;
+    align-items: start;
+    margin-top: 12px;
+}
+
+.master-group {
+    min-width: 0;
+    padding: 12px 14px 6px;
+    border: 1px solid var(--bd);
+    border-radius: var(--radius-lg);
+    background: var(--bg-s);
+}
+
+.master-group-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    margin-bottom: 4px;
+}
+
+/* 图标槽：线性图标垫底，平台 logo 叠在其上 */
+.master-group-ico {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    flex-shrink: 0;
+    border: 1px solid var(--bd);
+    border-radius: var(--radius-sm);
+    background: var(--bg-t);
+    color: var(--tx-s);
+}
+
+.master-group-ico svg {
+    width: 14px;
+    height: 14px;
+}
+
+.master-group-ico img {
+    position: absolute;
+    inset: 3px;
+    width: calc(100% - 6px);
+    height: calc(100% - 6px);
+    object-fit: contain;
+    border-radius: var(--radius-xs);
+}
+
+.master-group.is-global .master-group-ico {
+    color: var(--accent);
+    border-color: color-mix(in srgb, var(--accent) 30%, transparent);
+    background: var(--accent-soft);
+}
+
+.master-group-name {
+    flex: 1;
+    min-width: 0;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--tx-p);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.master-group-count {
+    flex-shrink: 0;
+    min-width: 20px;
+    padding: 0 6px;
+    border-radius: 999px;
+    font-size: 11px;
+    line-height: 18px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    color: var(--tx-s);
+    background: color-mix(in srgb, var(--tx-p) 7%, transparent);
+}
+
+/* 成员多时组内滚动，单张分组卡不被长名单撑高 */
+.master-group .perm-members {
+    max-height: 254px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.master-group-empty {
+    padding: 10px 0 12px;
+    font-size: 12px;
+    color: var(--tx-t);
+}
+
+/* ═══ 身份源 Provider：标题行 + 标签清单 ═══ */
+
+.master-providers {
+    margin-top: 16px;
+}
+
+.master-providers-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 18px;
+    margin-bottom: 8px;
+}
+
+.master-providers-head svg {
+    width: 15px;
+    height: 15px;
+    color: var(--tx-s);
+    flex-shrink: 0;
+}
+
+.master-providers-title {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--tx-s);
+}
+
+.master-providers-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.master-provider {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 100%;
+    padding: 5px 12px;
+    border: 1px solid var(--bd);
+    border-radius: 999px;
+    background: var(--bg-t);
+    font-size: 12px;
+    color: var(--tx-p);
+}
+
+.master-provider svg {
+    width: 13px;
+    height: 13px;
+    color: var(--sc-c);
+    flex-shrink: 0;
+}
+
+.master-provider-name {
+    font-family: var(--font-mono, Consolas, Monaco, monospace);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.master-provider-owner {
+    color: var(--tx-t);
+    overflow-wrap: anywhere;
 }
 
 @media (max-width: 768px) {
     .master-card > .card-header {
         display: grid;
-        grid-template-columns: 18px minmax(0, 1fr);
+        grid-template-columns: 18px minmax(0, 1fr) auto;
         gap: 8px 10px;
     }
     /* 全局 .card-header > svg 带 order:9（靠右收尾），网格下会抢到行首；
-       这里显式定位：图标 + 标题一行，搜索与刷新独占下一行 */
+       这里显式定位：图标 + 标题 + 数量同行，搜索与刷新独占下一行 */
     .master-card > .card-header > svg {
         order: 0;
         grid-column: 1;
@@ -1118,11 +1313,17 @@
         margin-left: 0;
         align-self: center;
     }
-    .master-card > .card-header > span {
+    .master-card > .card-header > span:not(.chip) {
         grid-column: 2;
         grid-row: 1;
         min-width: 0;
         align-self: center;
+    }
+    .master-card > .card-header > .chip {
+        grid-column: 3;
+        grid-row: 1;
+        align-self: center;
+        justify-self: end;
     }
     .master-card > .card-header .header-actions {
         grid-column: 1 / -1;
@@ -1146,6 +1347,12 @@
     .master-add-platform {
         flex: 1 1 120px;
         width: auto;
+    }
+    .master-add-input {
+        max-width: none;
+    }
+    .master-groups {
+        grid-template-columns: 1fr;
     }
 }
 
@@ -1243,23 +1450,67 @@
 
 /* ---- 编辑器底部操作行：合并开关 + 保存按钮 ---- */
 
+/* 模块视图内的 merge 开关行：与底部操作行之间由模态分隔线收尾 */
 .scope-editor-footer {
     display: flex;
     align-items: center;
     gap: 10px;
     margin-top: 14px;
-    padding-top: 12px;
-    border-top: 1px solid var(--bd);
+    padding: 10px 12px;
+    border: 1px solid var(--bd);
+    border-radius: var(--radius-md);
+    background: var(--bg-s);
     flex-wrap: wrap;
-}
-
-.scope-editor-footer .btn {
-    margin-left: auto;
 }
 
 .scope-merge-label {
     font-size: 12px;
     color: var(--tx-s);
+}
+
+/* ═══ 规则编辑模态：三种视图共用，头部 + 可滚动视图区 + 底部操作行 ═══ */
+
+.scope-editor-modal {
+    max-width: min(720px, 94vw);
+    max-height: 88vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.scope-editor-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+    margin-bottom: 16px;
+}
+
+.scope-editor-title {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+/* 内缩留白：输入框的聚焦光环不被滚动容器裁掉 */
+.scope-editor-view {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 4px;
+    margin: -4px;
+}
+
+.scope-editor-foot {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    flex-shrink: 0;
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid var(--bd);
 }
 
 /* ---- 出站黑名单：输入与"全部拒绝"开关并排 ---- */

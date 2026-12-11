@@ -1,6 +1,12 @@
 import { fmtTime } from "../core/utils.js";
 // ErisPulse Dashboard – pages/permissions
 
+// 行内线性图标：归属模块（方块）/ 导入文件
+var _ICO_BOX =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>';
+var _ICO_FILE =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><polyline points="13 2 13 9 20 9"/></svg>';
+
 export async function loadAuditLog() {
   const actionFilterEl = document.getElementById("auditActionFilter");
   const actionFilter = actionFilterEl?.value || "";
@@ -388,60 +394,75 @@ export function initMasterState(masterConfig, platforms) {
   }
 }
 
+// 分组卡：图标 + 名称 + 数量 + 成员行；key 为空表示全局分组
+export function _masterGroupHtml(key, title, indices, hint) {
+  var isGlobal = !key;
+  var glyph;
+  var logo = "";
+  if (isGlobal) {
+    glyph =
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>';
+  } else {
+    var src = typeof getAdapterLogo === "function" ? getAdapterLogo(key) : null;
+    glyph =
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>';
+    // 平台 logo 叠在线性图标之上；加载失败移除自身，露出底图
+    if (src) logo = '<img src="' + esc(src) + '" alt="" onerror="this.remove()">';
+  }
+  var rows = indices
+    .map(function (i) {
+      return renderMasterTag(i);
+    })
+    .join("");
+  return (
+    '<section class="master-group' +
+    (isGlobal ? " is-global" : "") +
+    '" data-platform="' +
+    esc(key) +
+    '"' +
+    (hint ? ' title="' + esc(hint) + '"' : "") +
+    ">" +
+    '<div class="master-group-head">' +
+    '<span class="master-group-ico" aria-hidden="true">' +
+    glyph +
+    logo +
+    "</span>" +
+    '<span class="master-group-name">' +
+    esc(title) +
+    "</span>" +
+    '<span class="master-group-count">' +
+    indices.length +
+    "</span>" +
+    "</div>" +
+    (rows
+      ? '<div class="perm-members">' + rows + "</div>"
+      : '<div class="master-group-empty">' + esc(t("master_group_empty")) + "</div>") +
+    "</section>"
+  );
+}
+
 export function renderMasterConfig() {
   var body = document.getElementById("masterListBody");
   if (!body) return;
   var countEl = document.getElementById("masterCount");
   if (countEl) countEl.textContent = _masterEntries.length;
 
-  // 平台分布可视化
-  var distEl = document.getElementById("masterDist");
-  if (distEl) {
-    if (!_masterEntries.length) {
-      distEl.innerHTML = "";
-      distEl.style.display = "none";
-    } else {
-      distEl.style.display = "";
-      var byPlatform = {};
-      for (var di = 0; di < _masterEntries.length; di++) {
-        var dp = _masterEntries[di].platform || "_global";
-        byPlatform[dp] = (byPlatform[dp] || 0) + 1;
-      }
-      var maxCount = 1;
-      Object.keys(byPlatform).forEach(function (k) {
-        if (byPlatform[k] > maxCount) maxCount = byPlatform[k];
-      });
-      var distHtml = '<div class="perm-group-title" style="margin-bottom:8px">' + esc(t("master_dist")) + "</div>";
-      Object.keys(byPlatform)
-        .sort(function (a, b) { return byPlatform[b] - byPlatform[a]; })
-        .forEach(function (k) {
-          var pct = Math.round((byPlatform[k] / maxCount) * 100);
-          var label = k === "_global" ? esc(t("master_global")) : esc(k);
-          distHtml +=
-            '<div class="master-dist-row">' +
-            '<span class="master-dist-name">' + label + "</span>" +
-            '<span class="master-dist-bar"><span class="master-dist-fill" style="width:' + pct + '%"></span></span>' +
-            '<span class="master-dist-count">' + byPlatform[k] + "</span>" +
-            "</div>";
-        });
-      distEl.innerHTML = distHtml;
-    }
-  }
-
   // Update add-form platform options
   renderMasterAddPlatformOptions();
 
   if (!_masterEntries.length) {
     body.innerHTML =
-      '<div class="perm-empty">' +
-      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="52" height="52" style="color:var(--accent);opacity:0.5"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z"/></svg>' +
-      '<div class="perm-empty-title">' + t("master_empty") + "</div>" +
-      '<button class="btn btn-primary btn-sm" style="margin-top:14px" onclick="document.getElementById(\'masterAddId\').focus()">' +
-      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;margin-right:4px"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>' +
+      '<div class="empty-state">' +
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>' +
+      "<p>" +
+      t("master_empty") +
+      "</p>" +
+      '<button class="empty-action" onclick="document.getElementById(\'masterAddId\').focus()">' +
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>' +
       t("master_add") +
       "</button>" +
-      "</div>";
-    if (_masterProviders.length) _renderMasterProviders(body);
+      "</div>" +
+      _masterProvidersHtml();
     return;
   }
 
@@ -464,104 +485,65 @@ export function renderMasterConfig() {
 
   if (!visible.length) {
     body.innerHTML =
-      '<div class="perm-empty">' +
-      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="48" height="48"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>' +
-      '<div class="perm-empty-title">' + t("no_matches") + "</div>" +
-      "</div>";
+      '<div class="empty-state" data-emote="question"><p>' + t("no_matches") + "</p></div>";
     return;
   }
 
-  // Group visible entries: global first, then by platform
-  var globalEntries = [];
-  var platformGroups = {};
-  var platformOrder = [];
+  // 分组：全局在前，其余按平台名排序
+  var globalIdx = [];
+  var groups = {};
   for (var k = 0; k < visible.length; k++) {
-    var v = visible[k];
-    var ent = _masterEntries[v];
-    if (!ent.platform) globalEntries.push(v);
+    var ent = _masterEntries[visible[k]];
+    if (!ent.platform) globalIdx.push(visible[k]);
     else {
-      if (!platformGroups[ent.platform]) {
-        platformGroups[ent.platform] = [];
-        platformOrder.push(ent.platform);
-      }
-      platformGroups[ent.platform].push(v);
+      if (!groups[ent.platform]) groups[ent.platform] = [];
+      groups[ent.platform].push(visible[k]);
     }
   }
 
-  var html = "";
-
-  // Global section
-  if (globalEntries.length > 0) {
-    html +=
-      '<div class="perm-group">' +
-      '<div class="perm-group-head">' +
-      '<span class="perm-group-title">' + t("master_global_users") + "</span>" +
-      '<span class="perm-group-count">' + globalEntries.length + "</span>" +
-      '<span class="perm-group-hint">' + t("master_global_users_hint") + "</span>" +
-      "</div>" +
-      '<div class="perm-members">';
-    for (var j = 0; j < globalEntries.length; j++) {
-      html += renderMasterTag(globalEntries[j]);
-    }
-    html += "</div></div>";
+  var html = '<div class="master-groups">';
+  // 未筛选时全局分组常驻（为空也显示），便于看出有没有跨平台生效的主人
+  if (globalIdx.length || !f) {
+    html += _masterGroupHtml("", t("master_global"), globalIdx, t("master_global_users_hint"));
   }
-
-  // Platform sections
-  for (var pi = 0; pi < platformOrder.length; pi++) {
-    var platform = platformOrder[pi];
-    var indices = platformGroups[platform];
-    html +=
-      '<div class="perm-group">' +
-      '<div class="perm-group-head">' +
-      '<span class="perm-group-title">' + esc(platform) + "</span>" +
-      '<span class="perm-group-count">' + indices.length + "</span>" +
-      "</div>" +
-      '<div class="perm-members">';
-    for (var j = 0; j < indices.length; j++) {
-      html += renderMasterTag(indices[j]);
-    }
-    html += "</div></div>";
-  }
-
-  // Hint at bottom
-
-  html += _masterProvidersHtml();
+  Object.keys(groups)
+    .sort()
+    .forEach(function (p) {
+      html += _masterGroupHtml(p, p, groups[p], t("master_platform_users_hint"));
+    });
+  html += "</div>" + _masterProvidersHtml();
 
   body.innerHTML = html;
 }
 
+// 身份源 Provider：只读清单，收成一行标签（名称 + 归属模块）
 export function _masterProvidersHtml() {
   if (!_masterProviders.length) return "";
+  var shield =
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>';
   return (
-    '<div class="perm-group">' +
-    '<div class="perm-group-head">' +
-    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-3.6 8-10V5.4L12 2.5 4 5.4V12c0 6.4 8 10 8 10z"/></svg>' +
-    '<span class="perm-group-title">' + t("master_providers_title") + "</span>" +
-    '<span class="perm-group-count">' + _masterProviders.length + "</span>" +
+    '<div class="master-providers">' +
+    '<div class="master-providers-head">' +
+    shield +
+    '<span class="master-providers-title">' + esc(t("master_providers_title")) + "</span>" +
+    '<span class="master-group-count">' + _masterProviders.length + "</span>" +
     "</div>" +
-    '<div class="perm-members">' +
+    '<div class="master-providers-list">' +
     _masterProviders
       .map(function (p) {
         return (
-          '<div class="perm-member">' +
-          '<span class="perm-member-avatar" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span>' +
-          '<span class="perm-member-id">' + esc(p.name) + "</span>" +
+          '<span class="master-provider">' +
+          shield +
+          '<span class="master-provider-name">' + esc(p.name) + "</span>" +
           (p.owner
-            ? '<span class="perm-member-owner">' + esc(p.owner) + "</span>"
+            ? '<span class="master-provider-owner">' + esc(p.owner) + "</span>"
             : "") +
-          "</div>"
+          "</span>"
         );
       })
       .join("") +
     "</div></div>"
   );
-}
-
-export function _renderMasterProviders(container) {
-  if (!container) return;
-  var div = document.createElement("div");
-  div.innerHTML = _masterProvidersHtml();
-  if (div.firstChild) container.appendChild(div.firstChild);
 }
 
 export function renderMasterTag(idx) {
@@ -624,6 +606,13 @@ export function addMasterFromForm() {
     } else {
       platform = sel.value;
     }
+  }
+  var dup = _masterEntries.some(function (e) {
+    return e.platform === platform && e.userId === userId;
+  });
+  if (dup) {
+    toast(t("master_dup") + ": " + (platform ? platform + " · " : "") + userId, "");
+    return;
   }
   _masterEntries.push({ platform: platform, userId: userId });
   idInput.value = "";
@@ -748,6 +737,18 @@ export async function loadScope() {
 
 var _SCOPE_SEND_METHODS = ["Text", "Image", "Voice", "Video", "File", "Location", "Raw_ob12"];
 
+// API 动作分组顺序与收件箱动作面板一致（后端 _ACTION_META 的分组名）
+var _SCOPE_ACTION_GROUPS = [
+  ["user", "transcript_ag_user"],
+  ["group", "transcript_ag_group"],
+  ["guild", "transcript_ag_guild"],
+  ["channel", "transcript_ag_channel"],
+  ["message", "transcript_ag_message"],
+  ["file", "transcript_ag_file"],
+  ["meta", "transcript_ag_meta"],
+  ["ext", "transcript_ag_ext"],
+];
+
 function _fillDatalist(id, values) {
   var dl = document.getElementById(id);
   if (!dl) return;
@@ -795,6 +796,311 @@ function _fillScopeDatalists() {
     });
   });
   _fillDatalist("scopeActionOptions", actionVals.sort());
+}
+
+// ── 候选选择：出站动作 / 会话 / 用户 —— 系统已知候选优先，保留手输 ──
+
+var _scopeCapCache = {}; // platform -> Promise<capabilities>，页面生命周期内缓存
+var _scopeSessionCache = null; // { at, rows }
+var _scopeUserCache = null; // { at, list }
+var _scopeActionPlatform = ""; // 出站条目选择器上次的平台筛选
+
+async function _scopeCapabilities(platform) {
+  var key = platform || "";
+  if (!_scopeCapCache[key]) {
+    _scopeCapCache[key] = api(
+      "/api/dsl/capabilities" + (key ? "?platform=" + encodeURIComponent(key) : ""),
+    ).catch(function () {
+      return null;
+    });
+  }
+  var cap = await _scopeCapCache[key];
+  if (!cap || typeof cap !== "object") {
+    delete _scopeCapCache[key];
+    return {};
+  }
+  return cap;
+}
+
+// 出站条目候选：send → 适配器声明的发送方法；api → 标准动作（含分组与破坏性标记）
+export function _scopeActionCandidates(cap, actionType) {
+  cap = cap || {};
+  if (actionType === "send") {
+    return (cap.send_methods || [])
+      .filter(function (m) {
+        return m && m.name;
+      })
+      .map(function (m) {
+        var key = "transcript_m_" + m.name;
+        var lab = t(key);
+        // 条目写入的是调用名：本地化名后附原名，避免只看到译文
+        var label = lab && lab !== key ? lab + " · " + m.name : m.name;
+        return {
+          value: m.name,
+          label: label,
+          desc: m.standard ? "" : t("pick_group_ext"),
+          group: m.standard ? t("pick_group_std") : t("pick_group_ext"),
+          keywords: m.name,
+        };
+      });
+  }
+  if (actionType === "api") {
+    var order = {};
+    var labelOf = {};
+    _SCOPE_ACTION_GROUPS.forEach(function (g, i) {
+      order[g[0]] = i;
+      labelOf[g[0]] = t(g[1]);
+    });
+    return (cap.api_actions || [])
+      .filter(function (a) {
+        return a && a.name;
+      })
+      .slice()
+      .sort(function (a, b) {
+        var ga = order[a.group] == null ? 99 : order[a.group];
+        var gb = order[b.group] == null ? 99 : order[b.group];
+        return ga - gb || String(a.name).localeCompare(String(b.name));
+      })
+      .map(function (a) {
+        var g = String(a.group || "ext");
+        return {
+          value: a.name,
+          label: a.name,
+          group: labelOf[g] || g,
+          danger: !!a.danger,
+          keywords: a.name,
+        };
+      });
+  }
+  return [];
+}
+
+async function _scopeSessionRows() {
+  if (_scopeSessionCache && Date.now() - _scopeSessionCache.at < 60000)
+    return _scopeSessionCache.rows;
+  var rows = [];
+  try {
+    var d = await api("/api/transcript/sessions?hours=720");
+    if (d && d.supported !== false) rows = d.sessions || [];
+  } catch (e) {}
+  // 收件箱未启用 / 窗口内无消息时，仍列出已有规则涉及的会话
+  var topo = (_scopeData && _scopeData.topology) || {};
+  Object.keys(topo.sessions || {}).forEach(function (p) {
+    Object.keys(topo.sessions[p] || {}).forEach(function (s) {
+      rows.push({ platform: p, target_id: s });
+    });
+  });
+  _scopeSessionCache = { at: Date.now(), rows: rows };
+  return rows;
+}
+
+async function _scopeUserRows() {
+  if (_scopeUserCache && Date.now() - _scopeUserCache.at < 60000) return _scopeUserCache.list;
+  var list = [];
+  try {
+    var d = await api("/api/master/candidates");
+    list = (d && d.candidates) || [];
+  } catch (e) {}
+  var topo = (_scopeData && _scopeData.topology) || {};
+  Object.keys(((topo.identity || {}).users) || {}).forEach(function (p) {
+    Object.keys(topo.identity.users[p] || {}).forEach(function (u) {
+      list.push({ platform: p, user_id: u });
+    });
+  });
+  _scopeUserCache = { at: Date.now(), list: list };
+  return list;
+}
+
+function _scopePlatformOptions(labelKey) {
+  return [{ value: "", label: t(labelKey || "pick_all_platforms") }].concat(
+    Object.keys(_scopePlatformBots)
+      .sort()
+      .map(function (p) {
+        return { value: p, label: p };
+      }),
+  );
+}
+
+// 输入框关联的平台上下文（作用域表单里平台由下拉决定）
+function _scopeFieldPlatform(inputId) {
+  var map = {
+    scopeModuleSession: "scopeModulePlatform",
+    scopeIdnTarget: "scopeIdnPlatform",
+    scopeTestSession: "scopeTestPlatform",
+    scopeTestUser: "scopeTestPlatform",
+  };
+  var sel = document.getElementById(map[inputId] || "");
+  return sel ? String(sel.value || "") : "";
+}
+
+export function pickScopeSession(inputId) {
+  var input = document.getElementById(inputId);
+  if (!input) return;
+  var platform = _scopeFieldPlatform(inputId);
+  openCandidatePicker({
+    title: t("pick_title_sessions"),
+    hint: t("pick_hint_sessions"),
+    emptyText: t("pick_empty_sessions"),
+    multi: false,
+    allowCustom: true,
+    customPlaceholder: t("pick_add_custom"),
+    source: platform
+      ? {
+          load: async function () {
+            return sessionCandidates(await _scopeSessionRows(), { platform: platform });
+          },
+        }
+      : {
+          platforms: _scopePlatformOptions(),
+          value: platform,
+          load: async function (p) {
+            return sessionCandidates(await _scopeSessionRows(), { platform: p });
+          },
+        },
+    onPick: function (cand) {
+      input.value = cand.value;
+      if (inputId === "scopeModuleSession") renderScopeModuleCrumbsFromEditor();
+    },
+  });
+}
+
+export function pickScopeUser(inputId) {
+  var input = document.getElementById(inputId);
+  if (!input) return;
+  var platform = _scopeFieldPlatform(inputId);
+  openCandidatePicker({
+    title: t("pick_title_users"),
+    hint: t("pick_hint_users"),
+    emptyText: t("pick_empty_users"),
+    multi: false,
+    allowCustom: true,
+    customPlaceholder: t("pick_add_custom"),
+    source: platform
+      ? {
+          load: async function () {
+            return userCandidates(await _scopeUserRows(), platform);
+          },
+        }
+      : {
+          platforms: _scopePlatformOptions(),
+          value: platform,
+          load: async function (p) {
+            return userCandidates(await _scopeUserRows(), p);
+          },
+        },
+    onPick: function (cand) {
+      input.value = cand.value;
+    },
+  });
+}
+
+export function pickScopeIdentityTarget() {
+  var levelEl = document.getElementById("scopeIdnLevel");
+  var level = levelEl ? levelEl.value : "session";
+  if (level === "user") pickScopeUser("scopeIdnTarget");
+  else pickScopeSession("scopeIdnTarget");
+}
+
+// 出站条目：发送方法 / API 动作清单来自适配器自省；request 与 call 无名可枚举，保持手输
+export function pickScopeActionEntries(kind) {
+  var typeSel = document.getElementById("scopeActionType");
+  var type = typeSel ? typeSel.value : "send";
+  var input = document.getElementById(kind === "deny" ? "scopeActionDeny" : "scopeActionAllow");
+  if (!input) return;
+  if (type !== "send" && type !== "api") {
+    toast(t("pick_hint_no_list"), "");
+    return;
+  }
+  var current = splitPickEntries(input.value);
+  openCandidatePicker({
+    title: t(type === "api" ? "pick_title_api" : "pick_title_send"),
+    hint: t("pick_hint_entries"),
+    emptyText: t("pick_empty"),
+    multi: true,
+    allowCustom: true,
+    customPlaceholder: t("pick_add_custom"),
+    selected: current,
+    source: {
+      platforms: _scopePlatformOptions("pick_generic_platform"),
+      value: _scopeActionPlatform,
+      load: async function (p) {
+        _scopeActionPlatform = p;
+        return _scopeActionCandidates(await _scopeCapabilities(p), type);
+      },
+    },
+    onConfirm: function (values) {
+      input.value = mergePickEntries(current, values).join(", ");
+    },
+  });
+}
+
+export function onScopeActionTypeChange() {
+  _syncScopeActionFields();
+}
+
+export function onScopeDenyAllChange() {
+  _syncScopeActionFields();
+}
+
+// 全禁时条目不再参与判定：禁用输入并收起候选入口，避免"填了却静默忽略"
+function _syncScopeActionFields() {
+  var typeSel = document.getElementById("scopeActionType");
+  var type = typeSel ? typeSel.value : "send";
+  var denyAllEl = document.getElementById("scopeActionDenyAll");
+  var denyAll = denyAllEl ? !!denyAllEl.checked : false;
+  var hasList = !denyAll && (type === "send" || type === "api");
+  ["scopeActionAllowPick", "scopeActionDenyPick"].forEach(function (id) {
+    var el = document.getElementById(id);
+    if (el) el.style.display = hasList ? "" : "none";
+  });
+  ["scopeActionAllow", "scopeActionDeny"].forEach(function (id) {
+    var el = document.getElementById(id);
+    if (el) el.disabled = denyAll;
+  });
+}
+
+export function onScopeTestActionChange() {
+  var typeSel = document.getElementById("scopeTestAction");
+  var type = typeSel ? typeSel.value : "send";
+  var btn = document.getElementById("scopeTestNamePick");
+  if (btn) btn.style.display = type === "send" || type === "api" ? "" : "none";
+}
+
+export async function pickScopeTestName() {
+  var platformSel = document.getElementById("scopeTestPlatform");
+  var actionSel = document.getElementById("scopeTestAction");
+  var platform = platformSel ? platformSel.value : "";
+  var action = actionSel ? actionSel.value : "send";
+  var input = document.getElementById("scopeTestName");
+  if (!input) return;
+  if (action !== "send" && action !== "api") {
+    toast(t("pick_hint_no_list"), "");
+    return;
+  }
+  openCandidatePicker({
+    title: t(action === "api" ? "pick_title_api" : "pick_title_send"),
+    hint: t("pick_hint_cap"),
+    emptyText: t("pick_empty"),
+    multi: false,
+    allowCustom: true,
+    customPlaceholder: t("pick_add_custom"),
+    source: platform
+      ? {
+          load: async function () {
+            return _scopeActionCandidates(await _scopeCapabilities(platform), action);
+          },
+        }
+      : {
+          platforms: _scopePlatformOptions("pick_generic_platform"),
+          value: "",
+          load: async function (p) {
+            return _scopeActionCandidates(await _scopeCapabilities(p), action);
+          },
+        },
+    onPick: function (cand) {
+      input.value = cand.value;
+    },
+  });
 }
 
 export async function _loadScopeContexts() {
@@ -864,12 +1170,22 @@ export function onScopePlatformChange(kind) {
         return '<option value="' + esc(b) + '">' + esc(b) + "</option>";
       })
       .join("");
-  if (kind === "module") {
-    var editorCard = document.getElementById("scopeModuleEditorCard");
-    if (editorCard && editorCard.style.display !== "none") {
-      renderScopeModuleCrumbsFromEditor();
-    }
-  }
+  if (kind === "module") renderScopeModuleCrumbsFromEditor();
+}
+
+// 模块绑定的 Bot 级下拉变更：只刷新面包屑。此处的选项只随平台下拉重建，
+// 重建会把刚选中的 Bot 冲回「全部 Bot」
+export function onScopeModuleBotChange() {
+  renderScopeModuleCrumbsFromEditor();
+}
+
+// 程序化改写 select 的值或选项后立即同步增强下拉的显示文案
+// （组件层的值同步按 500ms 巡检，模态打开期间会先显示旧值）
+function _syncSelect(id) {
+  var sel = document.getElementById(id);
+  if (!sel || typeof EP === "undefined" || !EP._enhancedApiFor) return;
+  var api = EP._enhancedApiFor(sel);
+  if (api && api.syncUI) api.syncUI();
 }
 
 export function onScopeIdnLevelChange() {
@@ -941,10 +1257,6 @@ export function switchScopePanel(panel, btn) {
     var el = document.getElementById("scopePanel-" + p);
     if (el) el.style.display = p === panel ? "" : "none";
   });
-  if (panel === "mod") {
-    var editorCard = document.getElementById("scopeModuleEditorCard");
-    if (editorCard) editorCard.style.display = "none";
-  }
 }
 
 export function _scopeLevelBadge(level) {
@@ -1190,7 +1502,7 @@ export function renderScopeRuntimeList() {
           '<div class="scope-row"><div class="scope-row-main"><span class="scope-row-path">' +
           esc(b.path) +
           '</span>' +
-          '<span class="scope-owner-chip">📦 ' + esc(b.owner || "-") + "</span>" +
+          '<span class="scope-owner-chip">' + _ICO_BOX + '<span>' + esc(b.owner || "-") + "</span></span>" +
           '<span class="scope-row-sub">' + esc(preview) + "</span></div></div>"
         );
       })
@@ -1248,11 +1560,77 @@ export function _renderScopeCrumbs(platform, bot, session) {
 }
 
 export function renderScopeModuleCrumbsFromEditor() {
-  _renderScopeCrumbs(
-    document.getElementById("scopeModulePlatform").value,
-    document.getElementById("scopeModuleBot").value,
-    document.getElementById("scopeModuleSession").value.trim()
-  );
+  var platformSel = document.getElementById("scopeModulePlatform");
+  var botSel = document.getElementById("scopeModuleBot");
+  var sessionInput = document.getElementById("scopeModuleSession");
+  if (!platformSel || !botSel || !sessionInput) return;
+  _renderScopeCrumbs(platformSel.value, botSel.value, sessionInput.value.trim());
+}
+
+// ── 规则编辑模态：模块绑定 / 身份准入 / 出站限制共用一个浮层，按 kind 切视图 ──
+
+var _scopeEditorKind = "";
+var _scopeEditorPrevFocus = null;
+
+function _scopeEditorOpen() {
+  var ov = document.getElementById("scopeEditorOv");
+  return !!ov && ov.classList.contains("show");
+}
+
+// Esc 关闭；下拉 / 多选面板展开时先交给组件层收起，不连带关闭模态
+function _onScopeEditorKeydown(e) {
+  if (e.key !== "Escape") return;
+  // 候选弹窗叠在编辑模态之上时，Esc 只收上层弹窗
+  if (document.querySelector(".pk-ov")) return;
+  if (typeof EP !== "undefined" && EP._openMenus && EP._openMenus().length) return;
+  e.preventDefault();
+  e.stopPropagation();
+  closeScopeEditor();
+}
+
+export function _openScopeEditor(kind, title) {
+  var ov = document.getElementById("scopeEditorOv");
+  if (!ov) return;
+  var wasOpen = _scopeEditorOpen();
+  if (!wasOpen) _scopeEditorPrevFocus = document.activeElement;
+  _scopeEditorKind = kind;
+  ["Mod", "Idn", "Act"].forEach(function (v) {
+    var view = document.getElementById("scopeEditorView" + v);
+    if (view) view.style.display = v.toLowerCase() === kind ? "" : "none";
+  });
+  var titleEl = document.getElementById("scopeEditorTitle");
+  if (titleEl) titleEl.textContent = title;
+  if (wasOpen) return;
+  ov.classList.add("show");
+  document.body.classList.add("modal-open");
+  document.addEventListener("keydown", _onScopeEditorKeydown, true);
+  var view = ov.querySelector('.scope-editor-view:not([style*="display: none"])');
+  var first = view && view.querySelector(".ep-combobox-trigger, .ep-multiselect-trigger, input, select");
+  if (first && first.focus) first.focus({ preventScroll: true });
+}
+
+export function closeScopeEditor() {
+  if (!_scopeEditorOpen()) return;
+  var ov = document.getElementById("scopeEditorOv");
+  if (ov) ov.classList.remove("show");
+  document.removeEventListener("keydown", _onScopeEditorKeydown, true);
+  // 上层仍有其它模态时保留滚动锁
+  if (!document.querySelector(".modal-overlay.show")) document.body.classList.remove("modal-open");
+  // 展开中的多选面板随模态收起
+  if (_scopeMsWhite && _scopeMsWhite.close) _scopeMsWhite.close();
+  if (_scopeMsBlock && _scopeMsBlock.close) _scopeMsBlock.close();
+  _scopeEditorTarget = null;
+  _scopeEditorKind = "";
+  var prev = _scopeEditorPrevFocus;
+  _scopeEditorPrevFocus = null;
+  if (prev && prev.focus && prev.isConnected) prev.focus({ preventScroll: true });
+}
+
+// 底部保存按钮：按当前视图分发
+export function saveScopeEditor() {
+  if (_scopeEditorKind === "mod") return saveScopeModule();
+  if (_scopeEditorKind === "idn") return saveScopeIdentity();
+  if (_scopeEditorKind === "act") return saveScopeAction();
 }
 
 export function openScopeModuleEditor(target) {
@@ -1264,15 +1642,9 @@ export function openScopeModuleEditor(target) {
     }
   }
   _scopeEditorTarget = target || null;
-  var card = document.getElementById("scopeModuleEditorCard");
-  if (!card) return;
-  card.style.display = "";
-  var titleEl = document.getElementById("scopeModuleEditorTitle");
-  if (titleEl) titleEl.textContent = target ? t("scope_editor_edit") : t("scope_editor_new");
-
-  var platform = target ? target.platform || "" : "";
-  var bot = target ? target.bot || "" : "";
-  var session = target ? target.session || "" : "";
+  var platform = _scopeEditorTarget ? _scopeEditorTarget.platform || "" : "";
+  var bot = _scopeEditorTarget ? _scopeEditorTarget.bot || "" : "";
+  var session = _scopeEditorTarget ? _scopeEditorTarget.session || "" : "";
   var platformSel = document.getElementById("scopeModulePlatform");
   if (platform && platformSel && !platformSel.querySelector('option[value="' + CSS.escape(platform) + '"]')) {
     var opt = document.createElement("option");
@@ -1328,12 +1700,9 @@ export function openScopeModuleEditor(target) {
   _scopeMsWhite.setItems(allModules);
   _scopeMsBlock.setItems(allModules);
   renderScopeModuleCrumbsFromEditor();
-}
-
-export function closeScopeModuleEditor() {
-  var card = document.getElementById("scopeModuleEditorCard");
-  if (card) card.style.display = "none";
-  _scopeEditorTarget = null;
+  _syncSelect("scopeModulePlatform");
+  _syncSelect("scopeModuleBot");
+  _openScopeEditor("mod", _scopeEditorTarget ? t("scope_editor_edit") : t("scope_editor_new"));
 }
 
 export async function saveScopeModule() {
@@ -1360,7 +1729,7 @@ export async function saveScopeModule() {
   });
   if (d && d.success) {
     toast(t("scope_saved"), "ok");
-    closeScopeModuleEditor();
+    closeScopeEditor();
     loadScope();
   } else {
     toast(d?.error || t("action_failed"), "er");
@@ -1396,14 +1765,20 @@ export function setScopeIdnPolicy(policy) {
   });
 }
 
-export function toggleScopeIdentityEditor() {
-  var card = document.getElementById("scopeIdentityEditorCard");
-  if (!card) return;
-  var show = card.style.display === "none";
-  card.style.display = show ? "" : "none";
-  if (!show) return;
+// 身份准入模态：每次打开都是一条新规则，表单回到初始值
+export function openScopeIdentityEditor() {
+  var levelSel = document.getElementById("scopeIdnLevel");
+  if (levelSel) levelSel.value = "adapter";
+  var platformSel = document.getElementById("scopeIdnPlatform");
+  if (platformSel) platformSel.value = "";
+  onScopePlatformChange("identity");
+  var target = document.getElementById("scopeIdnTarget");
+  if (target) target.value = "";
   setScopeIdnPolicy("allow");
   onScopeIdnLevelChange();
+  _syncSelect("scopeIdnLevel");
+  _syncSelect("scopeIdnPlatform");
+  _openScopeEditor("idn", t("scope_add_binding"));
 }
 
 export async function saveScopeIdentity() {
@@ -1415,6 +1790,15 @@ export async function saveScopeIdentity() {
   var level = document.getElementById("scopeIdnLevel").value;
   var bot = document.getElementById("scopeIdnBot").value;
   var target = document.getElementById("scopeIdnTarget").value.trim();
+  // 选中的层级缺少对应目标时不提交：否则 null 目标会被后端落成适配器级规则
+  if (level === "bot" && !bot) {
+    toast(t("scope_err_bot_required"), "er");
+    return;
+  }
+  if ((level === "session" || level === "user") && !target) {
+    toast(t("scope_err_target_required"), "er");
+    return;
+  }
   var policy = _scopeIdnPolicy;
   var body = {
     platform: platform,
@@ -1430,8 +1814,7 @@ export async function saveScopeIdentity() {
   });
   if (d && d.success) {
     toast(t("scope_saved"), "ok");
-    var card = document.getElementById("scopeIdentityEditorCard");
-    if (card) card.style.display = "none";
+    closeScopeEditor();
     loadScope();
   } else {
     toast(d?.error || t("action_failed"), "er");
@@ -1460,10 +1843,22 @@ export async function deleteScopeIdentity(bucket, platform, key) {
   }
 }
 
-export function toggleScopeActionEditor() {
-  var card = document.getElementById("scopeActionEditorCard");
-  if (!card) return;
-  card.style.display = card.style.display === "none" ? "" : "none";
+// 出站限制模态：每次打开都是一条新规则，表单回到初始值
+export function openScopeActionEditor() {
+  var moduleSel = document.getElementById("scopeActionModule");
+  if (moduleSel) moduleSel.value = "";
+  var typeSel = document.getElementById("scopeActionType");
+  if (typeSel) typeSel.value = "send";
+  ["scopeActionAllow", "scopeActionDeny"].forEach(function (id) {
+    var el = document.getElementById(id);
+    if (el) el.value = "";
+  });
+  var denyAll = document.getElementById("scopeActionDenyAll");
+  if (denyAll) denyAll.checked = false;
+  _syncSelect("scopeActionModule");
+  _syncSelect("scopeActionType");
+  onScopeActionTypeChange();
+  _openScopeEditor("act", t("scope_add_binding"));
 }
 
 export async function saveScopeAction() {
@@ -1494,6 +1889,7 @@ export async function saveScopeAction() {
   });
   if (d && d.success) {
     toast(t("scope_saved"), "ok");
+    closeScopeEditor();
     loadScope();
   } else {
     toast(d?.error || t("action_failed"), "er");
@@ -1519,6 +1915,11 @@ export async function deleteScopeAction(moduleName, action) {
 }
 
 export async function cleanupScopeRuntime(owner) {
+  var ok = await confirm2(
+    t("scope_cleanup"),
+    t("scope_delete_confirm").replace("{name}", owner),
+  );
+  if (!ok) return;
   var d = await api("/api/scope/runtime/cleanup", {
     method: "POST",
     body: JSON.stringify({ owner: owner }),
@@ -1546,6 +1947,7 @@ export async function onScopeDefaultAllowChange(checked) {
 export async function resetScopeStats() {
   var d = await api("/api/scope/stats/reset", { method: "POST" });
   if (d && d.success) {
+    toast(t("scope_stats_reset"), "ok");
     loadScope();
   }
 }
@@ -1714,7 +2116,7 @@ export async function onScopeImportFilePicked(input) {
     var zone = document.getElementById("scopeFileZone");
     if (zone) zone.classList.add("loaded");
     var summary = document.getElementById("scopeFileSummary");
-    if (summary) summary.textContent = "📁 " + file.name;
+    if (summary) summary.innerHTML = _ICO_FILE + "<span>" + esc(file.name) + "</span>";
     var counts = _scopeDimCounts(cfg);
     var el = document.getElementById("scopeImportDims");
     if (el) {
@@ -1786,6 +2188,7 @@ export function onScopeTestKindChange() {
     var el = document.getElementById(id);
     if (el) el.style.display = (map[kind] || []).indexOf(id) >= 0 ? "" : "none";
   });
+  onScopeTestActionChange();
 }
 
 export async function runScopeTest() {
@@ -1842,7 +2245,7 @@ export function openCmdEdit(name) {
   if (ownerBadge) {
     if (cmd.owner) {
       ownerBadge.style.display = "";
-      ownerBadge.textContent = "📦 " + (t("cmd_owner") + ": " + cmd.owner);
+      ownerBadge.innerHTML = _ICO_BOX + "<span>" + esc(t("cmd_owner") + ": " + cmd.owner) + "</span>";
       ownerBadge.title = t("cmd_owner") + ": " + cmd.owner;
       ownerBadge.onclick = function () {
         closeCmdEdit();
@@ -1885,21 +2288,41 @@ export function openCmdEdit(name) {
   document.getElementById("cmdOriginalAliases").innerHTML = origHtml;
   renderCmdAliasTags();
   renderCmdPlatformToggles();
-  var dl = document.getElementById("cmdTransformOptions");
-  if (dl) {
-    dl.innerHTML = (_cmdData.commands || [])
-      .filter(function (c) {
-        return c.name !== name;
-      })
-      .map(function (c) {
-        return '<option value="' + esc(c.name) + '"></option>';
-      })
-      .join("");
-  }
   document.getElementById("cmdAliasInput").value = "";
   document.getElementById("cmdAclAllowInput").value = "";
   document.getElementById("cmdAclDenyInput").value = "";
   document.getElementById("cmdEditOverlay").style.display = "flex";
+}
+
+// 命令转换目标：从已注册命令中选择（排除自身），也可直接输入
+export function pickCmdTransform() {
+  var input = document.getElementById("cmdTransformTo");
+  if (!input) return;
+  var selfName = _editCmdName || "";
+  var cands = ((_cmdData && _cmdData.commands) || [])
+    .filter(function (c) {
+      return c && c.name && c.name !== selfName;
+    })
+    .map(function (c) {
+      var aliases = Array.isArray(c.aliases) ? c.aliases : [];
+      return {
+        value: String(c.name),
+        label: aliases.length ? c.name + " · " + aliases.join(", ") : String(c.name),
+        desc: c.help || "",
+        keywords: aliases.join(" "),
+      };
+    });
+  openCandidatePicker({
+    title: t("cmd_transform_to"),
+    hint: t("cmd_transform_pick_hint"),
+    multi: false,
+    allowCustom: true,
+    customPlaceholder: t("cmd_transform_placeholder"),
+    candidates: cands,
+    onPick: function (c) {
+      input.value = c.value;
+    },
+  });
 }
 
 export function renderCmdAclPlatformOptions() {
@@ -2091,115 +2514,26 @@ export async function saveCmdEdit() {
   }
 }
 
-// ── 用户候选浮层：从最近消息发送者中选择（主人卡片 / 命令 ACL 共用） ──
+// ── 主人 / 命令 ACL 的用户候选：统一走 candidate-picker ──
 
-var _userCandOv = null; // 当前打开的候选浮层（同刻仅一个；"pending" 为打开中占位）
-
-// 通用候选弹窗：数据来自 /api/master/candidates（最近消息 + 收件箱，含
-// platform / user_id / nickname）——与 ACL 的 platform:uid、master.users 完全
-// 同构。opts: { titleKey, emptyKey, onPick }；onPick(cand) 在选中行时回调，
-// 回调发生前弹窗已关闭。搜索为本地过滤（昵称 / 用户 ID / 平台）。
-export async function openUserCandidates(opts) {
-  opts = opts || {};
-  if (_userCandOv) return;
-  _userCandOv = "pending";
+async function _masterUserCandidates() {
   var d = await api("/api/master/candidates");
-  var cands = (d && d.candidates) || [];
-  if (_userCandOv !== "pending") return;
-  var query = "";
-  var ov = document.createElement("div");
-  ov.className = "modal-overlay show";
-  ov.style.alignItems = "center";
-  ov.style.justifyContent = "center";
-  function rowHtml(c, i) {
-    var name = c.nickname || c.user_id;
-    var sub = [c.platform, c.user_id].filter(Boolean).join(" · ");
-    return (
-      '<button class="aw-card" type="button" style="width:100%" data-i="' +
-      i +
-      '">' +
-      '<span class="aw-card-icon"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>' +
-      '<span class="aw-card-texts"><span class="aw-card-title">' +
-      esc(name) +
-      '</span><span class="aw-card-desc">' +
-      esc(sub) +
-      "</span></span></button>"
-    );
-  }
-  function filtered() {
-    var kw = query.trim().toLowerCase();
-    if (!kw) return cands;
-    return cands.filter(function (c) {
-      return (
-        ((c.nickname || "") + " " + (c.user_id || "") + " " + (c.platform || ""))
-          .toLowerCase()
-          .indexOf(kw) !== -1
-      );
-    });
-  }
-  function renderRows() {
-    var box = ov.querySelector("[data-cand-rows]");
-    if (!box) return;
-    var list = filtered();
-    box.innerHTML =
-      list
-        .map(function (c, i) {
-          return rowHtml(c, i);
-        })
-        .join("") ||
-      '<div class="perm-empty-desc" style="padding:20px">' +
-        esc(t(opts.emptyKey || "master_pick_empty")) +
-        "</div>";
-    box.querySelectorAll("[data-i]").forEach(function (b) {
-      b.onclick = function () {
-        var c = list[Number(b.dataset.i)];
-        closeOv();
-        if (c && typeof opts.onPick === "function") opts.onPick(c);
-      };
-    });
-  }
-  function closeOv() {
-    if (_userCandOv === ov) _userCandOv = null;
-    ov.remove();
-  }
-  ov.innerHTML =
-    '<div class="modal-box" style="max-width:460px;width:90vw;display:flex;flex-direction:column;gap:10px">' +
-    '<div class="modal-title">' +
-    esc(t(opts.titleKey || "master_pick_recent")) +
-    "</div>" +
-    '<input type="text" class="fw-input" data-cand-search data-i18n-placeholder="user_pick_search" style="width:100%"/>' +
-    '<div data-cand-rows style="max-height:56vh;overflow-y:auto;display:flex;flex-direction:column;gap:8px"></div>' +
-    '<div style="display:flex;justify-content:flex-end"><button class="btn btn-secondary btn-sm" data-cand-close>' +
-    esc(t("close")) +
-    "</button></div>" +
-    "</div>";
-  var search = ov.querySelector("[data-cand-search]");
-  if (search) {
-    search.oninput = function () {
-      query = this.value;
-      renderRows();
-    };
-  }
-  ov.querySelector("[data-cand-close]").onclick = closeOv;
-  ov.onclick = function (e) {
-    if (e.target === ov) closeOv();
-  };
-  renderRows();
-  if (typeof applyI18n === "function") applyI18n();
-  document.body.appendChild(ov);
-  _userCandOv = ov;
+  return userCandidates((d && d.candidates) || [], "");
 }
 
-// 主人卡片入口：选中后回填表单（保持原交互：再点一次按钮 = 关闭浮层）
+// 主人卡片入口：选中后回填平台与用户 ID；再点一次按钮关闭弹窗
 export async function openMasterCandidates() {
-  if (_userCandOv) {
-    if (_userCandOv.remove) _userCandOv.remove();
-    _userCandOv = null;
+  if (candidatePickerOpen()) {
+    closeCandidatePicker();
     return;
   }
-  await openUserCandidates({
-    titleKey: "master_pick_recent",
-    emptyKey: "master_pick_empty",
+  var cands = await _masterUserCandidates();
+  openCandidatePicker({
+    title: t("master_pick_recent"),
+    emptyText: t("master_pick_empty"),
+    searchPlaceholder: t("user_pick_search"),
+    multi: false,
+    candidates: cands,
     onPick: function (c) {
       var sel = document.getElementById("masterAddPlatform");
       var idInput = document.getElementById("masterAddId");
@@ -2222,23 +2556,26 @@ export async function openMasterCandidates() {
         if (typeof onMasterAddPlatformChange === "function") onMasterAddPlatformChange();
       }
       if (idInput) {
-        idInput.value = c.user_id;
+        idInput.value = c.value;
         idInput.focus();
       }
-      toast(t("master_pick_filled") + ": " + (c.nickname || c.user_id), "ok");
+      toast(t("master_pick_filled") + ": " + (c.label || c.value), "ok");
     },
   });
 }
 
-// 命令 ACL 入口：从最近消息选择发送者，按 platform:uid 直接追加进 allow/deny
-// （格式同 addCmdAclTag；SDK 判定链即按该格式比对）。重复追加只提示不写入。
+// 命令 ACL 入口：按 platform:uid 追加进 allow/deny（与 addCmdAclTag 同构）
 export async function addCmdAclFromRecent(kind) {
-  await openUserCandidates({
-    titleKey: "cmd_acl_pick_title",
-    emptyKey: "master_pick_empty",
+  var cands = await _masterUserCandidates();
+  openCandidatePicker({
+    title: t("cmd_acl_pick_title"),
+    emptyText: t("master_pick_empty"),
+    searchPlaceholder: t("user_pick_search"),
+    multi: false,
+    candidates: cands,
     onPick: function (c) {
-      if (!c || !c.user_id) return;
-      var tag = c.platform ? c.platform + ":" + c.user_id : c.user_id;
+      if (!c || !c.value) return;
+      var tag = c.platform ? c.platform + ":" + c.value : c.value;
       var list = kind === "deny" ? _editAclDeny : _editAclAllow;
       if (list.indexOf(tag) !== -1) {
         toast(t("cmd_acl_pick_dup") + ": " + tag, "");
@@ -2246,8 +2583,7 @@ export async function addCmdAclFromRecent(kind) {
       }
       list.push(tag);
       renderCmdAclTags();
-      toast(t("cmd_acl_pick_added") + ": " + (c.nickname || c.user_id), "ok");
+      toast(t("cmd_acl_pick_added") + ": " + (c.label || c.value), "ok");
     },
   });
 }
-

@@ -542,3 +542,46 @@
 .account-setup-title{font-size:13.5px;font-weight:600;color:var(--tx-p);}
 .account-setup-desc{font-size:12px;color:var(--tx-s);}
 @media (max-width:600px){.account-setup-guide{flex-wrap:wrap;}}
+
+/* ── 通用候选选择弹窗（components/candidate-picker.js）── */
+.pick-field{display:flex;align-items:stretch;gap:6px;min-width:0;}
+.pick-field>.fw-input,.pick-field>.form-input{flex:1 1 auto;min-width:0;}
+.pk-addon{padding:0 10px;display:inline-flex;align-items:center;justify-content:center;flex:none;}
+.pk-addon svg{width:15px;height:15px;}
+.pk-ov .pk-box{max-width:560px;width:92vw;max-height:86vh;display:flex;flex-direction:column;gap:10px;}
+.pk-head{display:flex;align-items:center;justify-content:space-between;gap:10px;}
+.pk-title{margin:0;font-size:15px;font-weight:600;color:var(--tx-p);}
+.pk-hint{font-size:12px;line-height:1.55;color:var(--tx-t);}
+.pk-platforms{display:flex;flex-wrap:wrap;gap:6px;}
+.pk-chip{padding:3px 10px;border:1px solid var(--bd);border-radius:999px;background:var(--bg-t);color:var(--tx-s);font-size:12px;font-family:inherit;cursor:pointer;transition:border-color .15s var(--ease-smooth),color .15s var(--ease-smooth),background .15s var(--ease-smooth);}
+.pk-chip:hover{border-color:var(--accent);color:var(--accent);}
+.pk-chip.active{border-color:var(--accent);background:var(--accent-soft);color:var(--accent);}
+.pk-search{width:100%;box-sizing:border-box;}
+.pk-list{flex:1;min-height:140px;max-height:44vh;overflow-y:auto;display:flex;flex-direction:column;gap:2px;padding:6px;border:1px solid var(--bd);border-radius:10px;background:var(--bg-s);}
+.pk-group{padding:6px 8px 2px;font-size:11px;font-weight:600;letter-spacing:.04em;color:var(--tx-t);}
+.pk-row{display:flex;align-items:center;gap:10px;width:100%;padding:7px 9px;border:1px solid transparent;border-radius:8px;background:transparent;color:var(--tx-p);font-family:inherit;text-align:left;cursor:pointer;}
+.pk-row:hover{background:var(--bg-t);border-color:var(--bd);}
+.pk-row:disabled{cursor:default;opacity:.75;}
+.pk-row.on .pk-check{border-color:var(--accent);}
+.pk-row.on .pk-check svg{opacity:1;}
+.pk-check{width:16px;height:16px;flex:none;display:inline-flex;align-items:center;justify-content:center;border:1.5px solid var(--bd);border-radius:5px;color:var(--accent);}
+.pk-check svg{width:11px;height:11px;opacity:0;}
+.pk-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;}
+.pk-label{font-size:13px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.pk-desc{font-size:11.5px;color:var(--tx-t);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.pk-empty{padding:22px 8px;text-align:center;font-size:12.5px;color:var(--tx-t);}
+.pk-custom{display:flex;gap:6px;}
+.pk-custom .fw-input{flex:1;min-width:0;}
+.pk-foot{display:flex;justify-content:flex-end;gap:8px;}
+.tr-mods-row .tr-mods-pick{flex:1 1 200px;}
+.tr-mods-row .tr-mods-pick .fw-input{flex:1 1 auto;width:100%;}
+
+/* 候选行徽标：文字标记，不使用胶囊底 */
+.pk-flag{font-size:11px;font-weight:600;white-space:nowrap;}
+.pk-flag.er{color:var(--er-c);}
+.pk-flag.ok{color:var(--ok-c);}
+
+.pick-field > input {
+    flex: 1 1 auto;
+    min-width: 0;
+}

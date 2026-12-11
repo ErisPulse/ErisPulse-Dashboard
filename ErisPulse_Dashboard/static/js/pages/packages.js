@@ -361,8 +361,8 @@ export async function loadGitPackages() {
       const isUpdatable = updateMap[p.git_url];
       const urlEsc = esc(p.git_url);
       const label = isUpdatable
-        ? `<span class="chip chip-wr">${t("pkg_git_update_available")}</span>`
-        : `<span class="chip chip-ok">${t("latest_version")}</span>`;
+        ? `<span class="st-ind is-warn">${t("pkg_git_update_available")}</span>`
+        : `<span class="st-ind">${t("latest_version")}</span>`;
       const btn = isUpdatable
         ? `<button class="btn btn-primary btn-xs" onclick="upgradeGitPkg('${urlEsc}')">${t("pkg_git_upgrade")}</button>`
         : "";

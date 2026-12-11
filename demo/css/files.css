@@ -935,3 +935,67 @@
     z-index: 9990;
     pointer-events: none;
 }
+
+/* ── 编辑器主题：跟随全局 token（明暗 / OLED / cel / 主题包） ── */
+.fm-editor-container .CodeMirror {
+    height: 100%;
+    background: var(--bg-s);
+    color: var(--tx-p);
+    font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+    font-size: 13px;
+}
+
+.fm-editor-container .CodeMirror-gutters {
+    background: var(--bg-t);
+    border-right: 1px solid var(--bd);
+}
+
+.fm-editor-container .CodeMirror-linenumber {
+    color: var(--tx-t);
+}
+
+.fm-editor-container .CodeMirror-cursor {
+    border-left: 2px solid var(--accent);
+}
+
+.fm-editor-container .CodeMirror-selected {
+    background: var(--accent-soft) !important;
+}
+
+.fm-editor-container .CodeMirror-activeline-background {
+    background: color-mix(in srgb, var(--accent) 6%, transparent);
+}
+
+.fm-editor-container .cm-keyword,
+.fm-editor-container .cm-builtin,
+.fm-editor-container .cm-tag {
+    color: var(--accent);
+}
+
+.fm-editor-container .cm-string,
+.fm-editor-container .cm-string-2 {
+    color: var(--ok-c);
+}
+
+.fm-editor-container .cm-number,
+.fm-editor-container .cm-atom {
+    color: var(--wr-c);
+}
+
+.fm-editor-container .cm-comment {
+    color: var(--tx-t);
+    font-style: italic;
+}
+
+.fm-editor-container .cm-def,
+.fm-editor-container .cm-variable,
+.fm-editor-container .cm-variable-2,
+.fm-editor-container .cm-variable-3,
+.fm-editor-container .cm-property {
+    color: var(--tx-p);
+}
+
+.fm-editor-container .cm-operator,
+.fm-editor-container .cm-punctuation {
+    color: var(--tx-s);
+}

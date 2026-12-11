@@ -313,3 +313,42 @@
         overflow-x: auto;
     }
 }
+
+/* 分组统计：纯文字计数，不再使用胶囊 */
+.route-stat {
+    font-size: 11.5px;
+    color: var(--tx-s);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.route-stat + .route-stat::before {
+    content: "·";
+    margin: 0 6px;
+    color: var(--tx-t);
+}
+
+.route-flag {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--wr-c);
+    margin-left: 6px;
+}
+
+/* 计数数字高光：语义色 + 加粗，标签保持次级色 */
+.route-stat b {
+    font-weight: 700;
+    color: var(--tx-p);
+}
+
+.route-stat b.is-http {
+    color: var(--accent);
+}
+
+.route-stat b.is-ws {
+    color: var(--pr-c);
+}
+
+.route-stat b.is-sse {
+    color: var(--ok-c);
+}

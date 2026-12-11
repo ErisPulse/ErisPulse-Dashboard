@@ -290,8 +290,8 @@
 }
 
 /* ════════════════ 设置页：索引 + 详情两栏（OS 设置范式） ════════════════
-   桌面（≥960px）：左侧分区菜单 sticky，右侧当前分区详情；
-   移动（<960px）：单栏索引 → 点击行滑入详情，返回按钮退回索引 */
+   桌面（≥1101px）：左侧分区菜单 sticky，右侧当前分区详情；
+   移动（<1101px）：单栏索引 → 点击行滑入详情，返回按钮退回索引 */
 
 /* ── 左栏：页头标题块 + 分区索引，桌面端作为一个整体 sticky 固定 ──
    右栏详情滚动时左栏纹丝不动；移动端保持常规文档流（标题在上、chips 次之） */
@@ -712,7 +712,7 @@ button.set-row:hover .set-chevron {
     grid-template-columns: 1fr;
     gap: 12px;
 }
-@media (min-width: 860px) {
+@media (min-width: 1400px) {
     .bg-workspace {
         grid-template-columns: 300px minmax(0, 1fr);
         align-items: start;
@@ -1927,7 +1927,7 @@ button.set-row:hover .set-chevron {
 }
 
 /* 子面板头（返回 + 标题）：单栏堆叠时紧随顶部卡片之后，与上一张卡片留出间距 */
-@media (max-width: 959px) {
+@media (max-width: 1100px) {
     .settings-pane-head {
         margin-top: 18px;
     }
@@ -1950,7 +1950,7 @@ button.set-row:hover .set-chevron {
 
 
 /* ── settings 特有（导航布局已迁移至 ep-subnav.css）── */
-@media (max-width: 959px) {
+@media (max-width: 1100px) {
     .settings-nav-item.pkg-tab {
         padding: 6px 14px;
         font-size: 13px;
@@ -2155,3 +2155,35 @@ button.set-row:hover .set-chevron {
     text-overflow: ellipsis;
 }
 
+
+
+/* 设置导航分组标题 */
+.settings-nav-group {
+    margin: 14px 12px 4px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    color: var(--tx-t);
+}
+
+@media (max-width: 1100px) {
+    /* 移动端导航变横向 chips，分组标题不参与 */
+    .settings-nav-group {
+        display: none;
+    }
+}
+
+/* 设置搜索：过滤左侧分区索引 */
+.settings-search-wrap {
+    margin: 0 0 10px;
+}
+
+.settings-search-wrap .ep-search {
+    width: 100%;
+}
+
+@media (max-width: 1100px) {
+    .settings-search-wrap {
+        display: none;
+    }
+}

@@ -16,7 +16,7 @@ export function switchPkgTab(tab, btn) {
     tab === "pk-git" ? "block" : "none";
   document.getElementById("pkUploadTab").style.display =
     tab === "pk-upload" ? "block" : "none";
-  if (tab === "pk-updates") loadPackageUpdates();
+  if (tab === "pk-updates") loadPackageUpdates(true);
 }
 
 export function switchMergeTab(tabPrefix, btn, onSwitch) {
@@ -60,7 +60,7 @@ export function switchStoreTab(tab, btn) {
     "st-browse": loadStore,
     "st-packages": function () {
       loadPackages();
-      loadPackageUpdates();
+      loadPackageUpdates(true);
     },
   };
   switchMergeTab(tab, btn, loaders[tab]);

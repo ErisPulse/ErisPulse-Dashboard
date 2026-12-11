@@ -35,6 +35,28 @@
     width: auto;
 }
 
+/* 工具栏控件统一高度；刷新按钮方形化，避免与搜索框/页签错位 */
+.module-toolbar > .module-search,
+.module-toolbar > .ep-select,
+.module-toolbar .mm-tabs,
+.module-toolbar .module-toolbar-refresh {
+    min-height: 36px;
+}
+
+.module-toolbar .mm-tabs {
+    display: inline-flex;
+    align-items: center;
+}
+
+.module-toolbar .module-toolbar-refresh {
+    width: 36px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+}
+
 .module-toolbar-spacer {
     flex: 1;
 }
@@ -49,45 +71,44 @@
 
 #adapterList,
 #moduleList {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
-    /* start：卡片可展开，展开高度只属于自身，不拉伸同排兄弟 */
-    align-items: start;
-    gap: 12px;
-    padding: 14px 0 0;
+    /* 扁平面板：整块一个圆角容器，行内分隔线，展开在行下内联 */
+    display: block;
+    border: 1px solid var(--bd);
+    border-radius: var(--radius-lg);
+    background: var(--bg-t);
+    overflow: hidden;
+    margin-top: 14px;
 }
 .module-card {
     position: relative;
-    display: flex;
-    flex-direction: column;
-    background: var(--bg-t);
-    border: 1px solid var(--bd);
-    border-radius: var(--radius-lg);
+    display: block;
+    background: transparent;
+    border: none;
+    border-top: 1px solid var(--bd);
+    border-radius: 0;
     overflow: hidden;
-    transition:
-        border-color 0.15s var(--ease-smooth),
-        box-shadow 0.15s var(--ease-smooth),
-        transform 0.15s var(--ease-smooth);
+    transition: background 0.15s var(--ease-smooth);
+}
+
+.module-card:first-child {
+    border-top: none;
 }
 
 .module-card:hover {
-    border-color: var(--bd-h);
-    box-shadow: var(--shadow-hover);
-    transform: translateY(-1px);
+    background: var(--bg-s);
 }
 
 .module-card.expanded {
-    border-color: color-mix(in srgb, var(--accent) 50%, var(--bd));
-    box-shadow: var(--shadow-hover);
+    background: color-mix(in srgb, var(--accent) 4%, transparent);
 }
 
 .module-card-main {
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 12px 12px 10px 14px;
+    gap: 12px;
+    padding: 12px 16px;
     font-size: 13px;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
 }
 
 .module-card-id {
@@ -185,13 +206,12 @@
 }
 
 .module-status-chip {
-    font-size: 10px;
-    padding: 1px 8px;
+    font-size: 10.5px;
     flex-shrink: 0;
 }
 
-.module-meta {
-    font-size: 11.5px;
+.module-author {
+    font-size: 11px;
     color: var(--tx-t);
     margin-top: 3px;
     white-space: nowrap;
@@ -199,10 +219,13 @@
     text-overflow: ellipsis;
 }
 
-.module-meta span:not(:last-child)::after {
-    content: "·";
-    margin: 0 5px;
-    opacity: 0.55;
+.module-desc {
+    font-size: 12px;
+    color: var(--tx-s);
+    margin-top: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .module-card-chevron {
@@ -212,6 +235,8 @@
     justify-content: center;
     width: 22px;
     height: 22px;
+    cursor: pointer;
+    color: var(--tx-t);
     border-radius: var(--radius-sm);
     color: var(--tx-t);
     transition: transform 0.2s var(--ease-smooth), background-color 0.15s var(--ease-smooth);
@@ -222,8 +247,9 @@
     height: 14px;
 }
 
-.module-card-id:hover .module-card-chevron {
+.module-card-chevron:hover {
     background: var(--bg-s);
+    color: var(--tx-s);
 }
 
 .module-card.expanded .module-card-chevron {
@@ -236,8 +262,13 @@
     align-items: center;
     gap: 6px;
     flex-shrink: 0;
-    padding: 0 12px 10px 14px;
-    margin-top: auto;
+    flex-wrap: nowrap;
+    padding: 0;
+    margin: 0;
+}
+
+.module-card-side .btn {
+    flex: none;
 }
 
 .module-card-side .switch {
@@ -344,7 +375,7 @@
 
 /* 展开详情：底部下沉面板 */
 .module-detail {
-    padding: 10px 14px 12px;
+    padding: 12px 16px;
     border-top: 1px solid var(--bd);
     background: color-mix(in srgb, var(--bg-s) 55%, transparent);
     display: block;
@@ -470,6 +501,17 @@
 
 /* ══════════ 移动端（≤768）：模块管理工具条与卡片按钮 ══════════ */
 @media (max-width: 768px) {
+    .module-card-main {
+        padding: 12px 14px;
+        flex-wrap: wrap;
+    }
+
+    .module-card-side {
+        width: 100%;
+        justify-content: flex-end;
+        padding-top: 8px;
+    }
+
     .module-search {
         flex: 1 1 100%;
         max-width: none;
@@ -882,3 +924,24 @@
 
 .module-ico:has(img) .module-ico-initial,
 .module-ico:has(img) .module-ico-initial-cat { visibility: hidden; }
+
+/* 统计卡固定四列 / 两列 / 单列，避免 auto-fit 在中等宽度出现 3+1 换行 */
+#moduleStats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+@media (max-width: 1100px) {
+    #moduleStats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 560px) {
+    #moduleStats {
+        grid-template-columns: 1fr;
+    }
+}
+
+.module-cfg-btn {
+    padding: 5px 7px;
+}

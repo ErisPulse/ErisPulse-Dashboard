@@ -1,8 +1,8 @@
 /* ══════════════════════════════════════════════════════════
    ep-subnav：通用「左侧子导航 + 右侧内容」布局组件
    ──────────────────────────────────────────────────────────
-   桌面（≥960px）：grid 264px / 1fr，左栏 sticky，内容独立滚动
-   移动（≤959px）：导航转顶部横向 chips（横滑），内容全宽
+   桌面（≥1101px）：grid 264px / 1fr，左栏 sticky，内容独立滚动
+   移动（≤1100px）：导航转顶部横向 chips（横滑），内容全宽
    归属层级：最多一层子项（.is-child，缩进 + 树线）；pane 用
    data-parent 声明归属，激活时高亮父项。
    设置页（.settings-shell）通过双选择器映射共用本样式表。
@@ -88,8 +88,7 @@
   color: var(--accent);
 }
 
-.ep-subnav-sep,
-.settings-nav-sep {
+.ep-subnav-sep {
   height: 1px;
   margin: 10px 12px;
   background: color-mix(in srgb, var(--bd) 60%, transparent);
@@ -179,8 +178,8 @@
   }
 }
 
-/* ══════════════ 桌面（≥960px）：两栏 + 左栏 sticky ══════════════ */
-@media (min-width: 960px) {
+/* ══════════════ 桌面（≥1101px）：两栏 + 左栏 sticky ══════════════ */
+@media (min-width: 1101px) {
   .ep-subnav,
   .settings-shell {
     display: grid;
@@ -214,8 +213,8 @@
   }
 }
 
-/* ══════════════ 移动（≤959px）：顶部横向 chips ══════════════ */
-@media (max-width: 959px) {
+/* ══════════════ 移动（≤1100px）：顶部横向 chips ══════════════ */
+@media (max-width: 1100px) {
   .ep-subnav-nav,
   .settings-nav {
     flex-direction: row;
@@ -263,8 +262,7 @@
     display: none;
   }
 
-  .ep-subnav-sep,
-  .settings-nav-sep {
+  .ep-subnav-sep {
     display: none;
   }
 }

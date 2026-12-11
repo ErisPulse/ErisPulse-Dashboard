@@ -28,43 +28,39 @@
         </script>
         <link
             rel="stylesheet"
-            href="/Dashboard/static/res/vendor/codemirror/lib/codemirror.min.css?v=233"
-        />
-        <link
-            rel="stylesheet"
-            href="/Dashboard/static/res/vendor/codemirror/theme/dracula.min.css"
+            href="/Dashboard/static/res/vendor/codemirror/lib/codemirror.min.css?v=255"
         />
         <link
             rel="stylesheet"
             href="/Dashboard/static/res/vendor/codemirror/addon/hint/show-hint.min.css"
         />
-        <link rel="stylesheet" href="/Dashboard/static/css/base.css?v=233" />
-        <link rel="stylesheet" href="/Dashboard/static/css/layout.css?v=233" />
-        <link rel="stylesheet" href="/Dashboard/static/css/components.css?v=233" />
-        <link rel="stylesheet" href="/Dashboard/static/css/palette.css?v=233" />
-        <link rel="stylesheet" href="/Dashboard/static/css/ep-components.css?v=233" />
-        <link rel="stylesheet" href="/Dashboard/static/css/dashboard.css?v=233" />
-        <link rel="stylesheet" href="/Dashboard/static/css/events.css?v=233" />
-        <link rel="stylesheet" href="/Dashboard/static/css/transcript.css?v=233" />
-        <link rel="stylesheet" href="/Dashboard/static/css/bots.css?v=233" />
-        <link rel="stylesheet" href="/Dashboard/static/css/store.css?v=233" />
-        <link rel="stylesheet" href="/Dashboard/static/css/config.css?v=233" />
-        <link rel="stylesheet" href="/Dashboard/static/css/modules.css?v=233" />
-        <link rel="stylesheet" href="/Dashboard/static/css/logs.css?v=233" />
-        <link rel="stylesheet" href="/Dashboard/static/css/api-routes.css?v=233" />
-        <link rel="stylesheet" href="/Dashboard/static/css/permissions.css?v=233" />
-        <link rel="stylesheet" href="/Dashboard/static/css/files.css?v=233" />
-        <link rel="stylesheet" href="/Dashboard/static/css/framework.css?v=233" />
-        <link rel="stylesheet" href="/Dashboard/static/css/cluster.css?v=233" />
-        <link rel="stylesheet" href="/Dashboard/static/css/topology.css?v=233" />
-        <link rel="stylesheet" href="/Dashboard/static/css/ep-subnav.css?v=233" />
-        <link rel="stylesheet" href="/Dashboard/static/css/settings.css?v=233" />
-        <link rel="stylesheet" href="/Dashboard/static/css/login.css?v=233" />
-        <link rel="stylesheet" href="/Dashboard/static/css/overrides.css?v=233" />
-        <link rel="stylesheet" href="/Dashboard/static/css/feedback.css?v=233" />
+        <link rel="stylesheet" href="/Dashboard/static/css/base.css?v=255" />
+        <link rel="stylesheet" href="/Dashboard/static/css/layout.css?v=255" />
+        <link rel="stylesheet" href="/Dashboard/static/css/components.css?v=255" />
+        <link rel="stylesheet" href="/Dashboard/static/css/palette.css?v=255" />
+        <link rel="stylesheet" href="/Dashboard/static/css/ep-components.css?v=255" />
+        <link rel="stylesheet" href="/Dashboard/static/css/dashboard.css?v=255" />
+        <link rel="stylesheet" href="/Dashboard/static/css/events.css?v=255" />
+        <link rel="stylesheet" href="/Dashboard/static/css/transcript.css?v=255" />
+        <link rel="stylesheet" href="/Dashboard/static/css/bots.css?v=255" />
+        <link rel="stylesheet" href="/Dashboard/static/css/store.css?v=255" />
+        <link rel="stylesheet" href="/Dashboard/static/css/config.css?v=255" />
+        <link rel="stylesheet" href="/Dashboard/static/css/modules.css?v=255" />
+        <link rel="stylesheet" href="/Dashboard/static/css/logs.css?v=255" />
+        <link rel="stylesheet" href="/Dashboard/static/css/api-routes.css?v=255" />
+        <link rel="stylesheet" href="/Dashboard/static/css/permissions.css?v=255" />
+        <link rel="stylesheet" href="/Dashboard/static/css/files.css?v=255" />
+        <link rel="stylesheet" href="/Dashboard/static/css/framework.css?v=255" />
+        <link rel="stylesheet" href="/Dashboard/static/css/cluster.css?v=255" />
+        <link rel="stylesheet" href="/Dashboard/static/css/topology.css?v=255" />
+        <link rel="stylesheet" href="/Dashboard/static/css/ep-subnav.css?v=255" />
+        <link rel="stylesheet" href="/Dashboard/static/css/settings.css?v=255" />
+        <link rel="stylesheet" href="/Dashboard/static/css/login.css?v=255" />
+        <link rel="stylesheet" href="/Dashboard/static/css/overrides.css?v=255" />
+        <link rel="stylesheet" href="/Dashboard/static/css/feedback.css?v=255" />
 
-                <script src="/Dashboard/static/res/vendor/marked/marked.min.js?v=233"></script>
-                                <script src="/Dashboard/static/res/vendor/purify.min.js?v=233"></script>
+                <script src="/Dashboard/static/res/vendor/marked/marked.min.js?v=255"></script>
+                                <script src="/Dashboard/static/res/vendor/purify.min.js?v=255"></script>
     </head>
 
     <body>
@@ -1349,7 +1345,7 @@
                                 <span data-i18n="message_stats"></span>
                             </div>
                             <div class="card-body">
-                                <div class="msg-stats-grid">
+                                <div class="msg-stats-grid" id="msgStatsGrid">
                                     <div>
                                         <div
                                             class="dash-sub-label"
@@ -1365,7 +1361,7 @@
                                         <div id="msgPlatformStats"></div>
                                     </div>
                                 </div>
-                                <div class="msg-trend-block">
+                                <div class="msg-trend-block" id="msgTrendBlock">
                                     <div
                                         class="dash-sub-label"
                                         data-i18n="last_24h_trend"
@@ -1374,6 +1370,13 @@
                                         id="msgHourlyTrend"
                                         class="hourly-trend"
                                     ></div>
+                                </div>
+                                <div
+                                    class="empty-state"
+                                    id="msgStatsEmpty"
+                                    style="display: none"
+                                >
+                                    <p data-i18n="msg_stats_empty"></p>
                                 </div>
                             </div>
                         </div>
@@ -1395,42 +1398,12 @@
                                     />
                                 </svg>
                                 <span data-i18n="live_events"></span>
-                                <span class="chip chip-ok dash-live-chip"
-                                    ><i class="dash-live-dot"></i
-                                   ><span data-i18n="live"></span
-                                ></span>
                                 <div class="header-actions">
                                     <button
                                         class="btn btn-secondary btn-xs"
                                         onclick="go('event-stream')"
                                         data-i18n="events_view_all"
                                     ></button>
-                                    <button
-                                        class="btn-icon"
-                                        onclick="clearEvents()"
-                                        data-i18n-title="clear_events"
-                                        title="Clear"
-                                    >
-                                        <svg
-                                            viewBox="0 0 24 24"
-                                            fill="none"
-                                            stroke="currentColor"
-                                            stroke-width="2"
-                                            stroke-linecap="round"
-                                            stroke-linejoin="round"
-                                            style="
-                                                width: 16px;
-                                                height: 16px;
-                                            "
-                                        >
-                                            <polyline
-                                                points="3 6 5 6 21 6"
-                                            />
-                                            <path
-                                                d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"
-                                            />
-                                        </svg>
-                                    </button>
                                 </div>
                             </div>
                             <div id="dashEvents" class="dash-events">
@@ -1444,20 +1417,13 @@
                                     style="width: 64%"
                                 ></div>
                             </div>
-                            <div class="dash-events-foot">
-                                <button
-                                    class="btn-link dash-events-more"
-                                    onclick="go('event-stream')"
-                                >
-                                    <span data-i18n="event_stream"></span>
-                                </button>
-                            </div>
                         </div>
                     </div>
                     <div class="page" id="p-bots">
                         <h1 class="page-title" data-i18n="bots"></h1>
                         <p class="page-desc" data-i18n="bots_desc"></p>
                         <div class="page-head-actions">
+                        <span class="bots-summary" id="botsSummary"></span>
                         <div class="filter-bar" style="margin-bottom: 14px">
                             <input
                                 type="text"
@@ -1951,13 +1917,24 @@
                                                 <label
                                                     data-i18n="session_id"
                                                 ></label>
-                                                <input
-                                                    type="text"
-                                                    id="sessionId"
-                                                    class="form-input"
-                                                    data-i18n-placeholder="session_id_placeholder"
-                                                    placeholder=""
-                                                />
+                                                <div class="pick-field">
+                                                    <input
+                                                        type="text"
+                                                        id="sessionId"
+                                                        class="form-input"
+                                                        data-i18n-placeholder="session_id_placeholder"
+                                                        placeholder=""
+                                                    />
+                                                    <button
+                                                        type="button"
+                                                        class="btn btn-secondary btn-sm pk-addon"
+                                                        onclick="pickBuilderSession()"
+                                                        data-i18n-title="pick_browse"
+                                                        title=""
+                                                    >
+                                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+                                                    </button>
+                                                </div>
                                             </div>
                                         </div>
                                     </div>
@@ -2640,20 +2617,42 @@
                                                 id="trModsRow"
                                                 style="display: none"
                                             >
-                                                <input
-                                                    type="text"
-                                                    class="fw-input tr-mods-at"
-                                                    id="trModAt"
-                                                    data-i18n-placeholder="transcript_mod_at_ph"
-                                                    placeholder=""
-                                                />
-                                                <input
-                                                    type="text"
-                                                    class="fw-input tr-mods-reply"
-                                                    id="trModReply"
-                                                    data-i18n-placeholder="transcript_mod_reply_ph"
-                                                    placeholder=""
-                                                />
+                                                <div class="pick-field tr-mods-pick">
+                                                    <input
+                                                        type="text"
+                                                        class="fw-input tr-mods-at"
+                                                        id="trModAt"
+                                                        data-i18n-placeholder="transcript_mod_at_ph"
+                                                        placeholder=""
+                                                    />
+                                                    <button
+                                                        type="button"
+                                                        class="btn btn-secondary btn-sm pk-addon"
+                                                        onclick="pickTranscriptAt()"
+                                                        data-i18n-title="pick_title_users"
+                                                        title=""
+                                                    >
+                                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                                                    </button>
+                                                </div>
+                                                <div class="pick-field tr-mods-pick">
+                                                    <input
+                                                        type="text"
+                                                        class="fw-input tr-mods-reply"
+                                                        id="trModReply"
+                                                        data-i18n-placeholder="transcript_mod_reply_ph"
+                                                        placeholder=""
+                                                    />
+                                                    <button
+                                                        type="button"
+                                                        class="btn btn-secondary btn-sm pk-addon"
+                                                        onclick="pickTranscriptReply()"
+                                                        data-i18n-title="pick_title_messages"
+                                                        title=""
+                                                    >
+                                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 17 4 12 9 7"/><path d="M20 18v-2a4 4 0 00-4-4H4"/></svg>
+                                                    </button>
+                                                </div>
                                                 <label class="tr-mods-all">
                                                     <span
                                                         data-i18n="transcript_mod_at_all"
@@ -3439,15 +3438,15 @@
                                 oninput="setRouteQuery(this.value)"
                             />
                             <span class="route-count-group">
-                                <span class="chip chip-pr"
-                                    ><span id="httpRouteCount">0</span>
+                                <span class="route-stat"
+                                    ><b class="is-http" id="httpRouteCount">0</b>
                                     HTTP</span
                                 >
-                                <span class="chip chip-sc"
-                                    ><span id="wsRouteCount">0</span> WS</span
+                                <span class="route-stat"
+                                    ><b class="is-ws" id="wsRouteCount">0</b> WS</span
                                 >
-                                <span class="chip chip-ok"
-                                    ><span id="sseRouteCount">0</span> SSE</span
+                                <span class="route-stat"
+                                    ><b class="is-sse" id="sseRouteCount">0</b> SSE</span
                                 >
                             </span>
                             <div class="filter-spacer"></div>
@@ -3536,7 +3535,7 @@
                                 <div class="stat-card-icon">
                                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
                                 </div>
-                                <div class="stat-label" data-i18n="active_combined"></div>
+                                <div class="stat-label" data-i18n="active"></div>
                                 <div class="stat-val" id="statActive">0</div>
                             </div>
                             <div class="stat-card">
@@ -3548,7 +3547,7 @@
                             </div>
                         </div>
                         <div class="module-toolbar">
-                            <input type="text" id="moduleSearch" class="ep-search module-search" data-i18n-placeholder="search_modules" oninput="loadModules()"/>
+                            <input type="text" id="moduleSearch" class="ep-search module-search" data-i18n-placeholder="search_modules" oninput="onModuleSearchInput()"/>
                             <select id="moduleStatus" class="ep-select" onchange="loadModules()">
                                 <option value="all" data-i18n-option="all_status"></option>
                                 <option value="active" data-i18n-option="active"></option>
@@ -3567,7 +3566,7 @@
                                     <span class="pkg-tab-count" id="mmModulesCount"></span>
                                 </button>
                             </div>
-                            <button class="btn btn-secondary btn-sm" onclick="loadModules()" title="" data-i18n-title="refresh">
+                            <button class="btn btn-secondary btn-sm module-toolbar-refresh" onclick="loadModules()" title="" data-i18n-title="refresh">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width: 14px; height: 14px"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"/></svg>
                             </button>
                         </div>
@@ -4163,6 +4162,7 @@
                                 <div class="card-header">
                                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
                                     <span data-i18n="master_list"></span>
+                                    <span class="chip chip-pr" id="masterCount">0</span>
                                     <div class="header-actions">
                                         <div class="perm-filter">
                                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
@@ -4277,51 +4277,6 @@
                                                 <div class="scope-panel-desc" data-i18n="scope_module_desc"></div>
                                                 <div id="scopeModuleListBody" class="perm-list-body"></div>
                                             </div>
-
-                                            <div class="card perm-card" id="scopeModuleEditorCard" style="display: none">
-                                                <div class="card-header">
-                                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
-                                                    <span id="scopeModuleEditorTitle" data-i18n="scope_editor_new"></span>
-                                                    <div class="header-actions">
-                                                        <button class="btn-icon" onclick="closeScopeModuleEditor()">
-                                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-                                                        </button>
-                                                    </div>
-                                                </div>
-                                                <div class="perm-editor-body">
-                                                    <div class="scope-crumbs" id="scopeModuleCrumbs"></div>
-                                                    <div class="scope-editor-grid">
-                                                        <div class="scope-editor-field">
-                                                            <label data-i18n="scope_level_adapter"></label>
-                                                            <select id="scopeModulePlatform" class="fw-input" onchange="onScopePlatformChange('module')"></select>
-                                                        </div>
-                                                        <div class="scope-editor-field">
-                                                            <label data-i18n="scope_level_bot"></label>
-                                                            <select id="scopeModuleBot" class="fw-input" onchange="onScopePlatformChange('module')"><option value="" data-i18n="scope_all_bots"></option></select>
-                                                        </div>
-                                                        <div class="scope-editor-field">
-                                                            <label data-i18n="scope_level_session"></label>
-                                                            <input id="scopeModuleSession" class="fw-input" data-i18n-placeholder="scope_session_ph" list="scopeSessionOptions" oninput="renderScopeModuleCrumbsFromEditor()"/>
-                                                            <datalist id="scopeSessionOptions"></datalist>
-                                                        </div>
-                                                    </div>
-                                                    <div class="scope-editor-grid">
-                                                        <div class="scope-editor-field">
-                                                            <label class="lab-ok" data-i18n="scope_whitelist_modules"></label>
-                                                            <div id="scopeMsWhitelistHost" class="scope-ms-field"></div>
-                                                        </div>
-                                                        <div class="scope-editor-field">
-                                                            <label class="lab-er" data-i18n="scope_blocked_modules"></label>
-                                                            <div id="scopeMsBlocklistHost" class="scope-ms-field"></div>
-                                                        </div>
-                                                    </div>
-                                                    <div class="scope-editor-footer">
-                                                        <label class="switch"><input type="checkbox" id="scopeModuleMerge"/><span class="switch-slider"></span></label>
-                                                        <span class="scope-merge-label" data-i18n="scope_merge_label"></span>
-                                                        <button class="btn btn-primary btn-sm" onclick="saveScopeModule()"><span data-i18n="save"></span></button>
-                                                    </div>
-                                                </div>
-                                            </div>
                                         </div>
 
                                         <div class="scope-panel" id="scopePanel-idn" style="display: none">
@@ -4331,7 +4286,7 @@
                                                     <span data-i18n="scope_identity_title"></span>
                                                     <span class="chip chip-pr" id="scopeIdentityCount"></span>
                                                     <div class="header-actions">
-                                                        <button class="btn btn-primary btn-sm" onclick="toggleScopeIdentityEditor()">
+                                                        <button class="btn btn-primary btn-sm" onclick="openScopeIdentityEditor()">
                                                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;margin-right:4px"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
                                                             <span data-i18n="scope_add_binding"></span>
                                                         </button>
@@ -4339,59 +4294,6 @@
                                                 </div>
                                                 <div class="scope-panel-desc" data-i18n="scope_identity_desc"></div>
                                                 <div id="scopeIdentityListBody" class="perm-list-body"></div>
-                                            </div>
-                                            <div class="card perm-card" id="scopeIdentityEditorCard" style="display: none">
-                                                <div class="card-header">
-                                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
-                                                    <span data-i18n="scope_add_binding"></span>
-                                                    <div class="header-actions">
-                                                        <button class="btn-icon" onclick="toggleScopeIdentityEditor()">
-                                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-                                                        </button>
-                                                    </div>
-                                                </div>
-                                                <div class="perm-editor-body">
-                                                    <div class="scope-editor-grid">
-                                                        <div class="scope-editor-field">
-                                                            <label data-i18n="scope_identity_level"></label>
-                                                            <select id="scopeIdnLevel" class="fw-input" onchange="onScopeIdnLevelChange()">
-                                                                <option value="adapter" data-i18n="scope_level_adapter"></option>
-                                                                <option value="bot" data-i18n="scope_level_bot"></option>
-                                                                <option value="session" data-i18n="scope_level_session"></option>
-                                                                <option value="user" data-i18n="scope_level_user"></option>
-                                                            </select>
-                                                        </div>
-                                                        <div class="scope-editor-field">
-                                                            <label data-i18n="topo_type_adapter"></label>
-                                                            <select id="scopeIdnPlatform" class="fw-input" onchange="onScopePlatformChange('identity')"></select>
-                                                        </div>
-                                                        <div class="scope-editor-field" id="scopeIdnBotField" style="display:none">
-                                                            <label data-i18n="scope_level_bot"></label>
-                                                            <select id="scopeIdnBot" class="fw-input"><option value="" data-i18n="scope_all_bots"></option></select>
-                                                        </div>
-                                                        <div class="scope-editor-field" id="scopeIdnTargetField" style="display:none">
-                                                            <label id="scopeIdnTargetLabel" data-i18n="scope_level_session"></label>
-                                                            <input id="scopeIdnTarget" class="fw-input" data-i18n-placeholder="scope_id_target_ph" list="scopeIdnTargetOptions"/>
-                                                            <datalist id="scopeIdnTargetOptions"></datalist>
-                                                        </div>
-                                                        <div class="scope-editor-field">
-                                                            <label data-i18n="scope_identity_policy"></label>
-                                                            <div class="scope-policy-toggle" id="scopeIdnPolicy">
-                                                                <button type="button" class="scope-policy-btn allow active" data-policy="allow" onclick="setScopeIdnPolicy('allow')">
-                                                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-                                                                    <span data-i18n="scope_policy_allow"></span>
-                                                                </button>
-                                                                <button type="button" class="scope-policy-btn deny" data-policy="deny" onclick="setScopeIdnPolicy('deny')">
-                                                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-                                                                    <span data-i18n="scope_policy_deny"></span>
-                                                                </button>
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                    <div class="scope-editor-footer">
-                                                        <button class="btn btn-primary btn-sm" onclick="saveScopeIdentity()"><span data-i18n="save"></span></button>
-                                                    </div>
-                                                </div>
                                             </div>
                                         </div>
 
@@ -4402,7 +4304,7 @@
                                                     <span data-i18n="scope_action_title"></span>
                                                     <span class="chip chip-pr" id="scopeActionCount"></span>
                                                     <div class="header-actions">
-                                                        <button class="btn btn-primary btn-sm" onclick="toggleScopeActionEditor()">
+                                                        <button class="btn btn-primary btn-sm" onclick="openScopeActionEditor()">
                                                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;margin-right:4px"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
                                                             <span data-i18n="scope_add_binding"></span>
                                                         </button>
@@ -4410,51 +4312,6 @@
                                                 </div>
                                                 <div class="scope-panel-desc" data-i18n="scope_action_desc"></div>
                                                 <div id="scopeActionListBody" class="perm-list-body"></div>
-                                            </div>
-                                            <div class="card perm-card" id="scopeActionEditorCard" style="display: none">
-                                                <div class="card-header">
-                                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
-                                                    <span data-i18n="scope_add_binding"></span>
-                                                    <div class="header-actions">
-                                                        <button class="btn-icon" onclick="toggleScopeActionEditor()">
-                                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-                                                        </button>
-                                                    </div>
-                                                </div>
-                                                <div class="perm-editor-body">
-                                                    <div class="scope-editor-grid">
-                                                        <div class="scope-editor-field">
-                                                            <label data-i18n="topo_type_module"></label>
-                                                            <select id="scopeActionModule" class="fw-input"></select>
-                                                        </div>
-                                                        <div class="scope-editor-field">
-                                                            <label data-i18n="scope_action_type"></label>
-                                                            <select id="scopeActionType" class="fw-input">
-                                                                <option value="send">send</option>
-                                                                <option value="api">api</option>
-                                                                <option value="request">request</option>
-                                                                <option value="call">call</option>
-                                                            </select>
-                                                        </div>
-                                                    </div>
-                                                    <div class="scope-editor-grid">
-                                                        <div class="scope-editor-field">
-                                                            <label class="lab-ok" data-i18n="scope_allow_entries"></label>
-                                                            <input id="scopeActionAllow" class="fw-input" data-i18n-placeholder="scope_allow_ph" list="scopeActionOptions"/>
-                                                        </div>
-                                                        <div class="scope-editor-field">
-                                                            <label class="lab-er" data-i18n="scope_deny_entries"></label>
-                                                            <div class="scope-deny-field">
-                                                                <input id="scopeActionDeny" class="fw-input" data-i18n-placeholder="scope_deny_ph" list="scopeActionOptions"/>
-                                                                <label class="scope-deny-all"><input type="checkbox" id="scopeActionDenyAll"/><span data-i18n="scope_deny_all"></span></label>
-                                                                <datalist id="scopeActionOptions"></datalist>
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                    <div class="scope-editor-footer">
-                                                        <button class="btn btn-primary btn-sm" onclick="saveScopeAction()"><span data-i18n="save"></span></button>
-                                                    </div>
-                                                </div>
                                             </div>
                                         </div>
 
@@ -4503,11 +4360,21 @@
                                                     <div class="scope-editor-grid">
                                                         <div class="scope-editor-field" id="scopeTestSessionField">
                                                             <label data-i18n="scope_level_session"></label>
-                                                            <input id="scopeTestSession" class="fw-input" data-i18n-placeholder="scope_session_ph"/>
+                                                            <div class="pick-field">
+                                                                <input id="scopeTestSession" class="fw-input" data-i18n-placeholder="scope_session_ph"/>
+                                                                <button type="button" class="btn btn-secondary btn-sm pk-addon" onclick="pickScopeSession('scopeTestSession')" data-i18n-title="pick_browse" title="">
+                                                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+                                                                </button>
+                                                            </div>
                                                         </div>
                                                         <div class="scope-editor-field" id="scopeTestUserField" style="display:none">
                                                             <label data-i18n="scope_level_user"></label>
-                                                            <input id="scopeTestUser" class="fw-input" data-i18n-placeholder="scope_user_ph"/>
+                                                            <div class="pick-field">
+                                                                <input id="scopeTestUser" class="fw-input" data-i18n-placeholder="scope_user_ph"/>
+                                                                <button type="button" class="btn btn-secondary btn-sm pk-addon" onclick="pickScopeUser('scopeTestUser')" data-i18n-title="pick_browse" title="">
+                                                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+                                                                </button>
+                                                            </div>
                                                         </div>
                                                         <div class="scope-editor-field" id="scopeTestModuleField">
                                                             <label data-i18n="topo_type_module"></label>
@@ -4515,7 +4382,7 @@
                                                         </div>
                                                         <div class="scope-editor-field" id="scopeTestActionField" style="display:none">
                                                             <label data-i18n="scope_action_type"></label>
-                                                            <select id="scopeTestAction" class="fw-input">
+                                                            <select id="scopeTestAction" class="fw-input" onchange="onScopeTestActionChange()">
                                                                 <option value="send">send</option>
                                                                 <option value="api">api</option>
                                                                 <option value="request">request</option>
@@ -4524,7 +4391,12 @@
                                                         </div>
                                                         <div class="scope-editor-field" id="scopeTestNameField" style="display:none">
                                                             <label data-i18n="scope_test_call_name"></label>
-                                                            <input id="scopeTestName" class="fw-input" data-i18n-placeholder="scope_test_name_ph"/>
+                                                            <div class="pick-field">
+                                                                <input id="scopeTestName" class="fw-input" data-i18n-placeholder="scope_test_name_ph"/>
+                                                                <button type="button" class="btn btn-secondary btn-sm pk-addon" id="scopeTestNamePick" onclick="pickScopeTestName()" data-i18n-title="pick_browse" title="">
+                                                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+                                                                </button>
+                                                            </div>
                                                         </div>
                                                         <div class="scope-editor-field" style="justify-content: flex-end">
                                                             <button class="btn btn-primary btn-sm" onclick="runScopeTest()"><span data-i18n="scope_test_run"></span></button>
@@ -5253,18 +5125,23 @@
     <h1 class="page-title" data-i18n="settings_title"></h1>
     <p class="page-desc" data-i18n="settings_page_desc"></p>
   </header>
+<div class="settings-search-wrap">
+  <input type="text" id="settingsSearch" class="ep-search" data-i18n-placeholder="settings_search" oninput="filterSettingsNav(this.value)" />
+</div>
 <nav class="settings-nav" id="settingsNav">
+  <div class="settings-nav-group" data-i18n="settings_group_personal"></div>
   <button type="button" class="settings-nav-item pkg-tab active" data-tab="settings-appearance" data-sec="sec-appearance" onclick="switchSettingsSection('sec-appearance')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg><span data-i18n="settings_appearance"></span></button>
-  <div class="settings-nav-sep"></div>
+  <button type="button" class="settings-nav-item pkg-tab" data-tab="settings-interface" data-sec="sec-interface" onclick="switchSettingsSection('sec-interface')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg><span data-i18n="settings_interface"></span></button>
+  <button type="button" class="settings-nav-item" data-tab="settings-editor" data-sec="sec-editor" onclick="switchSettingsSection('sec-editor')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg><span data-i18n="settings_editor"></span></button>
   <button type="button" class="settings-nav-item pkg-tab" data-tab="settings-general" data-sec="sec-language" onclick="switchSettingsSection('sec-language')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg><span data-i18n="settings_language"></span></button>
-  <button type="button" class="settings-nav-item pkg-tab" data-tab="settings-behavior" data-sec="sec-behavior" onclick="switchSettingsSection('sec-behavior')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg><span data-i18n="settings_behavior"></span></button>
+  <div class="settings-nav-group" data-i18n="settings_group_runtime"></div>
   <button type="button" class="settings-nav-item" data-sec="sec-fwbehavior" onclick="switchSettingsSection('sec-fwbehavior')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span data-i18n="settings_fw_behavior"></span></button>
-  <div class="settings-nav-sep"></div>
+  <button type="button" class="settings-nav-item pkg-tab" data-tab="settings-update" data-sec="sec-update" id="settingsUpdateTab" onclick="switchSettingsSection('sec-update')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg><span data-i18n="fw_update_title"></span><span class="update-dot"></span></button>
+  <div class="settings-nav-group" data-i18n="settings_group_data"></div>
   <button type="button" class="settings-nav-item" data-sec="sec-sync" onclick="switchSettingsSection('sec-sync')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6"/><path d="M2.5 22v-6h6"/><path d="M3.5 8a8.5 8.5 0 0 1 15.7-2"/><path d="M20.5 16a8.5 8.5 0 0 1-15.7 2"/></svg><span data-i18n="settings_data"></span></button>
   <button type="button" class="settings-nav-item" data-sec="sec-security" onclick="switchSettingsSection('sec-security')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5.4L12 2.5 4 5.4V12c0 6 8 10 8 10z"/></svg><span data-i18n="sec_token_title"></span></button>
-  <div class="settings-nav-sep"></div>
-  <button type="button" class="settings-nav-item" data-sec="sec-system" onclick="switchSettingsSection('sec-system')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21v-7"/><path d="M4 10V3"/><path d="M12 21v-9"/><path d="M12 8V3"/><path d="M20 21v-5"/><path d="M20 12V3"/><path d="M2 14h4"/><path d="M10 11h4"/><path d="M18 16h4"/></svg><span data-i18n="settings_system"></span></button>
-  <button type="button" class="settings-nav-item pkg-tab" data-tab="settings-update" data-sec="sec-update" id="settingsUpdateTab" onclick="switchSettingsSection('sec-update')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg><span data-i18n="fw_update_title"></span><span class="update-dot"></span></button>
+  <div class="settings-nav-group" data-i18n="settings_group_system"></div>
+  <button type="button" class="settings-nav-item" data-sec="sec-system" onclick="switchSettingsSection('sec-system')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21v-7"/><path d="M4 10V3"/><path d="M12 21v-9"/><path d="M12 8V3"/><path d="M20 21v-5"/><path d="M20 12V3"/><path d="M2 14h4"/><path d="M10 11h4"/><path d="M18 16h4"/></svg><span data-i18n="settings_maintenance"></span></button>
   <button type="button" class="settings-nav-item pkg-tab" data-tab="settings-about" data-sec="sec-about" onclick="switchSettingsSection('sec-about')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg><span data-i18n="about"></span></button>
 </nav>
 </aside>
@@ -5389,11 +5266,53 @@
     </div>
   </div>
 </section>
+<section class="settings-pane" data-pane="sec-interface">
+    <div class="settings-pane-head"><button type="button" class="settings-back settings-back-top" onclick="settingsGoBack()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg></button><h2 class="settings-pane-title" data-i18n="settings_interface"></h2></div>
+  <div class="settings-subhead" data-i18n="settings_prefs"></div><div class="card set-group">
+  <div class="set-row"><span class="set-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></span><span class="set-main"><span class="set-title" data-i18n="settings_default_page"></span><span class="set-sub" data-i18n="settings_default_page_desc"></span></span><span class="set-end"><div class="default-page-picker" id="defaultPagePicker"></div></span></div>
+  <div class="set-row"><span class="set-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg></span><span class="set-main"><span class="set-title" data-i18n="settings_dash_title"></span><span class="set-sub" data-i18n="settings_dash_title_desc"></span></span><span class="set-end"><input type="text" class="settings-input" id="settingsDashTitle" placeholder="ErisPulse Dashboard" onchange="applyDashTitle(this.value)" style="width:200px"/></span></div>
+  </div>
+  <div class="settings-subhead" data-i18n="settings_layout"></div><div class="card set-group">
+  <div class="set-row"><span class="set-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21v-7"/><path d="M4 10V3"/><path d="M12 21v-9"/><path d="M12 8V3"/><path d="M20 21v-5"/><path d="M20 12V3"/><path d="M2 14h4"/><path d="M10 11h4"/><path d="M18 16h4"/></svg></span><span class="set-main"><span class="set-title" data-i18n="settings_sidebar"></span></span><span class="set-end"><label class="switch"><input type="checkbox" id="settingsSidebar" onchange="applySettingSidebar(this.checked)"/><span class="switch-slider"></span></label></span></div>
+  <div class="set-row"><span class="set-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></span><span class="set-main"><span class="set-title" data-i18n="settings_show_node_selector"></span><span class="set-sub" data-i18n="settings_show_node_selector_desc"></span></span><span class="set-end"><label class="switch"><input type="checkbox" id="settingsNodeSelector" onchange="applySettingNodeSelector(this.checked)"/><span class="switch-slider"></span></label></span></div>
+  <div class="set-row"><span class="set-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 6H3"/><path d="M21 12H3"/><path d="M21 18H3"/></svg></span><span class="set-main"><span class="set-title" data-i18n="settings_remember_groups"></span><span class="set-sub" data-i18n="settings_remember_groups_desc"></span></span><span class="set-end"><label class="switch"><input type="checkbox" id="settingsRememberGroups" onchange="applySettingRememberGroups(this.checked)"/><span class="switch-slider"></span></label></span></div>
+  </div>
+  <div class="settings-subhead" data-i18n="settings_interaction"></div><div class="card set-group">
+  <div class="set-row set-row--wrap"><span class="set-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 11V6a2 2 0 0 0-4 0v5"/><path d="M14 10V4a2 2 0 0 0-4 0v2"/><path d="M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg></span><span class="set-main"><span class="set-title" data-i18n="settings_touch_scroll"></span><span class="set-sub" data-i18n="settings_touch_scroll_desc"></span></span><span class="set-end"><div class="settings-seg" id="touchScrollSeg"><button type="button" data-ts="on" onclick="applySettingTouchScroll('on')" data-i18n="settings_touch_scroll_on"></button><button type="button" data-ts="off" onclick="applySettingTouchScroll('off')" data-i18n="settings_touch_scroll_off"></button></div></span></div>
+  <div class="set-row"><span class="set-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></span><span class="set-main"><span class="set-title" data-i18n="settings_notify"></span><span class="set-sub" id="notifyRowValue"></span></span><span class="set-end"><label class="switch"><input type="checkbox" id="settingsDesktopNotify" onchange="applySettingDesktopNotify(this.checked)"/><span class="switch-slider"></span></label></span></div>
+  </div>
+  <div class="settings-subhead" data-i18n="settings_card_events"></div><div class="card set-group">
+  <div class="set-row"><span class="set-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg></span><span class="set-main"><span class="set-title" data-i18n="settings_refresh_interval"></span></span><span class="set-end"><select class="settings-select" id="settingsRefresh" onchange="applySettingRefresh(this.value)"><option value="3000">3s</option><option value="5000" selected>5s</option><option value="10000">10s</option><option value="30000">30s</option><option value="0" data-i18n="settings_disabled"></option></select></span></div>
+  <div class="set-row"><span class="set-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 6H3"/><path d="M21 12H3"/><path d="M21 18H3"/></svg></span><span class="set-main"><span class="set-title" data-i18n="settings_event_limit"></span></span><span class="set-end"><select class="settings-select" id="settingsEventLimit" onchange="applySettingEventLimit(this.value)"><option value="50">50</option><option value="100" selected>100</option><option value="200">200</option><option value="500">500</option></select></span></div>
+  <div class="set-row"><span class="set-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21v-7"/><path d="M4 10V3"/><path d="M12 21v-9"/><path d="M12 8V3"/><path d="M20 21v-5"/><path d="M20 12V3"/><path d="M2 14h4"/><path d="M10 11h4"/><path d="M18 16h4"/></svg></span><span class="set-main"><span class="set-title" data-i18n="settings_event_density"></span></span><span class="set-end"><select class="settings-select" id="settingsEventDensity" onchange="applySettingEventDensity(this.value)"><option value="comfy" data-i18n-option="settings_density_comfortable"></option><option value="compact" data-i18n-option="settings_density_compact"></option></select></span></div>
+  <div class="set-row"><span class="set-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></span><span class="set-main"><span class="set-title" data-i18n="settings_event_auto_top"></span><span class="set-sub" data-i18n="settings_event_auto_top_desc"></span></span><span class="set-end"><label class="switch"><input type="checkbox" id="settingsEventAutoTop" onchange="applySettingEventAutoTop(this.checked)"/><span class="switch-slider"></span></label></span></div>
+  </div>
+</section>
+<section class="settings-pane" data-pane="sec-editor">
+    <div class="settings-pane-head"><button type="button" class="settings-back settings-back-top" onclick="settingsGoBack()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg></button><h2 class="settings-pane-title" data-i18n="settings_editor"></h2></div>
+  <div class="card set-group">
+  <div class="set-row"><span class="set-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg></span><span class="set-main"><span class="set-title" data-i18n="settings_editor_tab"></span><span class="set-sub" data-i18n="settings_editor_tab_desc"></span></span><span class="set-end"><div class="settings-seg" id="tabSizeSeg"><button type="button" data-ts="2" onclick="applySettingTabSize('2')">2</button><button type="button" data-ts="4" onclick="applySettingTabSize('4')">4</button><button type="button" data-ts="8" onclick="applySettingTabSize('8')">8</button></div></span></div>
+  <div class="set-row"><span class="set-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 6H3"/><path d="M21 12H3"/><path d="M21 18H3"/></svg></span><span class="set-main"><span class="set-title" data-i18n="settings_editor_wrap"></span><span class="set-sub" data-i18n="settings_editor_wrap_desc"></span></span><span class="set-end"><label class="switch"><input type="checkbox" id="settingsLineWrap" checked onchange="applySettingLineWrap(this.checked)"/><span class="switch-slider"></span></label></span></div>
+  <div class="set-row"><span class="set-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg></span><span class="set-main"><span class="set-title" data-i18n="settings_editor_theme"></span><span class="set-sub" data-i18n="settings_editor_theme_desc"></span></span><span class="set-end"><div class="settings-seg" id="editorThemeSeg"><button type="button" data-et="auto" onclick="applySettingEditorTheme('auto')" data-i18n="settings_editor_theme_auto"></button><button type="button" data-et="default" onclick="applySettingEditorTheme('default')" data-i18n="settings_editor_theme_classic"></button><button type="button" data-et="dracula" onclick="applySettingEditorTheme('dracula')">Dracula</button></div></span></div>
+  <div class="set-row"><span class="set-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg></span><span class="set-main"><span class="set-title" data-i18n="settings_editor_fontsize"></span><span class="set-sub" data-i18n="settings_editor_fontsize_desc"></span></span><span class="set-end"><div class="settings-seg" id="editorFontSizeSeg"><button type="button" data-efs="s" onclick="applySettingEditorFontSize('s')" data-i18n="settings_fontsize_small"></button><button type="button" data-efs="m" onclick="applySettingEditorFontSize('m')" data-i18n="settings_fontsize_medium"></button><button type="button" data-efs="l" onclick="applySettingEditorFontSize('l')" data-i18n="settings_fontsize_large"></button></div></span></div>
+  </div>
+</section>
+<section class="settings-pane" data-pane="sec-system">
+    <div class="settings-pane-head"><button type="button" class="settings-back settings-back-top" onclick="settingsGoBack()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg></button><h2 class="settings-pane-title" data-i18n="settings_maintenance"></h2></div>
+  <div class="card set-group">
+  <div class="set-row"><span class="set-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 16 12 12 8 16"/><line x1="12" y1="20" x2="12" y2="4"/></svg></span><span class="set-main"><span class="set-title" data-i18n="settings_default_mirror"></span><span class="set-sub" data-i18n="settings_default_mirror_desc"></span></span><span class="set-end"><select class="settings-select" id="settingsDefaultMirror" onchange="applySettingDefaultMirror(this.value)"><option value="">PyPI (Default)</option><option value="https://pypi.tuna.tsinghua.edu.cn/simple">Tsinghua 清华</option><option value="https://mirrors.aliyun.com/pypi/simple/">Aliyun 阿里云</option><option value="https://pypi.doubanio.com/simple/">Douban 豆瓣</option><option value="https://repo.huaweicloud.com/repository/pypi/simple">Huawei 华为云</option></select></span></div>
+  <div class="set-row"><span class="set-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg></span><span class="set-main"><span class="set-title" data-i18n="restart"></span><span class="set-sub" data-i18n="settings_restart_desc"></span></span><span class="set-end"><button class="btn btn-danger btn-sm" onclick="restartFramework()" data-i18n="restart"></button></span></div>
+  <div class="set-row"><span class="set-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg></span><span class="set-main"><span class="set-title" data-i18n="settings_onboarding"></span><span class="set-sub" data-i18n="settings_onboarding_desc"></span></span><span class="set-end"><button class="btn btn-secondary btn-sm" onclick="runFirstRunSetupWizard()" data-i18n="fr_tour_start"></button></span></div>
+  </div>
+</section>
 <section class="settings-pane" data-pane="sec-language">
   <div class="settings-pane-head"><button type="button" class="settings-back settings-back-top" onclick="settingsGoBack()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg></button><h2 class="settings-pane-title" data-i18n="settings_language"></h2></div>
   <div class="card set-group">
   <div class="set-row set-row--wrap"><span class="set-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></span><span class="set-main"><span class="set-title" data-i18n="settings_language"></span></span><span class="set-end"><div class="settings-seg" id="langSeg"><button type="button" data-lang="zh" onclick="applySettingLang('zh')">简体中文</button><button type="button" data-lang="en" onclick="applySettingLang('en')">English</button><button type="button" data-lang="zh-TW" onclick="applySettingLang('zh-TW')">繁體中文</button><button type="button" data-lang="ja" onclick="applySettingLang('ja')">日本語</button><button type="button" data-lang="ru" onclick="applySettingLang('ru')">Русский</button></div></span></div>
   <div class="set-row"><span class="set-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6"/><path d="M2.5 22v-6h6"/><path d="M3.5 8a8.5 8.5 0 0 1 15.7-2"/><path d="M20.5 16a8.5 8.5 0 0 1-15.7 2"/></svg></span><span class="set-main"><span class="set-title" data-i18n="settings_sync_framework_label"></span><span class="set-sub" data-i18n="settings_sync_framework_desc"></span></span><span class="set-end"><button class="btn btn-secondary btn-sm" onclick="syncFrameworkLang()"><span data-i18n="settings_sync_framework_lang"></span></button></span></div>
+  </div>
+  <div class="settings-subhead" data-i18n="settings_time_format"></div><div class="card set-group">
+  <div class="set-row"><span class="set-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></span><span class="set-main"><span class="set-title" data-i18n="settings_time_format"></span><span class="set-sub" data-i18n="settings_time_format_desc"></span></span><span class="set-end"><div class="settings-seg" id="timeFmtSeg"><button type="button" data-tf="24" onclick="applySettingTimeFormat('24')" data-i18n="settings_time_format_24"></button><button type="button" data-tf="12" onclick="applySettingTimeFormat('12')" data-i18n="settings_time_format_12"></button></div></span></div>
   </div>
 </section>
 <section class="settings-pane" data-pane="sec-fwbehavior">
@@ -5416,6 +5335,9 @@
   <div class="set-row"><span class="set-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 9.4 7.55 4.24"/><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.29 7 12 12 20.71 7"/><line x1="12" y1="22" x2="12" y2="12"/></svg></span><span class="set-main"><span class="set-title" data-i18n="settings_backup_title"></span><span class="set-sub" data-i18n="settings_backup_desc"></span></span><span class="set-end"><button class="btn btn-secondary btn-sm" onclick="exportAppearancePrefs()"><span data-i18n="settings_export"></span></button><button class="btn btn-secondary btn-sm" onclick="importAppearancePrefs()"><span data-i18n="settings_import"></span></button></span></div>
   <div class="set-row"><span class="set-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg></span><span class="set-main"><span class="set-title" data-i18n="settings_reset_appearance"></span><span class="set-sub" data-i18n="settings_reset_appearance_desc"></span></span><span class="set-end"><button class="btn btn-secondary btn-sm" onclick="resetAppearanceSettings()"><span data-i18n="settings_reset_appearance"></span></button></span></div>
   </div>
+  <div class="settings-subhead" data-i18n="settings_danger_zone"></div><div class="card set-group">
+  <div class="set-row"><span class="set-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 9.4 7.55 4.24"/><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.29 7 12 12 20.71 7"/><line x1="12" y1="22" x2="12" y2="12"/></svg></span><span class="set-main"><span class="set-title" data-i18n="settings_reset_all"></span><span class="set-sub" data-i18n="settings_reset_all_desc"></span></span><span class="set-end"><button class="btn btn-danger btn-sm" onclick="resetAllSettings()"><span data-i18n="settings_reset_all"></span></button></span></div>
+  </div>
 </section>
 <section class="settings-pane" data-pane="sec-security">
   <div class="settings-pane-head"><button type="button" class="settings-back settings-back-top" onclick="settingsGoBack()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg></button><h2 class="settings-pane-title" data-i18n="sec_token_title"></h2></div>
@@ -5426,46 +5348,18 @@
   <div class="set-row"><span class="set-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5.4L12 2.5 4 5.4V12c0 6 8 10 8 10z"/></svg></span><span class="set-main"><span class="set-title" data-i18n="login_lockout_enable"></span><span class="set-sub" data-i18n="login_lockout_enable_desc"></span></span><span class="set-end"><label class="switch"><input type="checkbox" id="settingsLoginLockout" onchange="setLoginLockoutEnabled(this.checked)"/><span class="switch-slider"></span></label></span></div>
   <div class="set-row"><span class="set-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21v-7"/><path d="M4 10V3"/><path d="M12 21v-9"/><path d="M12 8V3"/><path d="M20 21v-5"/><path d="M20 12V3"/><path d="M2 14h4"/><path d="M10 11h4"/><path d="M18 16h4"/></svg></span><span class="set-main"><span class="set-title" data-i18n="login_lockout_params"></span><span class="set-sub" id="loginLockoutSummary" data-i18n="login_lockout_params_desc"></span></span><span class="set-end"><button class="btn btn-secondary btn-sm" onclick="openLoginLockoutModal()" data-i18n="login_lockout_configure"></button></span></div>
   </div>
-</section>
-<section class="settings-pane" data-pane="sec-system">
-  <div class="settings-pane-head"><button type="button" class="settings-back settings-back-top" onclick="settingsGoBack()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg></button><h2 class="settings-pane-title" data-i18n="settings_system"></h2></div>
   <div class="card set-group">
-  <div class="set-row"><span class="set-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 16 12 12 8 16"/><line x1="12" y1="20" x2="12" y2="4"/></svg></span><span class="set-main"><span class="set-title" data-i18n="settings_default_mirror"></span><span class="set-sub" data-i18n="settings_default_mirror_desc"></span></span><span class="set-end"><select class="settings-select" id="settingsDefaultMirror" onchange="applySettingDefaultMirror(this.value)"><option value="">PyPI (Default)</option><option value="https://pypi.tuna.tsinghua.edu.cn/simple">Tsinghua 清华</option><option value="https://mirrors.aliyun.com/pypi/simple/">Aliyun 阿里云</option><option value="https://pypi.doubanio.com/simple/">Douban 豆瓣</option><option value="https://repo.huaweicloud.com/repository/pypi/simple">Huawei 华为云</option></select></span></div>
-  <div class="set-row"><span class="set-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg></span><span class="set-main"><span class="set-title" data-i18n="restart"></span><span class="set-sub" data-i18n="settings_restart_desc"></span></span><span class="set-end"><button class="btn btn-danger btn-sm" onclick="restartFramework()" data-i18n="restart"></button></span></div>
   <div class="set-row"><span class="set-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5.4L12 2.5 4 5.4V12c0 6 8 10 8 10z"/></svg></span><span class="set-main"><span class="set-title" data-i18n="settings_logout"></span><span class="set-sub" data-i18n="settings_logout_desc"></span></span><span class="set-end"><button class="btn btn-secondary btn-sm" onclick="doLogout()" data-i18n="settings_logout"></button></span></div>
-  <div class="set-row"><span class="set-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg></span><span class="set-main"><span class="set-title" data-i18n="settings_onboarding"></span><span class="set-sub" data-i18n="settings_onboarding_desc"></span></span><span class="set-end"><button class="btn btn-secondary btn-sm" onclick="runFirstRunSetupWizard()" data-i18n="fr_tour_start"></button></span></div>
-  <div class="set-row"><span class="set-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 9.4 7.55 4.24"/><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.29 7 12 12 20.71 7"/><line x1="12" y1="22" x2="12" y2="12"/></svg></span><span class="set-main"><span class="set-title" data-i18n="settings_reset_all"></span><span class="set-sub" data-i18n="settings_reset_all_desc"></span></span><span class="set-end"><button class="btn btn-danger btn-sm" onclick="resetAllSettings()"><span data-i18n="settings_reset_all"></span></button></span></div>
   </div>
 </section>
-<section class="settings-pane" data-pane="sec-behavior">
-  <div class="settings-pane-head"><button type="button" class="settings-back settings-back-top" onclick="settingsGoBack()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg></button><h2 class="settings-pane-title" data-i18n="settings_behavior"></h2></div>
-  <div class="settings-subhead" data-i18n="settings_prefs"></div><div class="card set-group">
-  <div class="set-row"><span class="set-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></span><span class="set-main"><span class="set-title" data-i18n="settings_default_page"></span><span class="set-sub" data-i18n="settings_default_page_desc"></span></span><span class="set-end"><div class="default-page-picker" id="defaultPagePicker"></div></span></div>
-  <div class="set-row"><span class="set-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg></span><span class="set-main"><span class="set-title" data-i18n="settings_editor_tab"></span><span class="set-sub" data-i18n="settings_editor_tab_desc"></span></span><span class="set-end"><div class="settings-seg" id="tabSizeSeg"><button type="button" data-ts="2" onclick="applySettingTabSize('2')">2</button><button type="button" data-ts="4" onclick="applySettingTabSize('4')">4</button><button type="button" data-ts="8" onclick="applySettingTabSize('8')">8</button></div></span></div>
-  <div class="set-row"><span class="set-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 6H3"/><path d="M21 12H3"/><path d="M21 18H3"/></svg></span><span class="set-main"><span class="set-title" data-i18n="settings_editor_wrap"></span><span class="set-sub" data-i18n="settings_editor_wrap_desc"></span></span><span class="set-end"><label class="switch"><input type="checkbox" id="settingsLineWrap" checked onchange="applySettingLineWrap(this.checked)"/><span class="switch-slider"></span></label></span></div>
-  <div class="set-row"><span class="set-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg></span><span class="set-main"><span class="set-title" data-i18n="settings_editor_theme"></span><span class="set-sub" data-i18n="settings_editor_theme_desc"></span></span><span class="set-end"><div class="settings-seg" id="editorThemeSeg"><button type="button" data-et="auto" onclick="applySettingEditorTheme('auto')" data-i18n="settings_editor_theme_auto"></button><button type="button" data-et="default" onclick="applySettingEditorTheme('default')" data-i18n="settings_editor_theme_classic"></button><button type="button" data-et="dracula" onclick="applySettingEditorTheme('dracula')">Dracula</button></div></span></div>
-  <div class="set-row"><span class="set-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg></span><span class="set-main"><span class="set-title" data-i18n="settings_editor_fontsize"></span><span class="set-sub" data-i18n="settings_editor_fontsize_desc"></span></span><span class="set-end"><div class="settings-seg" id="editorFontSizeSeg"><button type="button" data-efs="s" onclick="applySettingEditorFontSize('s')" data-i18n="settings_fontsize_small"></button><button type="button" data-efs="m" onclick="applySettingEditorFontSize('m')" data-i18n="settings_fontsize_medium"></button><button type="button" data-efs="l" onclick="applySettingEditorFontSize('l')" data-i18n="settings_fontsize_large"></button></div></span></div>
-  <div class="set-row"><span class="set-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></span><span class="set-main"><span class="set-title" data-i18n="settings_notify"></span><span class="set-sub" id="notifyRowValue"></span></span><span class="set-end"><label class="switch"><input type="checkbox" id="settingsDesktopNotify" onchange="applySettingDesktopNotify(this.checked)"/><span class="switch-slider"></span></label></span></div>
-  <div class="set-row"><span class="set-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg></span><span class="set-main"><span class="set-title" data-i18n="settings_dash_title"></span><span class="set-sub" data-i18n="settings_dash_title_desc"></span></span><span class="set-end"><input type="text" class="settings-input" id="settingsDashTitle" placeholder="ErisPulse Dashboard" onchange="applyDashTitle(this.value)" style="width:200px"/></span></div>
-  <div class="set-row"><span class="set-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></span><span class="set-main"><span class="set-title" data-i18n="settings_time_format"></span><span class="set-sub" data-i18n="settings_time_format_desc"></span></span><span class="set-end"><div class="settings-seg" id="timeFmtSeg"><button type="button" data-tf="24" onclick="applySettingTimeFormat('24')" data-i18n="settings_time_format_24"></button><button type="button" data-tf="12" onclick="applySettingTimeFormat('12')" data-i18n="settings_time_format_12"></button></div></span></div>
-  <div class="set-row set-row--wrap"><span class="set-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 11V6a2 2 0 0 0-4 0v5"/><path d="M14 10V4a2 2 0 0 0-4 0v2"/><path d="M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg></span><span class="set-main"><span class="set-title" data-i18n="settings_touch_scroll"></span><span class="set-sub" data-i18n="settings_touch_scroll_desc"></span></span><span class="set-end"><div class="settings-seg" id="touchScrollSeg"><button type="button" data-ts="on" onclick="applySettingTouchScroll('on')" data-i18n="settings_touch_scroll_on"></button><button type="button" data-ts="off" onclick="applySettingTouchScroll('off')" data-i18n="settings_touch_scroll_off"></button></div></span></div>
-  <div class="set-row"><span class="set-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg></span><span class="set-main"><span class="set-title" data-i18n="settings_auto_check_updates"></span><span class="set-sub" data-i18n="settings_auto_check_updates_desc"></span></span><span class="set-end"><label class="switch"><input type="checkbox" id="settingsAutoCheckUpdates" onchange="applySettingAutoCheckUpdates(this.checked)"/><span class="switch-slider"></span></label></span></div>
-  </div>
-  <div class="settings-subhead" data-i18n="settings_layout"></div><div class="card set-group">
-  <div class="set-row"><span class="set-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21v-7"/><path d="M4 10V3"/><path d="M12 21v-9"/><path d="M12 8V3"/><path d="M20 21v-5"/><path d="M20 12V3"/><path d="M2 14h4"/><path d="M10 11h4"/><path d="M18 16h4"/></svg></span><span class="set-main"><span class="set-title" data-i18n="settings_sidebar"></span></span><span class="set-end"><label class="switch"><input type="checkbox" id="settingsSidebar" onchange="applySettingSidebar(this.checked)"/><span class="switch-slider"></span></label></span></div>
-  <div class="set-row"><span class="set-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></span><span class="set-main"><span class="set-title" data-i18n="settings_show_node_selector"></span><span class="set-sub" data-i18n="settings_show_node_selector_desc"></span></span><span class="set-end"><label class="switch"><input type="checkbox" id="settingsNodeSelector" onchange="applySettingNodeSelector(this.checked)"/><span class="switch-slider"></span></label></span></div>
-  <div class="set-row"><span class="set-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 6H3"/><path d="M21 12H3"/><path d="M21 18H3"/></svg></span><span class="set-main"><span class="set-title" data-i18n="settings_remember_groups"></span><span class="set-sub" data-i18n="settings_remember_groups_desc"></span></span><span class="set-end"><label class="switch"><input type="checkbox" id="settingsRememberGroups" onchange="applySettingRememberGroups(this.checked)"/><span class="switch-slider"></span></label></span></div>
-  </div>
-  <div class="settings-subhead" data-i18n="settings_card_events"></div><div class="card set-group">
-  <div class="set-row"><span class="set-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg></span><span class="set-main"><span class="set-title" data-i18n="settings_refresh_interval"></span></span><span class="set-end"><select class="settings-select" id="settingsRefresh" onchange="applySettingRefresh(this.value)"><option value="3000">3s</option><option value="5000" selected>5s</option><option value="10000">10s</option><option value="30000">30s</option><option value="0" data-i18n="settings_disabled"></option></select></span></div>
-  <div class="set-row"><span class="set-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 6H3"/><path d="M21 12H3"/><path d="M21 18H3"/></svg></span><span class="set-main"><span class="set-title" data-i18n="settings_event_limit"></span></span><span class="set-end"><select class="settings-select" id="settingsEventLimit" onchange="applySettingEventLimit(this.value)"><option value="50">50</option><option value="100" selected>100</option><option value="200">200</option><option value="500">500</option></select></span></div>
-  <div class="set-row"><span class="set-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21v-7"/><path d="M4 10V3"/><path d="M12 21v-9"/><path d="M12 8V3"/><path d="M20 21v-5"/><path d="M20 12V3"/><path d="M2 14h4"/><path d="M10 11h4"/><path d="M18 16h4"/></svg></span><span class="set-main"><span class="set-title" data-i18n="settings_event_density"></span></span><span class="set-end"><select class="settings-select" id="settingsEventDensity" onchange="applySettingEventDensity(this.value)"><option value="comfy" data-i18n-option="settings_density_comfortable"></option><option value="compact" data-i18n-option="settings_density_compact"></option></select></span></div>
-  <div class="set-row"><span class="set-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></span><span class="set-main"><span class="set-title" data-i18n="settings_event_auto_top"></span><span class="set-sub" data-i18n="settings_event_auto_top_desc"></span></span><span class="set-end"><label class="switch"><input type="checkbox" id="settingsEventAutoTop" onchange="applySettingEventAutoTop(this.checked)"/><span class="switch-slider"></span></label></span></div>
-  </div>
-</section>
+
+
 <section class="settings-pane" data-pane="sec-update">
   <div class="settings-pane-head"><button type="button" class="settings-back settings-back-top" onclick="settingsGoBack()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg></button><h2 class="settings-pane-title" data-i18n="fw_update_title"></h2></div>
-<div class="fw-update-card card">
+<div class="card set-group">
+  <div class="set-row"><span class="set-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg></span><span class="set-main"><span class="set-title" data-i18n="settings_auto_check_updates"></span><span class="set-sub" data-i18n="settings_auto_check_updates_desc"></span></span><span class="set-end"><label class="switch"><input type="checkbox" id="settingsAutoCheckUpdates" onchange="applySettingAutoCheckUpdates(this.checked)"/><span class="switch-slider"></span></label></span></div>
+  </div>
+  <div class="fw-update-card card">
   <div class="card-header">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
     <span data-i18n="fw_update_title"></span>
@@ -6669,15 +6563,23 @@
                             "
                             data-i18n="cmd_transform_to"
                         ></label>
-                        <input
-                            type="text"
-                            id="cmdTransformTo"
-                            class="input"
-                            style="width: 100%"
-                            list="cmdTransformOptions"
-                            data-i18n-placeholder="cmd_transform_placeholder"
-                        />
-                        <datalist id="cmdTransformOptions"></datalist>
+                        <div class="pick-field">
+                            <input
+                                type="text"
+                                id="cmdTransformTo"
+                                class="input"
+                                data-i18n-placeholder="cmd_transform_placeholder"
+                            />
+                            <button
+                                type="button"
+                                class="btn btn-secondary btn-sm pk-addon"
+                                onclick="pickCmdTransform()"
+                                data-i18n-title="pick_browse"
+                                title=""
+                            >
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+                            </button>
+                        </div>
                     </div>
                     <div
                         style="
@@ -6919,6 +6821,287 @@
                 </div>
             </div>
         </div>
+        <!-- 作用域规则编辑模态：模块绑定 / 身份准入 / 出站限制共用，按 kind 切换视图 -->
+        <div
+            class="modal-overlay"
+            id="scopeEditorOv"
+            onclick="if (event.target === this) closeScopeEditor();"
+        >
+            <div class="modal-box scope-editor-modal">
+                <div class="scope-editor-head">
+                    <h3 class="scope-editor-title" id="scopeEditorTitle"></h3>
+                    <button
+                        type="button"
+                        class="btn-icon"
+                        onclick="closeScopeEditor()"
+                        data-i18n-title="close"
+                        title=""
+                    >
+                        <svg
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                        >
+                            <line x1="18" y1="6" x2="6" y2="18" />
+                            <line x1="6" y1="6" x2="18" y2="18" />
+                        </svg>
+                    </button>
+                </div>
+
+                <!-- 模块绑定 -->
+                <div class="scope-editor-view" id="scopeEditorViewMod">
+                    <div class="scope-crumbs" id="scopeModuleCrumbs"></div>
+                    <div class="scope-editor-grid">
+                        <div class="scope-editor-field">
+                            <label data-i18n="scope_level_adapter"></label>
+                            <select
+                                id="scopeModulePlatform"
+                                class="fw-input"
+                                onchange="onScopePlatformChange('module')"
+                            ></select>
+                        </div>
+                        <div class="scope-editor-field">
+                            <label data-i18n="scope_level_bot"></label>
+                            <select
+                                id="scopeModuleBot"
+                                class="fw-input"
+                                onchange="onScopeModuleBotChange()"
+                            >
+                                <option value="" data-i18n="scope_all_bots"></option>
+                            </select>
+                        </div>
+                        <div class="scope-editor-field">
+                            <label data-i18n="scope_level_session"></label>
+                            <div class="pick-field">
+                                <input
+                                    id="scopeModuleSession"
+                                    class="fw-input"
+                                    data-i18n-placeholder="scope_session_ph"
+                                    list="scopeSessionOptions"
+                                    oninput="renderScopeModuleCrumbsFromEditor()"
+                                />
+                                <button
+                                    type="button"
+                                    class="btn btn-secondary btn-sm pk-addon"
+                                    onclick="pickScopeSession('scopeModuleSession')"
+                                    data-i18n-title="pick_browse"
+                                    title=""
+                                >
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+                                </button>
+                            </div>
+                            <datalist id="scopeSessionOptions"></datalist>
+                        </div>
+                    </div>
+                    <div class="scope-editor-grid">
+                        <div class="scope-editor-field">
+                            <label class="lab-ok" data-i18n="scope_whitelist_modules"></label>
+                            <div id="scopeMsWhitelistHost" class="scope-ms-field"></div>
+                        </div>
+                        <div class="scope-editor-field">
+                            <label class="lab-er" data-i18n="scope_blocked_modules"></label>
+                            <div id="scopeMsBlocklistHost" class="scope-ms-field"></div>
+                        </div>
+                    </div>
+                    <div class="scope-editor-footer">
+                        <label class="switch"
+                            ><input type="checkbox" id="scopeModuleMerge" /><span
+                                class="switch-slider"
+                            ></span
+                        ></label>
+                        <span class="scope-merge-label" data-i18n="scope_merge_label"></span>
+                    </div>
+                </div>
+
+                <!-- 身份准入 -->
+                <div class="scope-editor-view" id="scopeEditorViewIdn" style="display: none">
+                    <div class="scope-editor-grid">
+                        <div class="scope-editor-field">
+                            <label data-i18n="scope_identity_level"></label>
+                            <select
+                                id="scopeIdnLevel"
+                                class="fw-input"
+                                onchange="onScopeIdnLevelChange()"
+                            >
+                                <option value="adapter" data-i18n="scope_level_adapter"></option>
+                                <option value="bot" data-i18n="scope_level_bot"></option>
+                                <option value="session" data-i18n="scope_level_session"></option>
+                                <option value="user" data-i18n="scope_level_user"></option>
+                            </select>
+                        </div>
+                        <div class="scope-editor-field">
+                            <label data-i18n="topo_type_adapter"></label>
+                            <select
+                                id="scopeIdnPlatform"
+                                class="fw-input"
+                                onchange="onScopePlatformChange('identity')"
+                            ></select>
+                        </div>
+                        <div class="scope-editor-field" id="scopeIdnBotField" style="display: none">
+                            <label data-i18n="scope_level_bot"></label>
+                            <select id="scopeIdnBot" class="fw-input">
+                                <option value="" data-i18n="scope_all_bots"></option>
+                            </select>
+                        </div>
+                        <div
+                            class="scope-editor-field"
+                            id="scopeIdnTargetField"
+                            style="display: none"
+                        >
+                            <label id="scopeIdnTargetLabel" data-i18n="scope_level_session"></label>
+                            <div class="pick-field">
+                                <input
+                                    id="scopeIdnTarget"
+                                    class="fw-input"
+                                    data-i18n-placeholder="scope_id_target_ph"
+                                    list="scopeIdnTargetOptions"
+                                />
+                                <button
+                                    type="button"
+                                    class="btn btn-secondary btn-sm pk-addon"
+                                    onclick="pickScopeIdentityTarget()"
+                                    data-i18n-title="pick_browse"
+                                    title=""
+                                >
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+                                </button>
+                            </div>
+                            <datalist id="scopeIdnTargetOptions"></datalist>
+                        </div>
+                        <div class="scope-editor-field">
+                            <label data-i18n="scope_identity_policy"></label>
+                            <div class="scope-policy-toggle" id="scopeIdnPolicy">
+                                <button
+                                    type="button"
+                                    class="scope-policy-btn allow active"
+                                    data-policy="allow"
+                                    onclick="setScopeIdnPolicy('allow')"
+                                >
+                                    <svg
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        stroke-width="2.5"
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                    >
+                                        <polyline points="20 6 9 17 4 12" />
+                                    </svg>
+                                    <span data-i18n="scope_policy_allow"></span>
+                                </button>
+                                <button
+                                    type="button"
+                                    class="scope-policy-btn deny"
+                                    data-policy="deny"
+                                    onclick="setScopeIdnPolicy('deny')"
+                                >
+                                    <svg
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        stroke-width="2.5"
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                    >
+                                        <line x1="18" y1="6" x2="6" y2="18" />
+                                        <line x1="6" y1="6" x2="18" y2="18" />
+                                    </svg>
+                                    <span data-i18n="scope_policy_deny"></span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 出站限制 -->
+                <div class="scope-editor-view" id="scopeEditorViewAct" style="display: none">
+                    <div class="scope-editor-grid">
+                        <div class="scope-editor-field">
+                            <label data-i18n="topo_type_module"></label>
+                            <select id="scopeActionModule" class="fw-input"></select>
+                        </div>
+                        <div class="scope-editor-field">
+                            <label data-i18n="scope_action_type"></label>
+                            <select id="scopeActionType" class="fw-input" onchange="onScopeActionTypeChange()">
+                                <option value="send">send</option>
+                                <option value="api">api</option>
+                                <option value="request">request</option>
+                                <option value="call">call</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="scope-editor-grid">
+                        <div class="scope-editor-field">
+                            <label class="lab-ok" data-i18n="scope_allow_entries"></label>
+                            <div class="pick-field">
+                                <input
+                                    id="scopeActionAllow"
+                                    class="fw-input"
+                                    data-i18n-placeholder="scope_allow_ph"
+                                    list="scopeActionOptions"
+                                />
+                                <button
+                                    type="button"
+                                    class="btn btn-secondary btn-sm pk-addon"
+                                    id="scopeActionAllowPick"
+                                    onclick="pickScopeActionEntries('allow')"
+                                    data-i18n-title="pick_browse"
+                                    title=""
+                                >
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="scope-editor-field">
+                            <label class="lab-er" data-i18n="scope_deny_entries"></label>
+                            <div class="scope-deny-field">
+                                <div class="pick-field">
+                                    <input
+                                        id="scopeActionDeny"
+                                        class="fw-input"
+                                        data-i18n-placeholder="scope_deny_ph"
+                                        list="scopeActionOptions"
+                                    />
+                                    <button
+                                        type="button"
+                                        class="btn btn-secondary btn-sm pk-addon"
+                                        id="scopeActionDenyPick"
+                                        onclick="pickScopeActionEntries('deny')"
+                                        data-i18n-title="pick_browse"
+                                        title=""
+                                    >
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+                                    </button>
+                                </div>
+                                <label class="scope-deny-all"
+                                    ><input type="checkbox" id="scopeActionDenyAll" onchange="onScopeDenyAllChange()" /><span
+                                        data-i18n="scope_deny_all"
+                                    ></span
+                                ></label>
+                                <datalist id="scopeActionOptions"></datalist>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="scope-editor-foot">
+                    <button
+                        type="button"
+                        class="btn btn-secondary btn-sm"
+                        onclick="closeScopeEditor()"
+                        data-i18n="cancel"
+                    ></button>
+                    <button
+                        type="button"
+                        class="btn btn-primary btn-sm"
+                        onclick="saveScopeEditor()"
+                        data-i18n="save"
+                    ></button>
+                </div>
+            </div>
+        </div>
         <div
             class="modal-overlay"
             id="scopeTransferOverlay"
@@ -7047,7 +7230,7 @@
                 </div>
             </div>
         </div>
-        <script src="/Dashboard/static/js/core/lazy-assets.js?v=233"></script>
-        <script type="module" src="/Dashboard/static/js/main.js?v=233"></script>
+        <script src="/Dashboard/static/js/core/lazy-assets.js?v=255"></script>
+        <script type="module" src="/Dashboard/static/js/main.js?v=255"></script>
     </body>
 </html>

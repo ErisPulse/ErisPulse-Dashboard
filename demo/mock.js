@@ -720,8 +720,8 @@ var _FRAMEWORK_VERSIONS = ["2.12.2", "2.12.1", "2.12.0", "2.11.2", "2.11.1", "2.
             available: !platform || accounts.length > 0,
             running: platform !== 'Kook',
             accounts: accounts,
-            send_methods: accounts.length ? sends : [],
-            api_actions: accounts.length ? _dslApiActions : []
+            send_methods: accounts.length || !platform ? sends : [],
+            api_actions: accounts.length || !platform ? _dslApiActions : []
         });
     };
     API_MAP['/api/dsl/file'] = function (opts, url) {
@@ -990,12 +990,17 @@ var _FRAMEWORK_VERSIONS = ["2.12.2", "2.12.1", "2.12.0", "2.11.2", "2.11.1", "2.
     };
 
     API_MAP['/api/message-stats'] = function () {
-        var hourly = [];
-        for (var i = 0; i < 24; i++) hourly.push(_r(5, 80));
+        var hourly = {};
+        var now = Date.now() / 1000;
+        for (var i = 0; i < 24; i++) {
+            var key = Math.floor((now - i * 3600) / 3600) * 3600;
+            hourly[String(key)] = _r(5, 80);
+        }
         return _json({
-            type_stats: { text: 287, image: 42, at: 18, reply: 12, face: 8 },
-            platform_stats: { Yunhu: 156, OneBot11: 120, Telegram: 89, Discord: 67, Kook: 55 },
-            hourly_trend: hourly
+            total_events: 367,
+            by_type: { Text: 287, Image: 42, At: 18, Reply: 12, Face: 8 },
+            by_platform: { Yunhu: 156, OneBot11: 120, Telegram: 89, Discord: 67, Kook: 55 },
+            hourly: hourly
         });
     };
 

@@ -153,7 +153,8 @@
 | 全局搜索面板输入行 | 顶部通栏、直角；与结果列表以底部分隔线相接，圆角和聚焦描边由外层面板承担 |
 | 卡片 `.card` | `--bg-t` + 1px `--bd` + radius 16 + padding 18-20；hover 只加深边框色（可点卡片才上浮）；卡片头 = 标题左 + 操作右，底部 1px 分隔 |
 | 统计卡 `.stat-card` | radius 14；数值 `--tx-p` 大字重 + 标签 `--tx-t` 小字 |
-| 徽标/Chip | 胶囊 999；语义色三件套（低透明底+同色边+实色字） |
+| 徽标/Chip | 胶囊 999；语义色三件套（低透明底+同色边+实色字）。仅用于标签与计数 |
+| 状态指示 `.st-ind` | 6px 静态色点 + 文案；无胶囊底、无光晕、无脉冲 |
 | Toast | 右下角，radius 14，滑入；成功/危险语义变体 |
 | 模态 | 遮罩 `--modal`；卡片 radius 18-20 + 弹入动画；点击遮罩关闭 |
 | 下拉/菜单 | radius 12 + `--shadow-hover` + 弹入；挂 body 定位 |
@@ -212,13 +213,13 @@ Dashboard 通过 `sdk.register_view(...)`（见 `docs/module-view-registration.m
 2. **表面只用 token**：卡面 `var(--bg-t)`、页面底 `var(--bg-p)`、边框 `var(--bd)/--bd-h`。禁硬编码 `#fff/#000/#0f1115` 等色值——主题切换（明/暗/OLED/主题包）时模块必须跟随变色。
 3. **圆角只用 token**：`--radius-xs/sm/md/lg`，不写裸 px。
 4. **组件复用清单**（有现成的不要手写）：
-   - 状态徽章 → `.chip chip-ok/wr/er`（勿自造 pill）
+   - 运行/在线状态 → `.st-ind`（默认绿点；`.is-warn` / `.is-off` / `.is-mute`），勿用 pill
    - 统计卡 → `.stat-card`（icon + `.stat-val` + `.stat-label`），数字自动等宽
    - 空态 → `.empty-state`（自动带看板娘表情，`data-emote` 指定表情；+ 可选 `.empty-action` 按钮）
    - 看板娘表情 → `emoteImgHtml(name, size)` 或 `<img data-emote="name">`（可用表情见 §4.1），勿手拼图片路径
    - 页内导航 tab → `.view-toggle.pkg-tabs > .view-btn.pkg-tab`（激活态全站统一 accent-soft，见 overrides.css）
    - 互斥选项（非导航）→ `.settings-seg`
-5. **pill 密度红线**：一张实体卡上状态类 pill ≤ 2 个。连接态用头像角标点表达，运行态才用 pill（参考 bots 页）。
+5. **状态不用 pill**：运行/在线/启用状态一律 `.st-ind` 静态点 + 文案；`.chip` 只承担标签与计数，禁止用胶囊表达状态。
 6. **禁大面积 blur / 渐变 / 阴影堆叠**（§7 反例红线同样适用于模块）。
 
 **反例（已发生，勿重演）**：

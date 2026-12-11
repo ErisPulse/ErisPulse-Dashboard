@@ -1637,3 +1637,35 @@ html:not([data-mascot="off"]) .empty-state:has(.empty-mascot) > svg {
         bottom: calc(76px + env(safe-area-inset-bottom, 0px));
     }
 }
+
+/* ── 状态指示：静态色点 + 文案（状态不使用胶囊底） ── */
+.st-ind {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11.5px;
+    font-weight: 500;
+    line-height: 1.4;
+    color: var(--tx-s);
+    white-space: nowrap;
+}
+.st-ind::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    flex: none;
+    border-radius: 50%;
+    background: var(--ok-c);
+}
+.st-ind.is-warn::before {
+    background: var(--wr-c);
+}
+.st-ind.is-off {
+    color: var(--tx-t);
+}
+.st-ind.is-off::before {
+    background: var(--er-c);
+}
+.st-ind.is-mute::before {
+    background: var(--tx-t);
+}

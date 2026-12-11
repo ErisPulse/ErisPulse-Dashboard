@@ -1166,6 +1166,8 @@ function _trMsgHtml(m) {
     (isBot ? "bot" : "user") +
     '" data-eid="' +
     esc(eid) +
+    '" data-mid="' +
+    esc(mid) +
     '">' +
     '<div class="tr-bubble">' +
     (sender ? '<div class="tr-sender">' + esc(sender) + "</div>" : "") +
@@ -1345,6 +1347,77 @@ export function mentionTranscriptSender(userId) {
     input.focus({ preventScroll: true });
     input.scrollIntoView({ block: "nearest" });
   }
+}
+
+// @ 目标：从最近消息发送者多选，追加进现有列表
+export async function pickTranscriptAt() {
+  var at = _trEl("trModAt");
+  if (!at) return;
+  var platform = _trSplitKey(_trCurSession).platform;
+  var current = String(at.value || "")
+    .split(/[,，\s]+/)
+    .map(function (x) {
+      return x.trim();
+    })
+    .filter(Boolean);
+  var list = [];
+  try {
+    var d = await api("/api/master/candidates");
+    list = (d && d.candidates) || [];
+  } catch (e) {}
+  openCandidatePicker({
+    title: t("pick_title_users"),
+    hint: t("pick_hint_users"),
+    emptyText: t("pick_empty_users"),
+    multi: true,
+    allowCustom: true,
+    customPlaceholder: t("pick_add_custom"),
+    selected: current,
+    candidates: userCandidates(list, platform),
+    onConfirm: function (values) {
+      at.value = mergePickEntries(current, values).join(", ");
+      var input = _trEl("trComposerInput");
+      if (input) input.focus({ preventScroll: true });
+    },
+  });
+}
+
+// 回复目标：从当前会话已渲染消息中选择（取平台 message_id）
+export function pickTranscriptReply() {
+  var reply = _trEl("trModReply");
+  if (!reply) return;
+  var rows = [];
+  var list = _trEl("transcriptMsgList");
+  if (list) {
+    list.querySelectorAll(".tr-msg").forEach(function (row) {
+      var mid = row.getAttribute("data-mid") || "";
+      if (!mid) return;
+      var senderEl = row.querySelector(".tr-sender");
+      var textEl = row.querySelector(".tr-text");
+      var text = textEl ? String(textEl.textContent || "").trim() : "";
+      rows.push({
+        value: mid,
+        label: (senderEl ? String(senderEl.textContent || "") : "") || mid,
+        desc: text.slice(0, 70),
+        keywords: text,
+      });
+    });
+  }
+  rows.reverse();
+  openCandidatePicker({
+    title: t("pick_title_messages"),
+    hint: t("pick_hint_messages"),
+    emptyText: t("pick_empty_messages"),
+    multi: false,
+    allowCustom: true,
+    customPlaceholder: t("pick_add_custom"),
+    candidates: rows,
+    onPick: function (cand) {
+      reply.value = cand.value;
+      var input = _trEl("trComposerInput");
+      if (input) input.focus({ preventScroll: true });
+    },
+  });
 }
 
 // 复制文本（消息 ID 等）
@@ -2477,23 +2550,41 @@ export function openBuilderForTranscriptSession() {
 
 // ════════════════ 工具条动作 ════════════════
 
-export async function openTranscriptTrace() {
-  var v = await prompt2(
-    t("transcript_trace_title"),
-    t("transcript_trace_ph"),
-    _trTraceId || ""
-  );
-  if (v === null) return;
-  var tid = String(v).trim();
-  if (!tid) {
-    // 清空输入等价退出链路模式
-    _trTraceId = "";
-    loadTranscriptMessages();
-    return;
+export function openTranscriptTrace() {
+  var rows = [];
+  var list = _trEl("transcriptMsgList");
+  if (list) {
+    list.querySelectorAll(".tr-msg").forEach(function (row) {
+      var eid = row.getAttribute("data-eid") || "";
+      if (!eid) return;
+      var senderEl = row.querySelector(".tr-sender");
+      var textEl = row.querySelector(".tr-text");
+      var text = textEl ? String(textEl.textContent || "").trim() : "";
+      rows.push({
+        value: eid,
+        label: (senderEl ? String(senderEl.textContent || "") : "") || eid,
+        desc: text.slice(0, 70),
+        keywords: eid + " " + text,
+      });
+    });
   }
-  _trTraceId = tid;
-  _trSetTab("msgs");
-  loadTranscriptMessages();
+  rows.reverse();
+  openCandidatePicker({
+    title: t("transcript_trace_title"),
+    hint: t("pick_hint_trace"),
+    emptyText: t("pick_empty_messages"),
+    multi: false,
+    allowCustom: true,
+    customPlaceholder: t("transcript_trace_ph"),
+    candidates: rows,
+    onPick: function (cand) {
+      var tid = String(cand.value || "").trim();
+      if (!tid) return;
+      _trTraceId = tid;
+      _trSetTab("msgs");
+      loadTranscriptMessages();
+    },
+  });
 }
 
 export async function clearTranscriptSession() {
