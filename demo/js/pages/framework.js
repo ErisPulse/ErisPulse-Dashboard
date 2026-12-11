@@ -12,6 +12,37 @@ export async function restartFramework() {
   }
 }
 
+// 保存后需重启框架才生效的配置键前缀（storage.backend 不支持热切换）
+const RESTART_REQUIRED = [
+  "ErisPulse.storage.backend",
+  "ErisPulse.storage.sqlite",
+  "ErisPulse.storage.use_global_db",
+  "ErisPulse.server.",
+];
+
+function fwNeedsRestart(fk) {
+  return RESTART_REQUIRED.some(function (p) {
+    return fk.startsWith(p);
+  });
+}
+
+// 重启生效键保存后的引导：立即重启走 restartFramework，稍后仅提示
+async function fwPromptRestart() {
+  const choice = await showModal(
+    t("fw_restart_needed_title"),
+    t("fw_restart_needed_text"),
+    [
+      { label: t("fw_restart_later"), value: "later" },
+      { label: t("fw_restart_now"), value: "restart", primary: true },
+    ],
+  );
+  if (choice === "restart") {
+    restartFramework();
+    return;
+  }
+  toast(t("restart_required_hint"), "");
+}
+
 const _fwDefaults = {
   server: {
     host: "0.0.0.0",
@@ -808,22 +839,25 @@ async function _pollStorageDriver(backend, tries) {
   toast(t("install_failed"), "er");
 }
 
-// 切换存储后端：重渲染出对应卡片；缺驱动时主动询问是否立即安装
+// 切换存储后端：重渲染出对应卡片；缺驱动时主动询问是否立即安装；
+// 驱动询问结束后串联重启引导（后端切换需重启生效）
 export async function fwAfterBackendSwitch(backend) {
   await loadFrameworkConfig();
   var el = document.getElementById("fwStorageDrv");
   var missing = ((el && el.dataset.missing) || "").split(",").filter(Boolean);
-  if (!missing.length) return;
-  var ok = await confirm2(
-    t("fw_storage_drv_ask_title"),
-    t("fw_storage_drv_ask_text")
-      .replace("{backend}", backend)
-      .replace("{pkgs}", missing.join(", ")),
-  );
-  if (ok) {
-    var btn = el.querySelector("button");
-    if (btn) fwInstallStorageDriver(btn);
+  if (missing.length) {
+    var ok = await confirm2(
+      t("fw_storage_drv_ask_title"),
+      t("fw_storage_drv_ask_text")
+        .replace("{backend}", backend)
+        .replace("{pkgs}", missing.join(", ")),
+    );
+    if (ok) {
+      var btn = el.querySelector("button");
+      if (btn) fwInstallStorageDriver(btn);
+    }
   }
+  await fwPromptRestart();
 }
 
 // 存储卡片的「导入备份」：选备份文件，交给设置页的通用导入流程
@@ -930,6 +964,7 @@ export async function saveFwListField(btnOrContainer) {
   if (d && d.success) {
     toast(t("config_saved"), "ok");
     loadFrameworkConfig();
+    if (fwNeedsRestart(fk)) fwPromptRestart();
   } else {
     toast(t("save_failed") + ": " + (d ? d.error : t("unknown_error")), "er");
   }
@@ -991,10 +1026,16 @@ export async function saveFwConfig(el) {
   if (d && d.success) {
     toast(t("config_saved"), "ok");
     if (el.dataset.prev !== undefined) el.dataset.prev = String(v);
-    // 存储后端切换：重渲染出对应后端卡片；mysql/postgres 缺驱动时主动询问安装
+    // 存储后端切换：重渲染出对应后端卡片；mysql/postgres 缺驱动时主动询问安装，
+    // 重启引导由 fwAfterBackendSwitch 在驱动询问后串联
     if (fk === "ErisPulse.storage.backend") {
       if (v === "mysql" || v === "postgres") fwAfterBackendSwitch(v);
-      else loadFrameworkConfig();
+      else {
+        loadFrameworkConfig();
+        fwPromptRestart();
+      }
+    } else if (fwNeedsRestart(fk)) {
+      fwPromptRestart();
     }
   } else {
     if (fk === "ErisPulse.storage.backend") el.value = el.dataset.prev || el.value;
