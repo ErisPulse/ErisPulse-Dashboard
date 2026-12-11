@@ -112,7 +112,7 @@ export function renderShadowAggregate(shadows) {
         '<span class="shadow-banner-diff">' +
         t("shadow_diff_count").replace("{n}", s.diff_count || 0) +
         "</span>" +
-        '<button class="btn btn-secondary btn-xs" onclick="toggleShadowDiffInline(\'' + _jsq(s.module) + '\', this)">' +
+        '<button class="btn btn-secondary btn-xs" onclick="openShadowDiffModal(\'' + _jsq(s.module) + '\')">' +
         t("shadow_diff_preview") +
         "</button>" +
         '<button class="btn btn-secondary btn-xs" onclick="openShadowModal(\'' + _jsq(s.module) + '\')">' +
@@ -125,7 +125,7 @@ export function renderShadowAggregate(shadows) {
   el.innerHTML =
     '<details class="shadow-banner">' +
     '<summary class="shadow-banner-head">' +
-    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/><path d="M12 3v18"/></svg>' +
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6"/><path d="M10 3v6l-5.2 8.3A2 2 0 0 0 6.5 20h11a2 2 0 0 0 1.7-2.7L14 9V3"/><path d="M7.5 15h9"/></svg>' +
     "<strong>" + esc(t("shadows_title").replace("{n}", shadows.length)) + "</strong>" +
     '<svg class="shadow-banner-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>' +
     "</summary>" +
@@ -876,11 +876,6 @@ function _shadowResetUpload() {
   if (input) input.value = "";
   var nameEl = document.getElementById("shadowWhlName");
   if (nameEl) nameEl.textContent = "";
-  var btn = document.getElementById("shadowWhlUploadBtn");
-  if (btn) {
-    btn.disabled = true;
-    btn.textContent = t("shadow_upload_start");
-  }
   var prog = document.getElementById("shadowUploadProgress");
   if (prog) prog.style.display = "none";
   var fill = document.getElementById("shadowUploadFill");
@@ -899,7 +894,7 @@ export async function openShadowModal(name) {
   if (titleEl) titleEl.textContent = t("shadow_title") + " · " + name;
   _shadowResetUpload();
   _setShadowStateRow(
-    '<span class="chip chip-pr">' + esc(t("loading")) + "</span>"
+    '<span class="st-ind is-mute">' + esc(t("loading")) + "</span>"
   );
   var pre = document.getElementById("shadowDiffPre");
   if (pre) pre.textContent = "";
@@ -924,19 +919,114 @@ function _setShadowActionButtons(active) {
       active && _shadowPersistSupported && hasWhl ? "inline-flex" : "none";
 }
 
+// 影子 diff 可视化对比表：事件 / 线上 / 影子 / 结果，差异行高亮
+function _shadowDiffTableHtml(d) {
+  if (!d || !d.supported)
+    return '<div class="shadow-diff-empty">' + esc(t("shadow_unsupported")) + "</div>";
+  var entries = d.aligned || [];
+  if (!d.active || !entries.length)
+    return '<div class="shadow-diff-empty">' + esc(t("shadow_diff_empty")) + "</div>";
+  var shown = entries.slice(0, _SHADOW_DIFF_MAX);
+  var head =
+    '<div class="shadow-diff-row head">' +
+    "<span>" + esc(t("shadow_diff_col_event")) + "</span>" +
+    "<span>" + esc(t("shadow_diff_col_online")) + "</span>" +
+    "<span>" + esc(t("shadow_diff_col_shadow")) + "</span>" +
+    "<span>" + esc(t("shadow_diff_col_result")) + "</span>" +
+    "</div>";
+  var rows = shown
+    .map(function (e) {
+      var ok = !!e.match;
+      return (
+        '<div class="shadow-diff-row' + (ok ? "" : " mismatch") + '">' +
+        '<span class="sd-event">' + esc(e.event || "—") + "</span>" +
+        '<span class="sd-online">' + esc(e.online || "—") + "</span>" +
+        '<span class="sd-shadow">' + esc(e.shadow || "—") + "</span>" +
+        '<span class="sd-result ' + (ok ? "ok" : "bad") + '">' +
+        esc(ok ? t("shadow_diff_match") : t("shadow_diff_mismatch")) +
+        "</span></div>"
+      );
+    })
+    .join("");
+  var more =
+    entries.length > _SHADOW_DIFF_MAX
+      ? '<div class="shadow-diff-more">… +' + (entries.length - _SHADOW_DIFF_MAX) + "</div>"
+      : "";
+  return head + rows + more;
+}
+
+function _shadowDiffSummary(d) {
+  var entries = (d && d.aligned) || [];
+  var ok = entries.filter(function (e) { return e.match; }).length;
+  return t("shadow_diff_summary")
+    .replace("{a}", ok)
+    .replace("{b}", entries.length - ok);
+}
+
+// 影子 diff 统一格式化：横幅模态与影子模态共用，保证两处同步
+function _formatShadowDiff(d) {
+  if (!d || !d.supported) return { count: 0, text: t("shadow_unsupported") };
+  if (!d.active) return { count: 0, text: t("shadow_diff_empty") };
+  var entries = d.aligned || [];
+  var shown = entries.slice(0, _SHADOW_DIFF_MAX);
+  return {
+    count: d.count || 0,
+    text: shown.length
+      ? JSON.stringify(shown, null, 2) +
+        (entries.length > _SHADOW_DIFF_MAX
+          ? "\n… +" + (entries.length - _SHADOW_DIFF_MAX)
+          : "")
+      : t("shadow_diff_empty"),
+  };
+}
+
+var _shadowDiffModule = "";
+
+export async function openShadowDiffModal(name) {
+  if (!name) return;
+  _shadowDiffModule = name;
+  var ov = document.getElementById("shadowDiffOv");
+  if (!ov) return;
+  var title = document.getElementById("shadowDiffTitle");
+  if (title) title.textContent = t("shadow_diff_modal_title") + " · " + name;
+  ov.classList.add("show");
+  await refreshShadowDiffModal();
+}
+
+export function closeShadowDiffModal() {
+  var ov = document.getElementById("shadowDiffOv");
+  if (ov) ov.classList.remove("show");
+}
+
+export async function refreshShadowDiffModal() {
+  var name = _shadowDiffModule;
+  if (!name) return;
+  var pre = document.getElementById("shadowDiffModalPre");
+  var countEl = document.getElementById("shadowDiffModalCount");
+  if (pre) pre.textContent = t("loading");
+  var d = await api("/api/modules/" + encodeURIComponent(name) + "/shadow/diff");
+  var f = _formatShadowDiff(d);
+  if (pre) pre.textContent = f.text;
+  if (countEl)
+    countEl.textContent =
+      t("shadow_diff_count").replace("{n}", f.count) + " · " + _shadowDiffSummary(d);
+  var table = document.getElementById("shadowDiffModalTable");
+  if (table) table.innerHTML = _shadowDiffTableHtml(d);
+}
+
 export async function refreshShadowDiff() {
   var name = _shadowModalModule;
   if (!name) return;
   var d = await api("/api/modules/" + encodeURIComponent(name) + "/shadow/diff");
   if (!d) return;
-  var startRow = document.getElementById("shadowStartRow");
+  var upSec = document.getElementById("shadowUploadSec");
   if (!d.supported) {
     _setShadowStateRow(
-      '<span class="chip chip-pr">' + esc(t("shadow_unsupported")) + "</span>"
+      '<span class="st-ind is-mute">' + esc(t("shadow_unsupported")) + "</span>"
     );
     _setShadowActionButtons(false);
     _toggleShadowDiff(false, 0, null);
-    if (startRow) startRow.style.display = "none";
+    if (upSec) upSec.style.display = "none";
     return;
   }
   var active = !!d.active;
@@ -949,18 +1039,12 @@ export async function refreshShadowDiff() {
         "</span>"
     );
   } else {
-    _setShadowStateRow(
-      '<span class="chip chip-pr shadow-state-chip">' +
-        esc(t("shadow_inactive")) +
-        "</span>"
-    );
+    _setShadowStateRow("");
   }
   _setShadowActionButtons(active);
   _toggleShadowDiff(active, d.count || 0, active ? d.aligned || [] : null);
-  // 已有影子运行时隐藏启动表单与上传区（SDK 不允许并发影子）
-  if (startRow) startRow.style.display = active ? "none" : "flex";
-  var upSec = document.getElementById("shadowUploadSec");
-  if (upSec) upSec.style.display = active ? "none" : "block";
+  // 已有影子运行时隐藏安装区（SDK 不允许并发影子）
+  if (upSec) upSec.style.display = active ? "none" : "";
 }
 
 function _toggleShadowDiff(active, count, aligned) {
@@ -973,51 +1057,13 @@ function _toggleShadowDiff(active, count, aligned) {
     return;
   }
   wrapEl.style.display = "block";
+  var view = { supported: true, active: true, count: count, aligned: aligned };
   if (countEl)
-    countEl.textContent = t("shadow_diff_count").replace("{n}", count);
-  var entries = aligned || [];
-  var truncated = entries.length > _SHADOW_DIFF_MAX;
-  var shown = truncated ? entries.slice(0, _SHADOW_DIFF_MAX) : entries;
-  pre.textContent = shown.length
-    ? JSON.stringify(shown, null, 2) +
-      (truncated
-        ? "\n… +" + (entries.length - _SHADOW_DIFF_MAX)
-        : "")
-    : t("shadow_diff_empty");
-}
-
-// 影子横幅内嵌 diff 预览：就地展开/收起，无需跳模态
-export async function toggleShadowDiffInline(name, btn) {
-  var row = btn.closest(".shadow-banner-row");
-  if (!row) return;
-  var next = row.nextElementSibling;
-  if (next && next.classList.contains("shadow-diff-inline")) {
-    next.remove();
-    btn.classList.remove("active");
-    return;
-  }
-  var pre = document.createElement("pre");
-  pre.className = "shadow-diff-inline";
-  pre.textContent = t("loading");
-  row.after(pre);
-  btn.classList.add("active");
-  var d = await api("/api/modules/" + encodeURIComponent(name) + "/shadow/diff");
-  if (!d || !d.supported) {
-    pre.textContent = t("shadow_unsupported");
-    return;
-  }
-  if (!d.active) {
-    pre.textContent = t("shadow_diff_empty");
-    return;
-  }
-  var entries = d.aligned || [];
-  var shown = entries.slice(0, _SHADOW_DIFF_MAX);
-  pre.textContent = shown.length
-    ? JSON.stringify(shown, null, 2) +
-      (entries.length > _SHADOW_DIFF_MAX
-        ? "\n… +" + (entries.length - _SHADOW_DIFF_MAX)
-        : "")
-    : t("shadow_diff_empty");
+    countEl.textContent =
+      t("shadow_diff_count").replace("{n}", count) + " · " + _shadowDiffSummary(view);
+  var table = document.getElementById("shadowDiffTable");
+  if (table) table.innerHTML = _shadowDiffTableHtml(view);
+  pre.textContent = _formatShadowDiff(view).text;
 }
 
 export async function shadowAction(action) {
@@ -1044,6 +1090,7 @@ export async function shadowAction(action) {
     refreshShadowDiff();
     loadModules();
   } else {
+    if (action === "start") _shadowResetUpload();
     toast((d && d.error) || t("action_failed"), "er");
   }
 }
@@ -1118,8 +1165,21 @@ export function shadowWhlSelected(input) {
   if (nameEl)
     nameEl.textContent =
       file.name + " (" + formatFileSize(file.size) + ")";
-  var btn = document.getElementById("shadowWhlUploadBtn");
-  if (btn) btn.disabled = false;
+  shadowUploadWhl();
+}
+
+// 拖拽 .whl 到上传方式行：落入隐藏 input 后走同一校验/上传链路
+export function shadowDropWhl(e) {
+  e.preventDefault();
+  e.currentTarget.classList.remove("drag-over");
+  var files = e.dataTransfer && e.dataTransfer.files;
+  if (!files || !files.length) return;
+  var input = document.getElementById("shadowWhlInput");
+  if (!input) return;
+  var dt = new DataTransfer();
+  dt.items.add(files[0]);
+  input.files = dt.files;
+  shadowWhlSelected(input);
 }
 
 export function shadowUploadWhl() {
@@ -1128,8 +1188,6 @@ export function shadowUploadWhl() {
   if (!name) return;
   var file = _shadowWhlFile;
   if (!file) return toast(t("shadow_upload_no_file"), "wr");
-  var btn = document.getElementById("shadowWhlUploadBtn");
-  if (btn) btn.disabled = true;
   var prog = document.getElementById("shadowUploadProgress");
   var fill = document.getElementById("shadowUploadFill");
   var pct = document.getElementById("shadowUploadPct");
@@ -1177,13 +1235,18 @@ export function shadowUploadWhl() {
   xhr.send(fd);
 }
 
-// 遮罩空白处点击 / Esc 关闭影子模态（confirm2 等上层弹窗以捕获阶段优先处理 Esc）
+// 遮罩空白处点击 / Esc 关闭影子模态与 diff 模态（diff 在上层优先）
 document.addEventListener("click", function (e) {
   var ov = document.getElementById("shadowOv");
   if (ov && ov.classList.contains("show") && e.target === ov) closeShadowModal();
 });
 document.addEventListener("keydown", function (e) {
   if (e.key !== "Escape") return;
+  var diffOv = document.getElementById("shadowDiffOv");
+  if (diffOv && diffOv.classList.contains("show")) {
+    closeShadowDiffModal();
+    return;
+  }
   var ov = document.getElementById("shadowOv");
   if (ov && ov.classList.contains("show")) closeShadowModal();
 });
