@@ -120,7 +120,15 @@ export async function toggleLang() {
       files: function () {
         fmBrowse(".");
       },
-      config: loadConfig,
+      config: function () {
+        loadConfig();
+        // 配置管理页多 tab：语言切换时同步重渲染当前激活 tab 的动态内容
+        var active = document.querySelector("#p-config .pkg-tab.active");
+        var tab = active && active.dataset.tab;
+        if (tab === "cfg-framework") loadFrameworkConfig();
+        else if (tab === "cfg-drivers") loadDriverConfig();
+        else if (tab === "cfg-cli") loadCliCommands();
+      },
       settings: loadSettings,
       cluster: loadClusterPage,
       about: loadAbout,

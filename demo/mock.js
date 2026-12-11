@@ -399,6 +399,12 @@ var _FRAMEWORK_VERSIONS = ["2.12.2", "2.12.1", "2.12.0", "2.11.2", "2.11.1", "2.
 
     var _mockDashCfg = { title: 'ErisPulse Dashboard', max_event_log: 500, token: '***', login_lockout_enabled: true, login_lockout_max_fails: 10, login_lockout_window: 60 };
     var _mockEpDashCfg = { default_mirror: '' };
+    // 存储配置节：驱动 tab 的 backend 切换与参数保存写入此处
+    var _mockEpStorage = {
+        backend: 'sqlite', use_global_db: false,
+        mysql: { host: '127.0.0.1', port: 3306, user: 'erispulse', password: '', database: 'erispulse', charset: 'utf8mb4', pool_min: 1, pool_max: 10 },
+        postgres: { host: '127.0.0.1', port: 5432, user: 'erispulse', password: '', database: 'erispulse', pool_min: 1, pool_max: 10 }
+    };
     function _mockConfig() {
         return {
             config: {
@@ -407,7 +413,7 @@ var _FRAMEWORK_VERSIONS = ["2.12.2", "2.12.1", "2.12.0", "2.11.2", "2.11.1", "2.
                 ErisPulse: {
                     server: { host: '0.0.0.0', port: 8000, auto_start: true, ssl_certfile: null, ssl_keyfile: null },
                     logger: { level: 'INFO', format: 'rich', log_files: [], memory_limit: 1000 },
-                    storage: { use_global_db: false },
+                    storage: _mockEpStorage,
                     event: { message: { ignore_self: true }, command: { prefix: '/', case_sensitive: true, allow_space_prefix: false, must_at_bot: false } },
                     master: { users: {} },
                     framework: { enable_lazy_loading: true, uninit_timeout: 30, strict_mode: 0 },
@@ -436,6 +442,67 @@ var _FRAMEWORK_VERSIONS = ["2.12.2", "2.12.1", "2.12.0", "2.11.2", "2.11.1", "2.
     };
 
     API_MAP['/api/config/delete'] = function () { return _json({ success: true, deleted: true }); };
+
+    // 驱动注册表（类目分组）：storage 可用，client/server 预留空态；
+    // schema 置 null 走前端旧 SDK 兜底字段渲染；驱动包安装后 registered 翻真
+    API_MAP['/api/drivers'] = function () {
+        var drvPkgs = { mysql: 'ErisPulse-Storage-MySQL', postgres: 'ErisPulse-Storage-Postgres' };
+        var drivers = ['sqlite', 'mysql', 'postgres'].sort().map(function (name) {
+            var pkg = drvPkgs[name] || 'erispulse';
+            var registered = name === 'sqlite' || !!_mockDrvPkgs[pkg];
+            return {
+                name: name,
+                schema: null,
+                values: name === 'sqlite' ? {} : (_mockEpStorage[name] || {}),
+                active: name === (_mockEpStorage.backend || 'sqlite'),
+                registered: registered,
+                packages: registered ? [] : [pkg],
+                package: pkg
+            };
+        });
+        return _json({
+            success: true,
+            backend: _mockEpStorage.backend || 'sqlite',
+            use_global_db: !!_mockEpStorage.use_global_db,
+            categories: {
+                storage: { drivers: drivers },
+                client: { drivers: [] },
+                server: { drivers: [] }
+            }
+        });
+    };
+    API_MAP['/api/drivers/config'] = function (opts) {
+        try {
+            var b = JSON.parse((opts && opts.body) || '{}');
+            var parts = String(b.key || '').split('.');
+            if (parts[0] === 'ErisPulse' && parts[1] === 'storage' && parts.length >= 3) {
+                if (parts.length === 3) {
+                    _mockEpStorage[parts[2]] = b.value;
+                } else {
+                    var sec = _mockEpStorage[parts[2]] || {};
+                    sec[parts.slice(3).join('.')] = b.value;
+                    _mockEpStorage[parts[2]] = sec;
+                }
+            }
+        } catch (e) {}
+        return _json({ success: true });
+    };
+    // 外部 CLI 命令：安装 DemoCli 后出现注册命令，否则空态
+    API_MAP['/api/cli/commands'] = function () {
+        var commands = [];
+        if (_mockDrvPkgs['ErisPulse-DemoCli']) {
+            commands.push({
+                name: 'demo',
+                description: 'Demo CLI extension — scaffold & diagnostics | 演示 CLI 扩展——脚手架与诊断',
+                aliases: ['dm'],
+                category: 'misc',
+                package: 'ErisPulse-DemoCli',
+                url: 'https://pypi.org/project/ErisPulse-DemoCli/',
+                repository: 'https://github.com/ErisPulse/ErisPulse-CliTemplate'
+            });
+        }
+        return _json({ success: true, commands: commands });
+    };
 
     API_MAP['/api/config/source'] = function () {
         return _json({ content: '# ErisPulse Configuration\n[ErisPulse.server]\nhost = "0.0.0.0"\nport = 8000\nauto_start = true\n\n[ErisPulse.logger]\nlevel = "INFO"\nformat = "rich"\nmemory_limit = 1000\n\n[ErisPulse.event.command]\nprefix = "/"\ncase_sensitive = true\nallow_space_prefix = false\nmust_at_bot = false\n\n[Dashboard]\ntitle = "ErisPulse Dashboard"\nmax_event_log = 500\n' });
@@ -479,7 +546,10 @@ var _FRAMEWORK_VERSIONS = ["2.12.2", "2.12.1", "2.12.0", "2.11.2", "2.11.1", "2.
             });
             _mockDrvPkgs[p] = ver;
         });
-        return _json({ success: true, task_id: 'mock_task_' + _r(1000, 9999) });
+        var taskId = 'mock_task_' + _r(1000, 9999);
+        // 与真实后端一致推送 install_progress，驱动/CLI 安装引导链路可演示
+        setTimeout(function () { window._mockEmitInstall(taskId, packages); }, 300);
+        return _json({ success: true, task_id: taskId });
     };
     API_MAP['/api/store/upload'] = function () { return _json({ success: true, task_id: 'mock_upload_' + _r(1000, 9999) }); };
     API_MAP['/api/store/install/status'] = function () { return _json({ status: 'success' }); };

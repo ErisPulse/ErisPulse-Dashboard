@@ -27,7 +27,7 @@ function fwNeedsRestart(fk) {
 }
 
 // 重启生效键保存后的引导：立即重启走 restartFramework，稍后仅提示
-async function fwPromptRestart() {
+export async function fwPromptRestart() {
   const choice = await showModal(
     t("fw_restart_needed_title"),
     t("fw_restart_needed_text"),
@@ -66,29 +66,6 @@ const _fwDefaults = {
     log_rotation_when: "midnight",
     memory_limit: 1000,
     exclude_levels: [],
-  },
-  storage: {
-    backend: "sqlite",
-    use_global_db: false,
-    mysql: {
-      host: "127.0.0.1",
-      port: 3306,
-      user: "erispulse",
-      password: "",
-      database: "erispulse",
-      charset: "utf8mb4",
-      pool_min: 1,
-      pool_max: 10,
-    },
-    postgres: {
-      host: "127.0.0.1",
-      port: 5432,
-      user: "erispulse",
-      password: "",
-      database: "erispulse",
-      pool_min: 1,
-      pool_max: 10,
-    },
   },
   modules: {},
   adapters: {},
@@ -192,23 +169,6 @@ const _fwFieldDescs = {
   "logger.log_rotation_when": "date 模式轮转周期: S / M / H / D / midnight（每天零点）",
   "logger.memory_limit": "内存日志条数上限",
   "logger.exclude_levels": '屏蔽指定日志等级（完全丢弃），如 ["EVENT"] 隐藏消息收发内容保护隐私',
-  "storage.backend": "存储后端: sqlite（默认零配置）/ mysql / postgres（需安装可选驱动，参数变更需重启）",
-  "storage.use_global_db": "仅 SQLite：使用包内全局数据库（跨模块共享），变更需重启",
-  "storage.mysql.host": "MySQL 主机（backend = mysql 时生效，需 pip install ErisPulse[mysql]）",
-  "storage.mysql.port": "MySQL 端口",
-  "storage.mysql.user": "MySQL 用户名",
-  "storage.mysql.password": "MySQL 密码",
-  "storage.mysql.database": "MySQL 数据库名",
-  "storage.mysql.charset": "MySQL 字符集",
-  "storage.mysql.pool_min": "MySQL 连接池最小连接数",
-  "storage.mysql.pool_max": "MySQL 连接池最大连接数",
-  "storage.postgres.host": "PostgreSQL 主机（backend = postgres 时生效，需 pip install ErisPulse[postgres]）",
-  "storage.postgres.port": "PostgreSQL 端口",
-  "storage.postgres.user": "PostgreSQL 用户名",
-  "storage.postgres.password": "PostgreSQL 密码",
-  "storage.postgres.database": "PostgreSQL 数据库名",
-  "storage.postgres.pool_min": "PostgreSQL 连接池最小连接数",
-  "storage.postgres.pool_max": "PostgreSQL 连接池最大连接数",
   "event.overrides.acl_default_allow": "ACL 兜底：true = 未配置 ACL 的命令放行；false = 严格模式（无 ACL 即拒）",
   "event.message.ignore_self": "忽略机器人自身发出的消息",
   "event.command.prefix": "命令触发前缀",
@@ -263,10 +223,6 @@ const _fwFieldWidgets = {
   "transcript.self_echo": {
     widget: "select",
     options: ["bot", "skip", "user"],
-  },
-  "storage.backend": {
-    widget: "select",
-    options: ["sqlite", "mysql", "postgres"],
   },
   "framework.strict_mode": {
     widget: "select",
@@ -325,14 +281,16 @@ export async function loadFrameworkConfig() {
   window._fwData = merged;
   const body = document.getElementById("fwConfigBody");
   if (!body) return;
-  const sections = _mergeStorageSections(flattenFwSections(merged));
+  // 存储分区归配置管理页「驱动」tab（pages/drivers.js），本页不再渲染
+  const sections = flattenFwSections(merged).filter(function (s) {
+    return s.key !== "storage" && s.key.indexOf("storage.") !== 0;
+  });
   body.innerHTML =
     '<div class="fw-add-field-bar"><button class="btn btn-secondary btn-sm" onclick="addFwField()">+ ' +
     t("fw_add_field") +
     "</button></div>" +
     sections.map((s) => renderFwSection(s)).join("");
   if (typeof cfgAttachFilter === "function") cfgAttachFilter(body, "framework");
-  fwRefreshStorageDriver();
   loadFrameworkVersions();
 }
 
@@ -457,7 +415,6 @@ export function flattenFwSections(obj, prefix) {
 }
 
 export function renderFwSection(s) {
-  if (s.storageGroup) return renderFwStorageSection(s);
   const displayName = fwSectionI18nKey(s.key);
   const rows = Object.entries(s.values)
     .map(([field, info]) => _fwRowHtml(s, field, info))
@@ -614,262 +571,6 @@ function _fwRowHtml(s, field, info) {
   );
 }
 
-// ════════════════ 存储后端卡片 ════════════════
-
-// 内置后端卡片元数据与驱动包（前端硬编码，与 SDK pyproject extras 同一驱动集合；
-// cryptography 为 MySQL 8 caching_sha2_password 认证必需，裸装 aiomysql 连不上）
-const _FW_STORAGE_CARDS = {
-  sqlite: {
-    icon:
-      '<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/>',
-    labelKey: "fw_storage_card_sqlite",
-    descKey: "fw_storage_card_sqlite_desc",
-  },
-  mysql: {
-    icon:
-      '<rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/>',
-    labelKey: "fw_storage_card_mysql",
-    descKey: "fw_storage_card_mysql_desc",
-    prefix: "mysql",
-  },
-  postgres: {
-    icon:
-      '<polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/>',
-    labelKey: "fw_storage_card_postgres",
-    descKey: "fw_storage_card_postgres_desc",
-    prefix: "postgres",
-  },
-};
-const _FW_STORAGE_DRV_PKGS = {
-  sqlite: [],
-  mysql: ["aiomysql", "cryptography"],
-  postgres: ["asyncpg"],
-};
-
-// 驱动状态行图标（feather 风格内联 svg，与全站图标一致）
-const _FW_DRV_CHECK_SVG =
-  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
-const _FW_DRV_WARN_SVG =
-  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>';
-const _FW_STORAGE_IMPORT_SVG =
-  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>';
-
-// 展平会把 storage 拆成 storage / storage.mysql / storage.postgres 三段——
-// 合并回一段（保持原位置）交给卡片渲染，其余分区不受影响
-function _mergeStorageSections(sections) {
-  var out = [];
-  var group = null;
-  var pos = -1;
-  for (var i = 0; i < sections.length; i++) {
-    var s = sections[i];
-    if (s.key === "storage") {
-      pos = out.length;
-      group = { leaves: s.values };
-      out.push(null);
-    } else if (s.key === "storage.mysql") {
-      if (group) group.mysql = s.values;
-    } else if (s.key === "storage.postgres") {
-      if (group) group.postgres = s.values;
-    } else {
-      out.push(s);
-    }
-  }
-  if (!group) return sections;
-  out[pos] = { key: "storage", values: group.leaves || {}, storageGroup: group };
-  return out.filter(Boolean);
-}
-
-function _fwStorageCardHtml(backend, def, sub) {
-  var fieldsHtml = "";
-  if (sub && Object.keys(sub).length) {
-    var subKey = def.prefix ? "storage." + def.prefix : "storage";
-    fieldsHtml =
-      '<div class="fw-storage-card-fields">' +
-      Object.keys(sub)
-        .map(function (f) {
-          return _fwRowHtml({ key: subKey }, f, sub[f]);
-        })
-        .join("") +
-      "</div>";
-  }
-  return (
-    '<div class="fw-storage-card"><div class="fw-storage-card-head">' +
-    '<span class="fw-storage-card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
-    def.icon +
-    "</svg></span>" +
-    '<span class="fw-storage-card-name">' +
-    esc(t(def.labelKey)) +
-    "</span></div>" +
-    '<div class="fw-storage-card-desc">' +
-    esc(t(def.descKey)) +
-    "</div>" +
-    fieldsHtml +
-    '<div class="fw-storage-drv" id="fwStorageDrv" data-backend="' +
-    esc(backend) +
-    '"><span class="fw-storage-drv-text">' +
-    esc(t("fw_storage_drv_checking")) +
-    '</span></div><div class="fw-storage-actions"><button class="btn btn-secondary btn-sm" onclick="fwImportStorageBackup()">' +
-    _FW_STORAGE_IMPORT_SVG +
-    esc(t("fw_storage_import")) +
-    "</button></div></div>"
-  );
-}
-
-export function renderFwStorageSection(s) {
-  var displayName = fwSectionI18nKey(s.key);
-  var values = s.values || {};
-  var group = s.storageGroup || {};
-  var backendInfo = values.backend || { value: "sqlite", known: true };
-  var backend = String(
-    backendInfo.value == null ? "sqlite" : backendInfo.value,
-  )
-    .trim()
-    .toLowerCase();
-  if (backend === "postgresql") backend = "postgres";
-  var def = _FW_STORAGE_CARDS[backend] || _FW_STORAGE_CARDS.sqlite;
-  var rows = [_fwRowHtml(s, "backend", backendInfo)];
-  var cardSub = null;
-  if (def.prefix) cardSub = group[def.prefix] || {};
-  else if (values.use_global_db !== undefined)
-    cardSub = { use_global_db: values.use_global_db };
-  rows.push(_fwStorageCardHtml(backend, def, cardSub));
-  var reserved = { backend: 1, use_global_db: 1 };
-  for (var field in values) {
-    if (!reserved[field]) rows.push(_fwRowHtml(s, field, values[field]));
-  }
-  return (
-    '<div class="fw-section"><div class="fw-section-title">' +
-    esc(displayName) +
-    '</div><div class="fw-section-body">' +
-    rows.join("") +
-    "</div></div>"
-  );
-}
-
-// 卡片驱动状态：查已装包列表（包名小写比对）；sqlite 零依赖直接就绪
-export async function fwRefreshStorageDriver() {
-  var el = document.getElementById("fwStorageDrv");
-  if (!el) return;
-  var backend = el.dataset.backend || "sqlite";
-  var pkgs = _FW_STORAGE_DRV_PKGS[backend] || [];
-  if (!pkgs.length) {
-    el.className = "fw-storage-drv ok";
-    el.innerHTML =
-      _FW_DRV_CHECK_SVG +
-      '<span class="fw-storage-drv-text">' +
-      esc(t("fw_storage_drv_none")) +
-      "</span>";
-    return;
-  }
-  var installed = {};
-  try {
-    var d = await api("/api/packages");
-    (d && d.packages ? d.packages : []).forEach(function (p) {
-      installed[String(p.name || "").toLowerCase()] = 1;
-    });
-  } catch (e) {}
-  var missing = pkgs.filter(function (p) {
-    return !installed[p];
-  });
-  el.dataset.missing = missing.join(",");
-  if (!missing.length) {
-    el.className = "fw-storage-drv ok";
-    el.innerHTML =
-      _FW_DRV_CHECK_SVG +
-      '<span class="fw-storage-drv-text">' +
-      esc(t("fw_storage_drv_ok")) +
-      "</span>";
-  } else {
-    el.className = "fw-storage-drv warn";
-    el.innerHTML =
-      _FW_DRV_WARN_SVG +
-      '<span class="fw-storage-drv-text">' +
-      esc(t("fw_storage_drv_missing").replace("{pkgs}", missing.join(", "))) +
-      '</span><button class="btn btn-primary btn-sm" onclick="fwInstallStorageDriver(this)">' +
-      esc(t("fw_storage_drv_install")) +
-      "</button>";
-  }
-}
-
-// 经通用 pip 安装通道装缺失驱动；任务进度照常走 install_progress 活动中心
-export async function fwInstallStorageDriver(btn) {
-  var el = document.getElementById("fwStorageDrv");
-  var backend = (el && el.dataset.backend) || "";
-  var missing = ((el && el.dataset.missing) || "").split(",").filter(Boolean);
-  if (!missing.length) return;
-  btn.disabled = true;
-  btn.textContent = t("installing");
-  var d = await api("/api/packages/install", {
-    method: "POST",
-    body: JSON.stringify({ packages: missing }),
-  });
-  if (d && d.success && d.task_id) {
-    _installTaskIds.set(d.task_id, t("fw_storage_drv_task"));
-    _pollStorageDriver(backend, 60);
-  } else {
-    btn.disabled = false;
-    btn.textContent = t("fw_storage_drv_install");
-    toast(
-      t("install_failed") + ": " + ((d && d.error) || t("unknown_error")),
-      "er",
-    );
-  }
-}
-
-// ws 的 install_progress 只喂活动面板，不回本卡片——轮询已装包等驱动就位后刷新
-async function _pollStorageDriver(backend, tries) {
-  for (var i = 0; i < tries; i++) {
-    await new Promise(function (r) {
-      setTimeout(r, 3000);
-    });
-    var d = await api("/api/packages");
-    var installed = {};
-    (d && d.packages ? d.packages : []).forEach(function (p) {
-      installed[String(p.name || "").toLowerCase()] = 1;
-    });
-    var missing = (_FW_STORAGE_DRV_PKGS[backend] || []).filter(function (p) {
-      return !installed[p];
-    });
-    if (!missing.length) {
-      toast(t("fw_storage_drv_done"), "ok");
-      loadFrameworkConfig();
-      return;
-    }
-  }
-  toast(t("install_failed"), "er");
-}
-
-// 切换存储后端：重渲染出对应卡片；缺驱动时主动询问是否立即安装；
-// 驱动询问结束后串联重启引导（后端切换需重启生效）
-export async function fwAfterBackendSwitch(backend) {
-  await loadFrameworkConfig();
-  var el = document.getElementById("fwStorageDrv");
-  var missing = ((el && el.dataset.missing) || "").split(",").filter(Boolean);
-  if (missing.length) {
-    var ok = await confirm2(
-      t("fw_storage_drv_ask_title"),
-      t("fw_storage_drv_ask_text")
-        .replace("{backend}", backend)
-        .replace("{pkgs}", missing.join(", ")),
-    );
-    if (ok) {
-      var btn = el.querySelector("button");
-      if (btn) fwInstallStorageDriver(btn);
-    }
-  }
-  await fwPromptRestart();
-}
-
-// 存储卡片的「导入备份」：选备份文件，交给设置页的通用导入流程
-export function fwImportStorageBackup() {
-  if (!authed) return showLogin();
-  const input = document.createElement("input");
-  input.type = "file";
-  input.accept = ".json,application/json";
-  input.onchange = () => importBackup(input);
-  input.click();
-}
-
 // 空作用域表「去添加」：跳权限控制页 scope 分区（完整编辑器在那里）
 export function goScopeAdd() {
   go("master");
@@ -972,33 +673,6 @@ export async function saveFwListField(btnOrContainer) {
 
 export async function saveFwConfig(el) {
   const fk = el.dataset.fk;
-  if (fk === "ErisPulse.storage.backend") {
-    const prev = String(el.dataset.prev || "");
-    if (String(el.value) !== prev) {
-      // 切换后端不会带走原后端的数据：保存前问一句。导出读的是此刻仍在运行的
-      // 原后端（新后端要重启才生效），所以导出必须排在保存之前
-      const choice = await showModal(
-        t("fw_storage_switch_title"),
-        t("fw_storage_switch_text")
-          .replace("{from}", esc(prev))
-          .replace("{to}", esc(el.value)),
-        [
-          { label: t("fw_storage_switch_export"), value: "export", primary: true },
-          { label: t("fw_storage_switch_direct"), value: "direct" },
-          { label: t("cancel"), value: null },
-        ],
-      );
-      if (!choice) {
-        el.value = prev;
-        return;
-      }
-      if (choice === "export" && !(await exportBackup())) {
-        // 没导出成功就先不切：真要切，再选一次后端走「直接切换」
-        el.value = prev;
-        return;
-      }
-    }
-  }
   if (fk.startsWith("ErisPulse.server.")) {
     const ok = await confirm2(
       t("fw_server_warn_title"),
@@ -1026,19 +700,8 @@ export async function saveFwConfig(el) {
   if (d && d.success) {
     toast(t("config_saved"), "ok");
     if (el.dataset.prev !== undefined) el.dataset.prev = String(v);
-    // 存储后端切换：重渲染出对应后端卡片；mysql/postgres 缺驱动时主动询问安装，
-    // 重启引导由 fwAfterBackendSwitch 在驱动询问后串联
-    if (fk === "ErisPulse.storage.backend") {
-      if (v === "mysql" || v === "postgres") fwAfterBackendSwitch(v);
-      else {
-        loadFrameworkConfig();
-        fwPromptRestart();
-      }
-    } else if (fwNeedsRestart(fk)) {
-      fwPromptRestart();
-    }
+    if (fwNeedsRestart(fk)) fwPromptRestart();
   } else {
-    if (fk === "ErisPulse.storage.backend") el.value = el.dataset.prev || el.value;
     toast(t("save_failed") + ": " + (d?.error || t("unknown_error")), "er");
   }
 }

@@ -43,6 +43,8 @@ export function switchConfigTab(tab, btn) {
   var loaders = {
     "cfg-editor": loadConfig,
     "cfg-framework": loadFrameworkConfig,
+    "cfg-drivers": loadDriverConfig,
+    "cfg-cli": loadCliCommands,
   };
   switchMergeTab(tab, btn, loaders[tab]);
 }

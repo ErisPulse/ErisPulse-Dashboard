@@ -135,6 +135,36 @@ except ImportError:
     CLI_COMMANDS_ENTRY_POINT_GROUP = "erispulse.cli.commands"
 
 # ==============================================================================
+# 驱动类目与存储驱动安装元数据
+#
+# 使用位置: Core/ApiDrivers.py（类目分组 / 缺驱动安装询问）、
+#           static/js/pages/drivers.js（类目子 tab 与安装引导）
+# 契约: 类目清单 = SDK DriverRegistry.categories() ∪ RESERVED_DRIVER_CATEGORIES；
+#       storage 类目恒在。修改影响: 驱动 tab 的类目集合与安装提示包名。
+# ==============================================================================
+
+# 预留类目：SDK 注册表出现对应驱动后自动启用表单，无需改前端
+RESERVED_DRIVER_CATEGORIES = ("client", "server")
+
+# 类目展示顺序（未列出的类目按名称排序附后）
+DRIVER_CATEGORY_ORDER = ("storage", "client", "server")
+
+# 旧 SDK 兼容基线：backend 选择器恒提供内置三后端（未注册时走缺驱动安装询问）
+STORAGE_LEGACY_BACKENDS = ("sqlite", "mysql", "postgres")
+
+# 后端未注册时询问安装的驱动包：SDK 2.13+ 官方独立驱动包
+STORAGE_DRIVER_PACKAGES = {
+    "mysql": ["ErisPulse-Storage-MySQL"],
+    "postgres": ["ErisPulse-Storage-Postgres"],
+}
+
+# 旧 SDK（内置 mysql/postgres 后端）缺驱动时安装的可选依赖
+STORAGE_DRIVER_PACKAGES_LEGACY = {
+    "mysql": ["aiomysql", "cryptography"],
+    "postgres": ["asyncpg"],
+}
+
+# ==============================================================================
 # 文件管理安全限制
 #
 # 使用位置: Core.py 文件管理 API（_is_sensitive_file / read / upload）

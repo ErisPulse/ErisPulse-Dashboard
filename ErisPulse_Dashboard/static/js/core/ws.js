@@ -169,6 +169,12 @@ export function wsConnect() {
             loadPackages(true);
             loadStore(true);
             checkPkgUpdateBadge(true);
+            // 驱动/CLI 包安装成功：按类型弹配置引导（模块/适配器走 module_changed）
+            if (typeof queuePkgInstallGuide === "function") {
+              queuePkgInstallGuide(
+                m.packages && m.packages.length ? m.packages : [pkg],
+              );
+            }
           }
         } else if (m.status === "error") {
           _installTaskIds.delete(m.task_id);

@@ -29,7 +29,7 @@ ErisPulse Dashboard is the official web admin panel for the ErisPulse framework.
 - **Topology graph** — ownership links between modules, adapters, bots and their resources & scopes (2.8.0+)
 - <img src="ErisPulse_Dashboard/static/res/emote/gift-static.webp" width="16" height="16" alt="" /> **Modules & packages** — enable or reload modules and adapters, install from the plugin store, manage pip packages and whl uploads
 - <img src="ErisPulse_Dashboard/static/res/emote/question-static.webp" width="16" height="16" alt="" /> **Access control & commands** — masters, three-axis scopes (module / identity / outbound), command ACLs and argument overrides (2.8.0+)
-- **Config & storage** — edit framework config, KV data and tables at runtime
+- **Config & storage** — edit framework config, driver settings by category, the CLI command list, KV data and tables at runtime
 - **Files & logs** — edit and preview files in the browser; live logs, lifecycle events and audit records
 - **Clusters & appearance** — multi-node management and remote restart; English / 简体中文 / 繁體中文 / 日本語 / Русский with dark, light and OLED themes
 

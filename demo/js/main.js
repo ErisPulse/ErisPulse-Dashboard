@@ -42,6 +42,8 @@ import * as m_pages_packages from "./pages/packages.js";
 import * as m_pages_config from "./pages/config.js";
 import * as m_pages_component_config from "./pages/component-config.js";
 import * as m_pages_framework from "./pages/framework.js";
+import * as m_pages_drivers from "./pages/drivers.js";
+import * as m_pages_cli_commands from "./pages/cli-commands.js";
 import * as m_pages_logs from "./pages/logs.js";
 import * as m_pages_about from "./pages/about.js";
 import * as m_pages_api_routes from "./pages/api-routes.js";
@@ -92,6 +94,8 @@ const __namespaces = [
   m_pages_config,
   m_pages_component_config,
   m_pages_framework,
+  m_pages_drivers,
+  m_pages_cli_commands,
   m_pages_logs,
   m_pages_about,
   m_pages_api_routes,
