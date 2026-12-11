@@ -885,6 +885,7 @@
     fb_error_network: "网络错误（无响应）",
     palette_group_sessions: "会话",
     cfg_search_ph: "筛选字段",
+    cfg_filter_empty: "无匹配字段，换个关键词试试",
     today: "今天",
     yesterday: "昨天",
     transcript_tab_msgs: "消息",

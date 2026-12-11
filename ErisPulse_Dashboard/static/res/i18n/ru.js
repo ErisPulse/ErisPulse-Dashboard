@@ -874,6 +874,7 @@
     fb_error_network: "Сетевая ошибка (нет ответа)",
     palette_group_sessions: "Сессии",
     cfg_search_ph: "Фильтр полей",
+    cfg_filter_empty: "Нет подходящих полей. Попробуйте другой запрос.",
     today: "Сегодня",
     yesterday: "Вчера",
     transcript_tab_msgs: "Сообщения",
