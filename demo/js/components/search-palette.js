@@ -342,9 +342,9 @@ function _paletteEnsureStorePkgs() {
   api("/api/store/remote").then(function (d) {
     var pkgs = d && d.packages;
     if (!pkgs) return;
-    var names = []
-      .concat(Object.keys(pkgs.modules || {}), Object.keys(pkgs.adapters || {}))
-      .sort();
+    var names = STORE_KINDS.reduce(function (acc, kind) {
+      return acc.concat(Object.keys(pkgs[kind] || {}));
+    }, []).sort();
     window._paletteStorePkgs = names;
     if (_paletteOpen) renderPalette(document.getElementById("paletteInput").value);
   });

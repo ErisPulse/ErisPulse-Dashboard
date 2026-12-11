@@ -12,9 +12,18 @@ from ErisPulse.Core import client
 from ErisPulse.Core.Bases.errors import ClientError
 from ErisPulse.finders import AdapterFinder, ModuleFinder
 
+from .Constants import (
+    CLI_COMMANDS_ENTRY_POINT_GROUP,
+    DRIVER_ENTRY_POINT_PREFIX,
+    PACKAGE_CONTAINERS,
+    PACKAGE_TYPE_BY_CONTAINER,
+    PACKAGE_TYPES,
+    STORAGE_LEGACY_ENTRY_POINT_GROUP,
+)
+
 REMOTE_SOURCES = [
     "https://erisdev.com/packages.json",
-    "https://raw.githubusercontent.com/ErisPulse/ErisPulse/main/packages.json",
+    "https://raw.githubusercontent.com/ErisPulse/ErisPulse-ModuleRepo/2x/packages.json",
 ]
 
 CACHE_EXPIRY = 3600
@@ -434,13 +443,13 @@ class DashboardPackageManager:
         ):
             return self._remote_cache
 
-        result = {"modules": {}, "adapters": {}}
+        result = {container: {} for container in PACKAGE_CONTAINERS.values()}
         for url in REMOTE_SOURCES:
             try:
                 data = await self._fetch_json(url)
-                if data and ("modules" in data or "adapters" in data):
-                    result["modules"].update(data.get("modules", {}))
-                    result["adapters"].update(data.get("adapters", {}))
+                if data and any(c in data for c in PACKAGE_CONTAINERS.values()):
+                    for container in PACKAGE_CONTAINERS.values():
+                        result[container].update(data.get(container, {}))
                     break
             except Exception:
                 continue
@@ -495,12 +504,55 @@ class DashboardPackageManager:
                     "type": "adapter",
                 }
 
+        # driver / cli 经入口点组发现：erispulse.driver.<category>（含旧存储组）
+        # 与 erispulse.cli.commands；同一发行包多个入口点按发行名去重
+        driver_pkgs: dict[str, dict] = {}
+        cli_pkgs: dict[str, dict] = {}
+        try:
+            eps = importlib.metadata.entry_points()
+            select = getattr(eps, "select", None)
+            flat = select() if callable(select) else [
+                ep for group_eps in eps.values() for ep in group_eps
+            ]
+            for ep in flat:
+                group = getattr(ep, "group", "") or ""
+                if group.startswith(DRIVER_ENTRY_POINT_PREFIX + ".") or (
+                    group == STORAGE_LEGACY_ENTRY_POINT_GROUP
+                ):
+                    bucket, ptype = driver_pkgs, "driver"
+                elif group == CLI_COMMANDS_ENTRY_POINT_GROUP:
+                    bucket, ptype = cli_pkgs, "cli"
+                else:
+                    continue
+                dist = getattr(ep, "dist", None)
+                if not dist:
+                    continue
+                pkg_name = dist.name
+                bucket[pkg_name] = {
+                    "name": ep.name,
+                    "package": pkg_name,
+                    "version": dist.version,
+                    "summary": dist.metadata.get("Summary", ""),
+                    "type": ptype,
+                }
+        except Exception:
+            pass
+
+        typed_pkgs = {
+            "module": module_pkgs,
+            "adapter": adapter_pkgs,
+            "driver": driver_pkgs,
+            "cli": cli_pkgs,
+        }
         erispulse_pkgs = {}
-        for key in set(list(module_pkgs.keys()) + list(adapter_pkgs.keys())):
-            info = module_pkgs.get(key) or adapter_pkgs.get(key)
+        all_keys = set()
+        for bucket in typed_pkgs.values():
+            all_keys.update(bucket.keys())
+        for key in all_keys:
+            types = [t for t in PACKAGE_TYPES if key in typed_pkgs[t]]
+            info = typed_pkgs[types[0]][key]
             combined = dict(info)
-            if key in module_pkgs and key in adapter_pkgs:
-                combined["type"] = "module+adapter"
+            combined["type"] = "+".join(types)
             erispulse_pkgs[key] = combined
 
         all_pkgs = {}
@@ -521,14 +573,15 @@ class DashboardPackageManager:
                 version = dist.metadata["Version"]
                 summary = dist.metadata.get("Summary", "")
                 if name in erispulse_pkgs:
+                    types = erispulse_pkgs[name]["type"].split("+")
                     all_pkgs[name] = {
                         "name": name,
                         "version": version,
                         "summary": summary,
-                        "is_module": erispulse_pkgs[name]["type"]
-                        in ("module", "module+adapter"),
-                        "is_adapter": erispulse_pkgs[name]["type"]
-                        in ("adapter", "module+adapter"),
+                        "is_module": "module" in types,
+                        "is_adapter": "adapter" in types,
+                        "is_driver": "driver" in types,
+                        "is_cli": "cli" in types,
                         "ep_names": erispulse_pkgs[name].get("name", ""),
                     }
                 else:
@@ -538,6 +591,8 @@ class DashboardPackageManager:
                         "summary": summary,
                         "is_module": False,
                         "is_adapter": False,
+                        "is_driver": False,
+                        "is_cli": False,
                         "ep_names": "",
                     }
         except Exception:
@@ -548,6 +603,8 @@ class DashboardPackageManager:
             key=lambda p: (
                 not p["is_module"],
                 not p["is_adapter"],
+                not p["is_driver"],
+                not p["is_cli"],
                 (p["name"] or "").lower(),
             ),
         )
@@ -578,13 +635,20 @@ class DashboardPackageManager:
 
         installed = await asyncio.to_thread(self.get_installed_packages, force)
         packages = installed.get("packages", [])
-        erispulse_pkgs = [p for p in packages if p["is_module"] or p["is_adapter"]]
+        erispulse_pkgs = [
+            p
+            for p in packages
+            if p["is_module"]
+            or p["is_adapter"]
+            or p.get("is_driver")
+            or p.get("is_cli")
+        ]
 
         updates = []
 
         remote = await self.get_remote_packages(force)
         remote_index = {}
-        for pkg_type in ("modules", "adapters"):
+        for pkg_type in PACKAGE_CONTAINERS.values():
             for name, info in remote.get(pkg_type, {}).items():
                 pkg_name = info.get("package", "")
                 if pkg_name:
@@ -693,11 +757,11 @@ class DashboardPackageManager:
 
         remote = self._remote_cache or {}
         registry_info = None
-        for pkg_type in ("modules", "adapters"):
+        for pkg_type in PACKAGE_CONTAINERS.values():
             for name, info in remote.get(pkg_type, {}).items():
                 if info.get("package", "").lower() == package_name.lower():
                     registry_info = info
-                    registry_info["registry_type"] = pkg_type.rstrip("s")
+                    registry_info["registry_type"] = PACKAGE_TYPE_BY_CONTAINER[pkg_type]
                     break
             if registry_info:
                 break
