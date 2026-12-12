@@ -437,8 +437,8 @@ code.ws-insp-val {
 /* 毛玻璃承载层（壁纸 + 磨砂/雾感时由 base.css 给 backdrop-filter）：
    侧边栏内部是滚动容器，blur 若直接挂在 .sidebar 上，滚动时会留下横向
    残影（"鬼影"条带）。伪元素自成一层，滚动内容不参与 blur 重绘。
-   它是 .sidebar 的第一个子项、语义上在内容之下，无需给内容加 z-index
-   （否则会给节点选择器新建层叠上下文，压住它的下拉面板）。 */
+   它是 .sidebar 的第一个子项、语义上在内容之下；内容层统一抬到 z-index 1，
+   节点选择器再抬到 2，保证下拉面板不被导航层压住。 */
 .sidebar::before {
     content: "";
     position: absolute;
@@ -452,6 +452,12 @@ code.ws-insp-val {
 .sidebar > * {
     position: relative;
     z-index: 1;
+}
+
+/* 节点下拉是绝对定位浮层：同级 z-index 时后绘制的 .sidebar-nav 会压住
+   下拉面板并接管点击，节点选择器需单独抬高 */
+.sidebar > .node-selector {
+    z-index: 2;
 }
 
 .sidebar.compact {
