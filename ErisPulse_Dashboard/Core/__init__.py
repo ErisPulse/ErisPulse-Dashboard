@@ -67,6 +67,8 @@ class Main(
     系统状态（StatusMixin）、路由注册（RoutesMixin）及各 API 域（Api*Mixin）。
     """
 
+    min_sdk_version = "2.10.0"
+
 
 __all__ = [
     "Main",
