@@ -45,7 +45,7 @@
 ## 协议与兼容
 - 29. 模块经入口点组 `erispulse.module` 注册：`Dashboard = ErisPulse_Dashboard:Main`；注册名 Dashboard 即 `sdk.module.get()` 参数
 - 30. 已发布的 `/Dashboard/api/*` 路由契约与 token 校验语义不得破坏；商店数据源顺序为 erisdev.com/packages.json（官网代理）主 + ModuleRepo 2x raw 兜底，四容器 modules/adapters/drivers/clis 与 ModuleRepo 一致，不得删除或降级官网代理
-- 31. 框架为软依赖：运行时版本检测，用到新 API 时注明最低版本；旧 ErisPulse 兼容优先
+- 31. 框架为软依赖：运行时版本检测；类属性须声明 `min_sdk_version`，地板按实际使用的 SDK API 推断；旧 ErisPulse 兼容优先
 
 ## 文档与发布
 - 32. 版本号三处一致：pyproject.toml、包内 `__version__`、CHANGELOG；用户可感知变更更新 CHANGELOG.md（净差异，不记过程）
