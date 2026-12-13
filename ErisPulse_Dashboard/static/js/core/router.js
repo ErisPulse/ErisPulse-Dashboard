@@ -167,33 +167,58 @@ export function go(name, el, opts) {
   };
   // 首次进入：先铺骨架条，加载完成后由内容替换
   var skel = page && !page.dataset.loaded ? showPageSkeleton(page) : null;
-  var settle = function () {
-    hidePageSkeleton(skel);
-    if (page) page.dataset.loaded = "1";
+  var finished = false;
+  var finish = function (ok) {
+    // 骨架随加载结束移除：失败/超时同样收起，避免与内容叠显
+    if (skel) {
+      hidePageSkeleton(skel);
+      skel = null;
+    }
+    if (ok && page) page.dataset.loaded = "1";
+    if (finished) return;
+    finished = true;
+    if (strip) {
+      strip.classList.add("hide");
+      setTimeout(function () { strip.remove(); }, 350);
+    }
   };
+  // 兜底：加载挂起超过 8 秒也撤掉骨架，页面保持可操作
+  var guard = setTimeout(function () { finish(false); }, 8000);
 
   if (loaders[name]) {
+    var ok = true;
     var result = loaders[name]();
-    Promise.resolve(result).then(function () {
-      return minDelay;
-    }).then(function () {
-      settle();
-      if (strip) { strip.classList.add("hide"); setTimeout(function () { strip.remove(); }, 350); }
-    });
-  } else if (_moduleViewLoaders && _moduleViewLoaders[name]) {
-    var result2 = _runModuleViewLoader(name);
-    Promise.resolve(result2 || minDelay)
+    Promise.resolve(result)
+      .catch(function (err) {
+        ok = false;
+        console.error("[router] " + name + " 页面加载失败", err);
+      })
       .then(function () {
         return minDelay;
       })
       .then(function () {
-        settle();
-        if (strip) { strip.classList.add("hide"); setTimeout(function () { strip.remove(); }, 350); }
+        clearTimeout(guard);
+        finish(ok);
+      });
+  } else if (_moduleViewLoaders && _moduleViewLoaders[name]) {
+    var ok2 = true;
+    var result2 = _runModuleViewLoader(name);
+    Promise.resolve(result2 || minDelay)
+      .catch(function (err) {
+        ok2 = false;
+        console.error("[router] " + name + " 页面加载失败", err);
+      })
+      .then(function () {
+        return minDelay;
+      })
+      .then(function () {
+        clearTimeout(guard);
+        finish(ok2);
       });
   } else {
     minDelay.then(function () {
-      settle();
-      if (strip) { strip.classList.add("hide"); setTimeout(function () { strip.remove(); }, 350); }
+      clearTimeout(guard);
+      finish(true);
     });
   }
 
@@ -246,6 +271,10 @@ export function showPageSkeleton(pageOrId) {
   if (!page || page.dataset.loaded) return null;
   var body = page.querySelector(":scope > .page-body");
   if (!body) return null;
+  // 上次加载中断（异常/超时）可能留下未移除的骨架，先清理再铺新骨架
+  body.querySelectorAll(":scope > .page-skeleton").forEach(function (el) {
+    el.remove();
+  });
   var skel = document.createElement("div");
   skel.className = "page-skeleton";
   skel.innerHTML =

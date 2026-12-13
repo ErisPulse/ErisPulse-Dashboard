@@ -608,7 +608,7 @@ check("设置导航分组", (dashSrc.match(/settings-nav-group/g) || []).length 
 check("路由分组计数改文字", routesSrc.includes("route-stat") && !routesSrc.includes("exportRouteGroupMd"));
 check("命令转换接入候选弹窗", /export function pickCmdTransform\b/.test(permSrc) && dashSrc.includes('onclick="pickCmdTransform()"'));
 check("模块页扁平面板列表", fs.readFileSync(path.join(staticJs, "..", "css", "modules.css"), "utf8").includes("扁平面板：整块一个圆角容器"));
-check("页面骨架覆盖不占布局", fs.readFileSync(path.join(staticJs, "..", "css", "layout.css"), "utf8").includes("绝对覆盖在内容顶部"));
+check("页面骨架覆盖不占布局", /\.page-skeleton\s*\{[^}]*position:\s*absolute/.test(fs.readFileSync(path.join(staticJs, "..", "css", "layout.css"), "utf8")));
 
 // 设置页归类：条目回到真实分类
 const secPane = (id) => {

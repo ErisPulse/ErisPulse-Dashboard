@@ -1068,10 +1068,12 @@ code.ws-insp-val {
     padding-top: var(--page-gy);
 }
 
-/* 首次加载骨架：绝对覆盖在内容顶部，不占文档流（移除时页面不抽动） */
+/* 首次加载骨架：绝对覆盖整个内容视口，不占文档流（移除时页面不抽动）。
+   表面使用不透明底色，加载期间完全盖住内容，不与页面内容叠显 */
 .page-skeleton {
     position: absolute;
     top: 0;
+    bottom: 0;
     left: var(--page-gx);
     right: var(--page-gx);
     z-index: 2;
@@ -1079,8 +1081,8 @@ code.ws-insp-val {
     flex-direction: column;
     gap: 12px;
     padding: 4px 0 20px;
-    background: var(--bg-p);
-    pointer-events: none;
+    background: var(--bg-p-o, var(--bg-p));
+    pointer-events: auto;
 }
 
 .page-skeleton-row {
