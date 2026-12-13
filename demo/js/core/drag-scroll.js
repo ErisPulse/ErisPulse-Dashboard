@@ -25,8 +25,28 @@ var _DRAG_IGNORE = [
   ".fw-notes-callout",
   ".fw-notes-group-body",
 ].join(",");
-var _DRAG_SCROLLER = ".page, .sidebar-nav, .modal-box";
 var _THRESHOLD = 6; // px，超过才视为拖拽（过滤点击抖动）
+
+// 逐级向上找最近的可滚动祖先：.page 外壳是 overflow:hidden，实际滚动在
+// .page-body；弹层里还有列表/表格等嵌套滚动区。固定选择器会在页面结构
+// 调整后失配（如 2.10 的滚动容器迁移），这里按实际溢出状态解析。
+function _nearestScroller(el) {
+  while (el && el.nodeType === 1) {
+    var cs = getComputedStyle(el);
+    if (
+      (cs.overflowY === "auto" || cs.overflowY === "scroll") &&
+      el.scrollHeight > el.clientHeight + 1
+    )
+      return el;
+    if (
+      (cs.overflowX === "auto" || cs.overflowX === "scroll") &&
+      el.scrollWidth > el.clientWidth + 1
+    )
+      return el;
+    el = el.parentElement;
+  }
+  return null;
+}
 
 var _dragging = false;
 var _startX = 0;
@@ -67,9 +87,7 @@ function _onDown(e) {
   if (e.pointerType !== "mouse" || e.button !== 0) return;
   if (!_enabled()) return;
   if (e.target.closest && e.target.closest(_DRAG_IGNORE)) return;
-  var scroller = e.target.closest
-    ? e.target.closest(_DRAG_SCROLLER)
-    : null;
+  var scroller = _nearestScroller(e.target);
   if (!scroller) return;
   _scroller = scroller;
   _dragging = true;
