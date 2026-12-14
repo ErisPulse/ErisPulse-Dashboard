@@ -391,6 +391,29 @@ export async function addFwField() {
   }
 }
 
+const _FW_SCOPE_TREE_KEYS = [
+  "scope.platforms",
+  "scope.bots",
+  "scope.sessions",
+  "scope.identity",
+  "scope.actions",
+];
+
+function _countScopeLeaves(node) {
+  var keys = Object.keys(node || {});
+  if (!keys.length) return 0;
+  var children = 0;
+  var hasChild = false;
+  keys.forEach(function (k) {
+    var v = node[k];
+    if (v && typeof v === "object" && !Array.isArray(v)) {
+      hasChild = true;
+      children += _countScopeLeaves(v);
+    }
+  });
+  return hasChild ? children : 1;
+}
+
 export function flattenFwSections(obj, prefix) {
   prefix = prefix || "";
   var knownKeys = _buildFwKnownKeys();
@@ -398,6 +421,15 @@ export function flattenFwSections(obj, prefix) {
   for (const [k, v] of Object.entries(obj)) {
     if (k === "ErisPulse") continue;
     const key = prefix ? prefix + "." + k : k;
+    if (
+      v !== null &&
+      typeof v === "object" &&
+      !Array.isArray(v) &&
+      _FW_SCOPE_TREE_KEYS.indexOf(key) !== -1
+    ) {
+      sections.push({ key, scopeTree: v });
+      continue;
+    }
     if (v !== null && typeof v === "object" && !Array.isArray(v)) {
       const allLeaf = Object.values(v).every(
         (x) => x === null || typeof x !== "object" || Array.isArray(x),
@@ -449,9 +481,21 @@ export function renderFwSection(s) {
         _fwRenderOpts(),
       )
     : "";
-  // 空表（如 scope.platforms/bots/sessions 等默认 {}）：渲染空状态 + 去添加入口，
+  // 作用域动态子树：只给绑定计数与入口，不逐字段展开（避免未知字段噪声）
   var body;
-  if (!rows) {
+  if (s.scopeTree) {
+    var scopeCount = _countScopeLeaves(s.scopeTree);
+    body =
+      '<div class="fw-section-empty"><span>' +
+      esc(
+        scopeCount > 0
+          ? t("fw_scope_bindings").replace("{n}", scopeCount)
+          : t("fw_scope_empty"),
+      ) +
+      '</span><button class="btn btn-secondary btn-sm" onclick="goScopeAdd()">' +
+      esc(t("fw_scope_go_add")) +
+      "</button></div>";
+  } else if (!rows) {
     var isScopeTable = s.key.indexOf("scope.") === 0;
     if (isScopeTable) {
       body =
