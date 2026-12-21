@@ -20,6 +20,7 @@ from .Constants import (
     PACKAGE_TYPES,
     STORAGE_LEGACY_ENTRY_POINT_GROUP,
 )
+from .Helpers import _CoreHelpers
 
 REMOTE_SOURCES = [
     "https://erisdev.com/packages.json",
@@ -727,7 +728,9 @@ class DashboardPackageManager:
             pv1, pv2 = vp(v1), vp(v2)
             return (pv1 > pv2) - (pv1 < pv2)
         except Exception:
-            return (v1 > v2) - (v1 < v2)
+            k1 = _CoreHelpers._pep440_sort_key(v1)
+            k2 = _CoreHelpers._pep440_sort_key(v2)
+            return (k1 > k2) - (k1 < k2)
 
     async def get_store_data(self, force: bool = False) -> dict:
         remote = await self.get_remote_packages(force)

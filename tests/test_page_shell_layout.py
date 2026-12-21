@@ -74,6 +74,19 @@ class TestPageShellGutter:
         router = (STATIC / "js" / "core" / "router.js").read_text(encoding="utf-8")
         assert 'pageEl.classList.add("page-no-title")' in router
 
+    def test_page_skeleton_hides_content_while_loading(self):
+        """骨架显示期间页内内容必须隐藏：页内浮层 z-index 可高于骨架，仅靠覆盖会叠显。"""
+        plain = re.sub(r"/\*.*?\*/", "", (CSS / "layout.css").read_text(encoding="utf-8"), flags=re.S)
+        block = re.search(
+            r"\.page > \.page-body\.has-skeleton > :not\(\.page-skeleton\)\s*\{([^}]*)\}", plain
+        ).group(1)
+        assert "visibility: hidden" in block
+        skel = re.search(r"\.page-skeleton\s*\{([^}]*)\}", plain).group(1)
+        assert "background: transparent" in skel
+        router = (STATIC / "js" / "core" / "router.js").read_text(encoding="utf-8")
+        assert 'body.classList.add("has-skeleton")' in router
+        assert 'body.classList.remove("has-skeleton")' in router
+
     def test_every_page_is_wrapped_at_boot(self):
         """默认首页在 HTML 里就带 active，不经过 go()——启动时必须统一包 .page-body。
 
