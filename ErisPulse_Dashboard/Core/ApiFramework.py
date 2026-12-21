@@ -199,8 +199,6 @@ class ApiFrameworkMixin:
         )
 
     async def _fetch_pypi_versions(self, package: str, pre: bool = False) -> list[str]:
-        import re
-
         try:
             url = f"https://pypi.org/pypi/{package}/json"
             self.logger.debug(f"Fetching PyPI versions from: {url}")
@@ -218,7 +216,7 @@ class ApiFrameworkMixin:
         for ver, files in releases.items():
             if not files:
                 continue
-            if not pre and re.search(r"(a|alpha|b|beta|rc|dev|preview)", ver, re.I):
+            if not pre and _CoreHelpers._is_pep440_prerelease(ver):
                 continue
             all_versions.append(ver)
         all_versions.sort(key=_CoreHelpers._pep440_sort_key, reverse=True)

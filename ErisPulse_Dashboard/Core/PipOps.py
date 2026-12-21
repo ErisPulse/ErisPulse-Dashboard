@@ -8,6 +8,8 @@ import subprocess
 import threading
 import time
 
+from .Helpers import _CoreHelpers
+
 
 
 class PipOpsMixin:
@@ -114,6 +116,9 @@ class PipOpsMixin:
         统一改写为规范形式（2.12.1.dev1）；pip/uv 与 METADATA 比对版本时
         按 PEP 440 等价处理，文件名规范化不影响安装。
         """
+        canonical = _CoreHelpers._canonicalize_pep440(version)
+        if canonical is not None:
+            return canonical
         mapping = {"alpha": "a", "beta": "b", "c": "rc", "pre": "rc", "preview": "rc"}
 
         def repl(match):
@@ -615,13 +620,10 @@ class PipOpsMixin:
             cmd.extend(["--index-url", index_url])
         if any(p.split("==", 1)[0].strip().lower() == "erispulse" and "==" not in p for p in packages):
             try:
-                import re as _re
-
                 from importlib.metadata import version as _pkg_version
 
                 _cur = _pkg_version("ErisPulse") or ""
-                # PEP 440 预发布段：dev/a/b/rc/pre 后跟数字或直接后缀
-                if _re.search(r"(\.dev\d+|\.a\d+|\.b\d+|\.rc\d+|[ab]\d+|rc\d+)\s*$", _cur, _re.I):
+                if _CoreHelpers._is_pep440_prerelease(_cur):
                     cmd.append("--pre")
             except Exception:
                 pass

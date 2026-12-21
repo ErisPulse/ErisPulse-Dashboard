@@ -1069,7 +1069,12 @@ code.ws-insp-val {
 }
 
 /* 首次加载骨架：绝对覆盖整个内容视口，不占文档流（移除时页面不抽动）。
-   表面使用不透明底色，加载期间完全盖住内容，不与页面内容叠显 */
+   显示期间隐藏页内内容——页内浮层（如拓扑画布浮卡）的 z-index 可能高于骨架，
+   仅靠覆盖层无法阻止叠显；骨架表面保持透明，背景图模式下透出壁纸 */
+.page > .page-body.has-skeleton > :not(.page-skeleton) {
+    visibility: hidden;
+}
+
 .page-skeleton {
     position: absolute;
     top: 0;
@@ -1081,7 +1086,7 @@ code.ws-insp-val {
     flex-direction: column;
     gap: 12px;
     padding: 4px 0 20px;
-    background: var(--bg-p-o, var(--bg-p));
+    background: transparent;
     pointer-events: auto;
 }
 

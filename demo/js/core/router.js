@@ -288,14 +288,22 @@ export function showPageSkeleton(pageOrId) {
     '<div class="skeleton page-skeleton-bar" style="width:56%"></div>' +
     '<div class="skeleton page-skeleton-bar" style="width:64%"></div>';
   body.insertBefore(skel, body.firstChild);
+  body.classList.add("has-skeleton");
   return skel;
 }
 
 export function hidePageSkeleton(skel, pageOrId) {
+  var body = skel && skel.parentNode;
   if (skel && skel.parentNode) skel.parentNode.removeChild(skel);
   var page =
     typeof pageOrId === "string" ? document.getElementById(pageOrId) : pageOrId;
   if (page) page.dataset.loaded = "1";
+  if (!body || !body.classList || !body.classList.contains("page-body")) {
+    body = page ? page.querySelector(":scope > .page-body") : null;
+  }
+  if (body && !body.querySelector(":scope > .page-skeleton")) {
+    body.classList.remove("has-skeleton");
+  }
 }
 
 // 启动时给所有 .page 包上 .page-body（幂等）。HTML 自带 active 的默认首页不经过 go()。

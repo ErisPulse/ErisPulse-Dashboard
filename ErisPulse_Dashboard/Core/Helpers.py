@@ -1,5 +1,6 @@
 """无状态工具与模块级常量（供 Core 包各分区共用）"""
 
+import re
 import threading
 
 # 前端语言键 -> 框架 i18n 语言码（框架仅支持 5 语言并按就近原则映射）
@@ -14,45 +15,150 @@ VIEW_LANG_KEY_TO_I18N = {
 # 解析模块视窗 i18n 引用时，需临时切换框架语言，全程加锁保证线程安全
 _VIEW_I18N_LOCK = threading.RLock()
 
+# PEP 440：[N!]N(.N)*[{a|b|rc}N][.postN][.devN][+local]
+# 兼容连字符/下划线分隔与 alpha/beta/pre/preview/rev/r 别名、隐式 post（1.0-1）
+_PEP440_RE = re.compile(
+    r"""^\s*v?
+    (?:(?P<epoch>\d+)!)?
+    (?P<release>\d+(?:\.\d+)*)
+    (?:[-_.]?(?P<pre_l>alpha|beta|preview|pre|a|b|c|rc)[-_.]?(?P<pre_n>\d+)?)?
+    (?:[-_.]?(?P<post_l>post|rev|r)[-_.]?(?P<post_n>\d+)?|-(?P<post_implicit>\d+))?
+    (?:[-_.]?(?P<dev_l>dev)[-_.]?(?P<dev_n>\d+)?)?
+    (?:\+(?P<local>[a-z0-9]+(?:[-_.][a-z0-9]+)*))?
+    \s*$
+    """,
+    re.IGNORECASE | re.VERBOSE,
+)
+
 
 class _CoreHelpers:
     """无状态工具函数集合（不依赖实例，供 Main 各分区调用）"""
 
     @staticmethod
-    def _pep440_sort_key(v: str) -> tuple:
-        """
-        生成 PEP-440 感知的版本排序键（正式版 > rc > beta > alpha > dev）。
+    def _parse_pep440(v):
+        """按 PEP 440 解析版本串；无法解析返回 None"""
+        if v is None:
+            return None
+        m = _PEP440_RE.match(str(v))
+        if not m:
+            return None
+        release_raw = [int(x) for x in m.group("release").split(".")]
+        release = list(release_raw)
+        while release and release[-1] == 0:
+            release.pop()
+        pre = None
+        pre_l = m.group("pre_l")
+        if pre_l is not None:
+            rank = {
+                "a": 0,
+                "alpha": 0,
+                "b": 1,
+                "beta": 1,
+                "c": 2,
+                "rc": 2,
+                "pre": 2,
+                "preview": 2,
+            }[pre_l.lower()]
+            pre = (rank, int(m.group("pre_n") or 0))
+        if m.group("post_l") is not None:
+            post = int(m.group("post_n") or 0)
+        elif m.group("post_implicit") is not None:
+            post = int(m.group("post_implicit"))
+        else:
+            post = None
+        dev = int(m.group("dev_n") or 0) if m.group("dev_l") is not None else None
+        local = m.group("local")
+        return {
+            "epoch": int(m.group("epoch") or 0),
+            "release": tuple(release),
+            "release_raw": tuple(release_raw),
+            "pre": pre,
+            "post": post,
+            "dev": dev,
+            "local": local.lower() if local else None,
+        }
 
-        与 packaging.version 行为一致，但容错：无法解析的字符串不会抛异常，
-        避免单个异常版本导致整体回退到字典序。
+    @classmethod
+    def _canonicalize_pep440(cls, v: str):
+        """规范化版本号为 PEP 440 标准形式（如 1.0-1 → 1.0.post1）；无法解析返回 None"""
+        parsed = cls._parse_pep440(v)
+        if parsed is None:
+            return None
+        out = ""
+        if parsed["epoch"]:
+            out += f"{parsed['epoch']}!"
+        out += ".".join(str(x) for x in parsed["release_raw"])
+        pre = parsed["pre"]
+        if pre is not None:
+            out += ("a", "b", "rc")[pre[0]] + str(pre[1])
+        if parsed["post"] is not None:
+            out += f".post{parsed['post']}"
+        if parsed["dev"] is not None:
+            out += f".dev{parsed['dev']}"
+        if parsed["local"] is not None:
+            segs = [
+                str(int(seg)) if seg.isdigit() else seg
+                for seg in re.split(r"[-_.]", parsed["local"])
+            ]
+            out += "+" + ".".join(segs)
+        return out
+
+    @classmethod
+    def _pep440_sort_key(cls, v: str) -> tuple:
+        """
+        生成 PEP-440 感知的版本排序键（epoch > release > pre > post > dev > local）。
+
+        与 packaging.version.Version 行为一致，但容错：无法解析的字符串不会抛异常，
+        排在有解析结果的版本之前，避免单个异常版本导致整体排序失效。
 
         :param v: str 版本字符串
-        :return: tuple 排序键 (数字段列表, 预发布等级, 预发布序号, 原串)
+        :return: tuple 排序键
         """
-        import re
-
-        s = str(v).lstrip("vV").lower()
-        m = re.match(
-            r"^(\d+(?:\.\d+)*)(?:[-.]?(dev|a|alpha|b|beta|c|rc|pre|post)(?:[-.]?(\d+))?)?",
-            s,
+        parsed = cls._parse_pep440(v)
+        if parsed is None:
+            return (0, str(v))
+        pre = parsed["pre"]
+        post = parsed["post"]
+        dev = parsed["dev"]
+        if pre is None and post is None and dev is not None:
+            pre_key = (-1, 0, 0)
+        elif pre is None:
+            pre_key = (1, 0, 0)
+        else:
+            pre_key = (0, pre[0], pre[1])
+        post_key = -1 if post is None else post
+        dev_key = (1, 0) if dev is None else (0, dev)
+        local = parsed["local"]
+        if local is None:
+            local_key = ()
+        else:
+            local_key = tuple(
+                (1, int(seg)) if seg.isdigit() else (0, seg)
+                for seg in re.split(r"[-_.]", local)
+            )
+        return (
+            1,
+            parsed["epoch"],
+            parsed["release"],
+            pre_key,
+            post_key,
+            dev_key,
+            local_key,
         )
-        if not m:
-            return ([], 0, 0, s)
-        nums = [int(x) for x in m.group(1).split(".")]
-        tag = m.group(2)
-        pnum = int(m.group(3) or 0) if m.group(3) else 0
-        rank = {
-            "dev": 0,
-            "a": 1,
-            "alpha": 1,
-            "b": 2,
-            "beta": 2,
-            "c": 3,
-            "rc": 3,
-            "pre": 3,
-            "post": 5,
-        }.get(tag, 4)
-        return (nums, rank, pnum, s)
+
+    @classmethod
+    def _is_pep440_prerelease(cls, v: str) -> bool:
+        """PEP 440 预发布判定（含 dev/pre；post 正式版不属于预发布）"""
+        parsed = cls._parse_pep440(v)
+        if parsed is None:
+            return bool(
+                re.search(
+                    r"[-_.]?(?:a|alpha|b|beta|c|rc|pre|preview|dev)(?:[-_.]?\d+)?$",
+                    str(v),
+                    re.I,
+                )
+            )
+        return parsed["pre"] is not None or parsed["dev"] is not None
 
     @staticmethod
     def _display_width(s: str) -> int:

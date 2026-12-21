@@ -107,6 +107,10 @@ def test_normalize_pep440_version_segments():
     assert f("1.0_preview2") == "1.0rc2"
     assert f("1.0-rev2") == "1.0.post2"
     assert f("4.6.7") == "4.6.7"
+    assert f("1.0-1") == "1.0.post1"
+    assert f("1.0-1.dev2") == "1.0.post1.dev2"
+    assert f("1.0+ubuntu-1") == "1.0+ubuntu.1"
+    assert f("1.0a-post2-dev3") == "1.0a0.post2.dev3"
 
 
 def test_canonicalize_survives_broken_wheel(tmp_path):
